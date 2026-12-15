@@ -366,14 +366,12 @@ class IdentityEditor(FamilyOverview, Existing):
 
 
 @admin.register(Parent)
-class Parents(IdentityEditor):
-    fieldsets = (
-        (translated("Coordonnées"), {"fields": ("name", "whatsapp", "email")}),
-        (
-            translated("Résidence et langue"),
-            {"fields": ("country", "timezone", "language")},
-        ),
-    )
+class Parents(FamilyOverview, Existing):
+    change_form_template = "admin/parent_detail.html"
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
     list_display = ("name", "email", "whatsapp", "country", "timezone")
     search_fields = ("name", "email", "whatsapp")
 

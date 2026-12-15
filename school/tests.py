@@ -443,6 +443,19 @@ class Platform(TestCase):
             self.assertNotContains(response, "First")
             self.assertNotContains(response, 'class="family-summary"')
 
+    def test_parent_summary_only(self):
+        record = self.register()
+        self.client.force_login(get_user_model().objects.create_superuser("reader"))
+        path = f"/admin/school/parent/{record.parent_id}/change/"
+        page = self.client.get(path)
+        self.assertContains(page, 'class="family-summary"', count=1)
+        self.assertContains(page, record.parent.email)
+        self.assertContains(page, "First")
+        self.assertNotContains(page, 'id="parent_form"')
+        self.assertNotContains(page, "Résidence et langue")
+        self.assertNotContains(page, "Coordonnées")
+        self.assertEqual(self.client.post(path, {"name": "New"}).status_code, 403)
+
     def test_registration_summary(self):
         record = self.register()
         record.hours = "08:00, 11:30"
