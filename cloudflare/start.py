@@ -9,19 +9,61 @@ _lock = threading.Lock()
 _app = None
 _retry = 0
 _failure = "BOOT"
+_admin_error = None
+
+
+def bootstrap_admin():
+    """Return only a non-sensitive field code. Never reset an existing account."""
+    from django.contrib.auth import get_user_model
+    from django.contrib.auth.password_validation import validate_password
+    from django.core.exceptions import ValidationError
+
+    User = get_user_model()
+    password = os.getenv("ADMIN_PASSWORD", "")
+    if User.objects.filter(is_superuser=True).exists():
+        return None
+    username = os.getenv("ADMIN_USERNAME", "").strip()
+    email = os.getenv("ADMIN_EMAIL", "").strip()
+    if not username:
+        return "ADMIN-USERNAME-MISSING"
+    if not email:
+        return "ADMIN-EMAIL-MISSING"
+    if not password:
+        return "ADMIN-PASSWORD-MISSING"
+
+    user = User(username=username, email=email, is_staff=True, is_superuser=True)
+    try:
+        user.full_clean(exclude=["password"])
+    except ValidationError as error:
+        if "username" in error.error_dict:
+            if any(e.code == "unique" for e in error.error_dict["username"]):
+                return "ADMIN-USERNAME-TAKEN"
+            return "ADMIN-USERNAME-FORMAT"
+        if "email" in error.error_dict:
+            return "ADMIN-EMAIL-FORMAT"
+        return "ADMIN-PROFILE"
+    try:
+        validate_password(password, user)
+    except ValidationError as error:
+        return {
+            "password_too_short": "ADMIN-PASSWORD-SHORT",
+            "password_too_similar": "ADMIN-PASSWORD-SIMILAR",
+            "password_too_common": "ADMIN-PASSWORD-COMMON",
+            "password_entirely_numeric": "ADMIN-PASSWORD-NUMERIC",
+        }.get(error.error_list[0].code, "ADMIN-PASSWORD-FORMAT")
+    user.set_password(password)
+    user.save()
+    return None
 
 
 def initialize():
     from django.core.wsgi import get_wsgi_application
     from django.core.management import call_command
     from django.db import connection
-    from django.core.exceptions import ValidationError
 
-    global _failure
+    global _failure, _admin_error
     _failure = "CONFIG"
     django_app = get_wsgi_application()
-    from django.contrib.auth import get_user_model
-    from django.contrib.auth.password_validation import validate_password
 
     _failure = "DB-CONNECT"
     try:
@@ -34,26 +76,10 @@ def initialize():
         _failure = "DB-MIGRATE"
         call_command("migrate", interactive=False, verbosity=0)
         _failure = "ADMIN"
-        User = get_user_model()
-        password = os.getenv("ADMIN_PASSWORD")
-        if password and not User.objects.filter(is_superuser=True).exists():
-            user = User(
-                username=os.getenv("ADMIN_USERNAME", "").strip(),
-                email=os.getenv("ADMIN_EMAIL", "").strip(),
-                is_staff=True,
-                is_superuser=True,
-            )
-            try:
-                if not user.email:
-                    raise ValidationError("Missing administrator email")
-                validate_password(password, user)
-                user.set_password(password)
-                user.full_clean()
-            except ValidationError:
-                _failure = "ADMIN-INVALID"
-                raise
-            user.save()
+        _admin_error = bootstrap_admin()
         os.environ.pop("ADMIN_PASSWORD", None)
+        if _admin_error:
+            print("Administrator setup pending", _admin_error, flush=True)
         return django_app
     finally:
         connection.close()
@@ -94,4 +120,16 @@ def application(environ, start_response):
                 return [
                     f"Minaret — Service temporairement indisponible ({_failure})".encode()
                 ]
+    path = environ.get("PATH_INFO", "")
+    if _admin_error and (path == "/admin" or path.startswith("/admin/")):
+        start_response(
+            "503 Service Unavailable",
+            [
+                ("Content-Type", "text/plain; charset=utf-8"),
+                ("Cache-Control", "no-store"),
+            ],
+        )
+        return [
+            f"Minaret — Configuration administrateur requise ({_admin_error})".encode()
+        ]
     return _app(environ, start_response)

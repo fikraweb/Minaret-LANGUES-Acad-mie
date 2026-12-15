@@ -1,7 +1,7 @@
 from unittest.mock import patch
 
 from django.core.files.base import ContentFile
-from django.test import RequestFactory, SimpleTestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 
 from academy.cloud import Edge, Images, database
 
@@ -52,3 +52,36 @@ class CloudAdapters(SimpleTestCase):
             store.save(path, ContentFile(b"image"))
         with self.assertRaises(ValueError):
             store.save("public/index.html", ContentFile(b"invalid"))
+
+
+class AdminBootstrap(TestCase):
+    def test_validation_and_recovery(self):
+        import os
+        import secrets
+        from cloudflare.start import bootstrap_admin
+        from django.contrib.auth import get_user_model
+
+        user = get_user_model()
+        password = secrets.token_urlsafe(32)
+        with patch.dict(
+            os.environ,
+            ADMIN_USERNAME="operator",
+            ADMIN_EMAIL="operator@example.org",
+            ADMIN_PASSWORD=password,
+        ):
+            for key, value, expected in [
+                ("ADMIN_EMAIL", "", "ADMIN-EMAIL-MISSING"),
+                ("ADMIN_EMAIL", "bad", "ADMIN-EMAIL-FORMAT"),
+                ("ADMIN_USERNAME", "bad name", "ADMIN-USERNAME-FORMAT"),
+                ("ADMIN_PASSWORD", "123", "ADMIN-PASSWORD-SHORT"),
+                ("ADMIN_PASSWORD", "", "ADMIN-PASSWORD-MISSING"),
+            ]:
+                with patch.dict(os.environ, {key: value}):
+                    self.assertEqual(bootstrap_admin(), expected)
+                    self.assertFalse(user.objects.exists())
+            self.assertIsNone(bootstrap_admin())
+            with patch.dict(os.environ, ADMIN_PASSWORD=secrets.token_urlsafe(32)):
+                self.assertIsNone(bootstrap_admin())
+            self.assertTrue(
+                user.objects.get(is_superuser=True).check_password(password)
+            )
