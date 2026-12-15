@@ -101,6 +101,29 @@ class Publication(Translation):
 
 
 class FAQ(Publication):
+    topic = m.PositiveSmallIntegerField(
+        "Rubrique",
+        choices=dict(
+            enumerate(
+                (
+                    "Déroulement des cours",
+                    "Programmes",
+                    "Enseignants et langues",
+                    "Horaires",
+                    "Tarifs et formules",
+                    "Essai et inscription",
+                    "Paiement",
+                    "Absences",
+                    "Suivi",
+                ),
+                1,
+            )
+        ),
+        null=True,
+        blank=True,
+    )
+    position = m.PositiveSmallIntegerField("Ordre", null=True, blank=True)
+
     class Meta:
         verbose_name_plural = "FAQ"
 

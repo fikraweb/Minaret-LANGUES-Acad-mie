@@ -74,6 +74,17 @@ class Platform(TestCase):
             self.assertContains(page, "<h1", count=1)
         self.assertContains(self.client.get("/ar/about/"), "نبذة عن الأكاديمية")
 
+    def test_faq_topics(self):
+        self.assertEqual(FAQ.objects.filter(active=True).count(), 33)
+        for lang in ("ar", "fr", "en"):
+            response = self.client.get(f"/{lang}/faq/")
+            self.assertContains(response, "<details>", count=33)
+            self.assertContains(response, "id=\"topic-", count=9)
+            self.assertContains(response, "TapTap Send.")
+            self.assertContains(self.client.get(f"/{lang}/"), "<details>", count=5)
+        FAQ.objects.filter(position=26).update(active=False)
+        self.assertNotContains(self.client.get("/ar/faq/"), "Wafacash")
+
     def test_pages(self):
         self.assertRedirects(self.client.get("/"), "/ar/")
         for lang in ["ar", "fr", "en"]:

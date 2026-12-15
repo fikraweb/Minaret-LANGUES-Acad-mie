@@ -951,3 +951,65 @@ summary {
     translate: 0 14px;
   }
 }
+
+.topic-index {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr));
+  gap: 10px;
+  margin-block: 32px;
+}
+.topic-index a {
+  padding: 12px;
+  background: var(--cream);
+  border-radius: 8px;
+  font-size: 14px;
+}
+.topic-index a:hover,
+.topic-index a:focus-visible {
+  background: var(--navy);
+  color: white;
+}
+.faq h3 {
+  margin-block: 42px 6px;
+  scroll-margin-block-start: 20px;
+  padding-inline-start: 14px;
+  border-inline-start: 3px solid var(--gold);
+}
+.faq summary {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+}
+.question-number {
+  color: #916124;
+  font: 700 15px DM;
+}
+.faq .answer {
+  padding-inline-start: 2rem;
+  color: var(--muted);
+}
+.answer p {
+  font-size: 16px;
+  margin: 12px 0;
+}
+.answer ul {
+  padding-inline-start: 1.3rem;
+}
+.answer li {
+  padding: 0;
+  border: none;
+}
+.answer li::before {
+  content: none;
+}
+.answer li::marker {
+  color: var(--gold);
+}
+.faq-end {
+  text-align: center;
+  margin-top: 40px;
+}
+.faq-end .academy-name,
+.faq .link {
+  margin-top: 26px;
+}

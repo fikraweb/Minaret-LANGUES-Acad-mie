@@ -149,5 +149,23 @@ def site(request, lang, page="", pk=None):
     logo = config.logo.url if config.logo else "/static/logo.jpg"
     goals, benefits, steps = [t[k].split("؛") for k in ("goals", "benefits", "steps")]
     teachers = translated(Teacher)
-    questions = translated(FAQ)
+    faq_groups = {}
+    if page in ("", "faq/"):
+        questions = sorted(
+            translated(FAQ), key=lambda q: (q.topic or 10, q.position or 9999, q.pk)
+        )
+        for number, q in enumerate(questions, 1):
+            q.number = number
+            q.blocks = []
+            for block in q.description.replace("\r", "").split("\n\n"):
+                lines = block.strip().splitlines()
+                if lines and all(line.startswith("* ") for line in lines):
+                    q.blocks.append({"bullets": [line[2:] for line in lines]})
+                elif lines:
+                    q.blocks.append({"text": block.strip()})
+            key = q.topic or 10
+            group = faq_groups.setdefault(
+                key, {"title": t.get(f"faqTopic{key}", t["faqOther"]), "questions": []}
+            )
+            group["questions"].append(q)
     return render(request, "site.html", locals())

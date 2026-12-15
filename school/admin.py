@@ -170,8 +170,13 @@ class Teachers(ModelAdmin):
 
 @admin.register(FAQ)
 class Questions(ModelAdmin):
-    list_display = ("fr", "active")
+    list_display = ("position", "fr", "topic", "active")
+    search_fields = ("ar", "fr", "en")
+    list_filter = ("topic", "active")
+    ordering = ("topic", "position", "pk")
     fields = (
+        "topic",
+        "position",
         "active",
         "ar",
         "description_ar",

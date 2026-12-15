@@ -72,7 +72,7 @@
                                                   href="/{{ lang }}/team/">{{ t.team }} <i class="arrow"></i></a>{% endif %}</div>
 <div class="wrap grid">{% for x in teachers %}<article class="card">{% if x.image %}<img src="{{ x.image.url }}" alt="">{% endif %}<h3>{{ x.label }}</h3><p>{{ x.specialisms|join:" · " }}<br>{{ x.description|linebreaksbr }}{% for q in x.qualifications %}<br>{{ q }}{% endfor %}</p></article>{% empty %}<p class="all">{{ t.empty }}</p>{% endfor %}</div></section>{% endif %}
 {% if not page or page == "programs/" %}<section class="dark"><div class="narrow"><h2>{{ t.trial }}</h2><strong>{{ t.duration }} Google Meet</strong><p>{{ t.rule }}</p><a class="btn" href="/{{ lang }}/register/">{{ t.register }}</a></div></section>{% endif %}
-{% if not page or page == "faq/" %}<section class="narrow faq">{% if not page %}<h2>{{ t.faq }}</h2>{% endif %}{% for q in questions %}<details><summary>{{ q.label }}<i class="plus"></i></summary><p>{{ q.description }}</p></details>{% endfor %}</section>{% endif %}
+{% if faq_groups %}{% include 'faq.html' %}{% endif %}
 {% if not page or page == "contact/" %}<section class="tint" id="contact"><div class="narrow">{% if not page %}<h2>{{ t.contact }}</h2>{% endif %}
 <div class="buttons">{% for label,url in contacts %}<a class="card"
                                                        href="{{ url }}"
