@@ -1,0 +1,45 @@
+<footer class="academy-footer">
+    <div class="wrap">
+        <div class="footer-columns">
+            <div class="footer-intro">
+                <a class="footer-brand" href="/{{ lang }}/">
+                    <img src="{{ logo }}" alt="" width="66" height="66" loading="lazy">
+                    <bdi dir="ltr">{{ config.brand }}</bdi>
+                </a>
+                <p>{{ t.intro }}</p>
+                <a class="footer-trial" href="/{{ lang }}/register/">
+                    <i class="cap"></i>{{ t.trial }} <i class="arrow"></i>
+                </a>
+                <small>{{ t.duration }} <bdi>Google Meet</bdi></small>
+            </div>
+            <div class="footer-links">
+                <h3><a href="/{{ lang }}/about/">{{ t.overview }}</a></h3>
+                <a href="/{{ lang }}/">{{ t.home }}</a>
+                <a href="/{{ lang }}/about/#benefits">{{ t.why }}</a>
+                <a href="/{{ lang }}/about/#journey">{{ t.method }}</a>
+                <a href="/{{ lang }}/team/">{{ t.team }}</a>
+                <a href="/{{ lang }}/faq/">{{ t.faq }}</a>
+            </div>
+            <div class="footer-links">
+                <h3><a href="/{{ lang }}/programs/">{{ t.courses }}</a></h3>
+                {% for program in programs %}
+                    <a href="/{{ lang }}/programs/{{ program.pk }}/">{{ program.label }}</a>
+                {% endfor %}
+                <a href="/{{ lang }}/register/">{{ t.register }}</a>
+            </div>
+            <div class="footer-contact">
+                <h3><a href="/{{ lang }}/contact/">{{ t.contact }}</a></h3>
+                {% include "socials.html" %}
+            </div>
+        </div>
+        <div class="footer-base">
+            <bdi dir="ltr">© {% now "Y" %} {{ config.brand }}</bdi>
+            <a href="/{{ lang }}/privacy/">{{ t.privacy }}</a>
+            <div class="footer-languages">
+                {% for code,label in languages.items %}
+                    <a href="/{{ code }}/{{ page }}" lang="{{ code }}" hreflang="{{ code }}"{% if code == lang %} aria-current="page"{% endif %}>{{ label }}</a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</footer>

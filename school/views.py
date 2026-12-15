@@ -1,25 +1,23 @@
 import json
 import time
 from datetime import timedelta
+from urllib.parse import urlsplit
 
 from django.db import IntegrityError
 from django.db.models import F
-from django.forms import modelform_factory
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_safe
 
 from .delivery import notify
 from .models import (
     FAQ,
     LANG,
-    Contact,
     Content,
     Level,
-    Notification,
     Program,
     RateWindow,
     Settings,
@@ -74,6 +72,7 @@ def index(request):
     return redirect("/" + Settings.objects.get(pk=1).default_language + "/")
 
 
+@require_safe
 def site(request, lang, page="", pk=None):
     if lang not in LANG:
         raise Http404
@@ -116,32 +115,29 @@ def site(request, lang, page="", pk=None):
     if course:
         course.lines = [
             (line.startswith("- "), line.removeprefix("- "))
-            for line in course.description.splitlines() if line.strip()
+            for line in course.description.splitlines()
+            if line.strip()
         ]
     contacts = []
     if config.whatsapp:
-        contacts.append(("whatsapp", "WhatsApp", "https://wa.me/" + config.whatsapp[1:]))
+        contacts.append(
+            (
+                "whatsapp",
+                "WhatsApp",
+                "https://wa.me/" + config.whatsapp[1:],
+                config.whatsapp,
+            )
+        )
     for label in ("Instagram", "TikTok", "Facebook", "YouTube"):
         key = label.lower()
         url = getattr(config, key)
         if url:
-            contacts.append((key, label, url))
+            handle = urlsplit(url).path.strip("/")
+            if key == "instagram" and handle:
+                handle = "@" + handle
+            contacts.append((key, label, url, handle))
     if config.email:
-        contacts.append(("mail", config.email, "mailto:" + config.email))
-    sent = request.session.pop("sent", False) if page == "contact/" else False
-    error = None
-    if request.method == "POST" and page == "contact/":
-        form = modelform_factory(Contact, fields=["name", "email", "message"])(
-            request.POST
-        )
-        if limited(request):
-            error = t["limit"]
-        elif form.is_valid():
-            Notification.objects.create(contact=form.save())
-            request.session["sent"] = True
-            return redirect(f"/{lang}/contact/#contact")
-        else:
-            error = t["error"]
+        contacts.append(("mail", config.email, "mailto:" + config.email, ""))
     data = {
         "lang": lang,
         "text": t,

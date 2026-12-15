@@ -99,17 +99,9 @@ class Browser(StaticLiveServerTestCase):
                     page.wait_for_function("scrollY===0")
                     if path == "faq/":
                         page.locator("main summary").first.click()
-                        self.assertTrue(
-                            page.locator("main details p").first.is_visible()
-                        )
-                for name, value in [
-                    ("name", "Contact Test"),
-                    ("email", "email@example.org"),
-                    ("message", "Test"),
-                ]:
-                    page.locator(f"[name={name}]").fill(value)
-                page.locator("form button").click()
-                page.locator("[role=status]").wait_for()
+                        page.locator("main details p").first.wait_for(state="visible")
+                self.assertEqual(page.locator("#contact form").count(), 0)
+                self.assertEqual(page.locator("#contact .socials a").count(), 3)
                 page.locator("header .btn").click()
 
                 def next_step():
@@ -161,4 +153,4 @@ class Browser(StaticLiveServerTestCase):
             browser.close()
         self.assertEqual(Student.objects.count(), 2)
         self.assertEqual(Registration.objects.count(), 3)
-        self.assertEqual(Contact.objects.count(), 3)
+        self.assertEqual(Contact.objects.count(), 0)

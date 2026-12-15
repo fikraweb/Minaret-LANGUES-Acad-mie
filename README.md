@@ -40,7 +40,7 @@ Le dernier test exige Chromium dans le PATH ou le navigateur installé avec pyth
 - frontend/form.tsx contient le parcours React et TypeScript. Les champs restent en mémoire du navigateur jusqu’au POST JSON sur /{lang}/apply/. Un jeton UUID unique protège la soumission. Le serveur recalcule les contrôles, enregistre le dossier et la notification interne dans une transaction, puis tente les envois externes.
 - school/views.py traite les routes publiques, le contact et la limitation des demandes. school/registration.py et identity.py gèrent les profils et leurs correspondances. school/delivery.py gère les intégrations serveur. school/admin.py et templates/admin/ fournissent l’interface Django Unfold.
 - /ar/, /fr/ et /en/ acceptent les chemins about/, programs/, programs/{id}/, team/, faq/, contact/, register/ et privacy/. Le changement de langue conserve le chemin. Terminer une inscription avant de changer de langue, car le changement recharge la page.
-- Aucun paiement, tarif ou compte élève public. Le formulaire de contact crée un message et une notification internes.
+- Aucun paiement, tarif ou compte élève public. Les liens de contact ouvrent directement les réseaux configurés. Les anciens messages restent dans l’administration.
 
 ## Schéma et migrations
 

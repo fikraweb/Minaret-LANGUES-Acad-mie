@@ -30,7 +30,7 @@
                 </div>
             </div>
         </div>
-{% elif page != "about/" and page != "team/" and page != "faq/" %}
+{% elif page != "about/" and page != "team/" and page != "faq/" and page != "contact/" %}
         <h1 class="page">{{ title }}</h1>
     {% endif %}
 {% if not page or page == "programs/" %}
@@ -98,7 +98,7 @@
             <path d="M-10 19 C370 185 1100 -36 1450 51" pathLength="100" />
         </svg>
         <div class="wrap">
-            <h2>{{ t.why }}</h2>
+            <h2 id="benefits">{{ t.why }}</h2>
             <div class="grid benefits">
                 {% for benefit in benefits %}
                     <div class="card">
@@ -107,7 +107,7 @@
                     </div>
                 {% endfor %}
             </div>
-            <h2>{{ t.method }}</h2>
+            <h2 id="journey">{{ t.method }}</h2>
             <ol class="journey">
                 {% for step in steps %}<li>{{ step }}</li>{% endfor %}
             </ol>
@@ -121,30 +121,15 @@
 <div class="wrap grid">{% for x in teachers %}<article class="card">{% if x.image %}<img src="{{ x.image.url }}" alt="">{% endif %}<h3>{{ x.label }}</h3><p>{{ x.specialisms|join:" · " }}<br>{{ x.description|linebreaksbr }}{% for q in x.qualifications %}<br>{{ q }}{% endfor %}</p></article>{% empty %}<p class="all">{{ t.empty }}</p>{% endfor %}</div></section>{% endif %}
 {% if not page or page == "programs/" %}<section class="dark"><div class="narrow"><h2>{{ t.trial }}</h2><strong>{{ t.duration }} Google Meet</strong><p>{{ t.rule }}</p><a class="btn" href="/{{ lang }}/register/">{{ t.register }}</a></div></section>{% endif %}
 {% if faq_groups %}{% include 'faq.html' %}{% endif %}
-{% if not page or page == "contact/" %}<section class="tint" id="contact"><div class="narrow">{% if not page %}<h2>{{ t.contact }}</h2>{% endif %}
-{% include "socials.html" %}
-{% if sent %}<h3 role="status">{{ t.sent }}</h3>{% else %}
-    <form method="post" action="/{{ lang }}/contact/#contact" novalidate>
-        {% csrf_token %}
-        <label>
-            {{ t.name }}<input name="name"
-                               required
-                               maxlength="150"
-                               value="{{ form.name.value|default:'' }}">
-        </label>
-        <label>
-            {{ t.email }}<input name="email"
-                                type="email"
-                                required
-                                value="{{ form.email.value|default:'' }}">
-        </label>
-        <label>
-            {{ t.message }}<textarea name="message"
-                                     required
-                                     maxlength="2500">{{form.message.value|default:''}}</textarea>
-        </label>
-        {% if error %}<p role="alert">{{ error }}</p>{% endif %}
-        <a href="/{{ lang }}/privacy/">{{ t.privacy }}</a> <button class="btn">{{ t.send }}</button></form>{% endif %}</div></section>{% endif %}
+{% if not page or page == "contact/" %}
+    <section class="gold-story" id="contact">
+        {% include "gold-margins.html" %}
+        <div class="wrap">
+            {% if page %}<h1 class="overview">{{ title }}</h1>{% else %}<h2>{{ t.contact }}</h2>{% endif %}
+            {% include "socials.html" with full=True %}
+        </div>
+    </section>
+{% endif %}
 {% if page == "privacy/" %}<section class="narrow"><p>{{ t.policy }}</p><a class="btn"
                                                                            href="/{{ lang }}/contact/">{{ t.contact }}</a></section>{% endif %}
 {% if page == "register/" %}<section class="narrow wizard"><p>{{ t.rule }}</p>{% csrf_token %}{{ data|json_script:"data" }}<div id="app"><div class="skeleton"></div></div><script defer src="/static/form.js"></script></section>{% endif %}

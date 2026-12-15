@@ -36,9 +36,6 @@
         <main>
             {% block main %}{% endblock %}
         </main>
-        <footer>
-            <div class="wrap row"><b dir="ltr">{{ config.brand }}</b><a href="/{{ lang }}/privacy/">{{ t.privacy }}</a><a href="/{{ lang }}/contact/">{{ t.contact }}</a></div>
-            {% include "socials.html" %}
-        </footer>
+        {% include "footer.html" %}
     </body>
 </html>

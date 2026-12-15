@@ -229,11 +229,12 @@ class Platform(TestCase):
         )
 
     def test_contact_and_rate(self):
-        self.client.post(
+        response = self.client.post(
             "/ar/contact/", dict(name="Test", message="Hi", email="user@example.com")
         )
-        self.assertEqual(Contact.objects.count(), 1)
-        for _ in range(14):
+        self.assertEqual(response.status_code, 405)
+        self.assertEqual(Contact.objects.count(), 0)
+        for _ in range(15):
             self.client.post(self.url, "{}", content_type="application/json")
         self.assertEqual(self.post().status_code, 429)
 
