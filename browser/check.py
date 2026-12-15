@@ -1,0 +1,108 @@
+"""Run explicitly with python manage.py test browser.check using Chromium."""
+
+import os
+import secrets
+import shutil
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from playwright.sync_api import sync_playwright
+
+from school.models import Contact, Registration, Student
+
+
+class Browser(StaticLiveServerTestCase):
+    @patch.dict(os.environ, {"RESEND_API_KEY": "", "WA_TOKEN": ""})
+    def test_workflow(self):
+        password = secrets.token_urlsafe(28)
+        get_user_model().objects.create_superuser("operator", password=password)
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+            for lang, width in [("ar", 390), ("en", 768), ("fr", 1440)]:
+                page = browser.new_page(viewport={"width": width, "height": 920})
+                page.set_default_timeout(4000)
+                errors = []
+                page.on("pageerror", lambda error: errors.append(str(error)))
+
+                def check():
+                    self.assertEqual(errors, [])
+                    self.assertTrue(
+                        page.evaluate(
+                            "document.documentElement.scrollWidth<=innerWidth"
+                        ),
+                        page.url,
+                    )
+
+                for path in (
+                    "",
+                    "about/",
+                    "programs/",
+                    "programs/1/",
+                    "team/",
+                    "privacy/",
+                    "faq/",
+                    "contact/",
+                ):
+                    page.goto(f"{self.live_server_url}/{lang}/{path}")
+                    page.evaluate("document.fonts.ready")
+                    check()
+                    if path == "faq/":
+                        page.locator("main summary").first.click()
+                        self.assertTrue(
+                            page.locator("main details p").first.is_visible()
+                        )
+                for name, value in [
+                    ("name", "Contact Test"),
+                    ("email", "email@example.org"),
+                    ("message", "Test"),
+                ]:
+                    page.locator(f"[name={name}]").fill(value)
+                page.locator("form button").click()
+                page.locator("[role=status]").wait_for()
+                page.locator("header .btn").click()
+
+                def next_step():
+                    page.locator("#app button[type=submit]").click()
+                    check()
+
+                page.locator("#app form").wait_for()
+                next_step()
+                page.locator("#app [role=alert]").wait_for()
+                for i, v in enumerate(
+                    ["Example Parent", "test@example.org", "+212600000000", "Canada"]
+                ):
+                    page.locator("#app input").nth(i).fill(v)
+                next_step()
+                page.locator("#app form > button").click()
+                for i in range(2):
+                    box = page.locator("#app fieldset").nth(i)
+                    for j, v in enumerate(["Child " + str(i), "2014-02-03", "Arabic"]):
+                        box.locator("input").nth(j).fill(v)
+                next_step()
+                for i in range(2):
+                    box = page.locator("#app fieldset").nth(i)
+                    for j in range(2):
+                        box.locator("input").nth(j).check()
+                        box.locator("select").nth(j).select_option(index=1)
+                next_step()
+                for i in range(2):
+                    page.locator(".slots").nth(i).locator("input").first.check()
+                next_step()
+                page.locator("#app input").check()
+                next_step()
+                page.locator("#app [role=status]").wait_for()
+                check()
+            page.goto(self.live_server_url + "/admin/")
+            page.locator("#id_username").fill("operator")
+            page.locator("#id_password").fill(password)
+            page.locator("form [type=submit]").first.click()
+            page.locator(".stats").wait_for()
+            page.goto(self.live_server_url + "/admin/school/registration/")
+            page.locator("#changelist-search input[name=q]").fill("Child")
+            page.keyboard.press("Enter")
+            page.get_by_text("Example Parent").first.wait_for()
+            browser.close()
+        self.assertEqual(Student.objects.count(), 2)
+        self.assertEqual(Registration.objects.count(), 3)
+        self.assertEqual(Contact.objects.count(), 3)

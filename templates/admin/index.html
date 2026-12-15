@@ -1,0 +1,9 @@
+{% extends "admin/base.html" %}
+{% block content %}
+    <style>
+.stats,.plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:14px;margin-bottom:22px}.stats article,.plots article{border:1px solid #dfe6ee;padding:20px;border-radius:14px;color:#153456;background:white}.stats b{font-size:28px;display:block;margin-top:8px}.stats article:first-child{background:#102b4a;color:white}.plots h2{font-weight:bold;font-size:18px;margin-bottom:16px}.plots progress{display:block;width:100%;accent-color:#ae782a;height:12px;margin-bottom:8px}
+    </style>
+    <div class="stats">{% for title,count in cards %}<article>{{ title }}<b>{{ count }}</b></article>{% endfor %}</div>
+    <div class="plots">{% for title,rows in plots %}<article><h2>{{ title }}</h2>{% for name,count,total in rows %}{{ name }} · {{ count }}<progress value="{{ count }}" max="{{ total }}"></progress>{% endfor %}</article>{% endfor %}</div>
+    {% include "unfold/helpers/dashboard_default.html" %}
+{% endblock %}

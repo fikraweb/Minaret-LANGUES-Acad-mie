@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}"
+      dir="{% if lang == 'ar' %}rtl{% else %}ltr{% endif %}">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>{{ title }} · {{ config.brand }}</title>
+        <meta name="description" content="{{ t.intro }}">
+        <link rel="icon" href="{{ logo }}">
+        <link rel="stylesheet" href="/static/site.css">
+    </head>
+    <body>
+        <header>
+            <div class="wrap row">
+                <a href="/{{ lang }}/" class="brand">
+                    <img src="{{ logo }}" alt="{{ config.brand }}">
+                </a>
+                <nav id="nav">{% for slug,label in nav %}<a {% if slug == page %}aria-current="page"{% endif %}
+                                                            href="/{{ lang }}/{{ slug }}">{{ label }}</a>{% endfor %}</nav>
+                <div class="actions">
+                    <details class="language">
+                        <summary><i class="globe"></i>{{ language }}<i class="down"></i></summary>
+                        <div>{% for code,label in languages.items %}<a href="/{{ code }}/{{ page }}"
+                                                                       lang="{{ code }}">{{ label }}</a>{% endfor %}</div></details>
+                    <a class="btn" href="/{{ lang }}/register/">{{ t.register }} <i class="arrow"></i></a>
+                    <button class="menu"
+                            aria-label="{{ t.home }}"
+                            aria-controls="nav"
+                            aria-expanded="false"
+                            onclick="this.setAttribute('aria-expanded',document.querySelector('nav').classList.toggle('open'))">
+                        <i></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+        <main>
+            {% block main %}{% endblock %}
+        </main>
+        <footer>
+            <div class="wrap row"><b dir="ltr">{{ config.brand }}</b><a href="/{{ lang }}/privacy/">{{ t.privacy }}</a><a href="/{{ lang }}/contact/">{{ t.contact }}</a></div>
+        </footer>
+    </body>
+</html>

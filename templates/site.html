@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block main %}
+    {% if not page %}
+        <div class="hero">
+            <div class="wrap split">
+                <div class="lead">
+                    <div class="kicker">{{ t.eyebrow }}</div>
+                    <h1>
+                        {{ t.title }}
+                        <br>
+                        <em>{{ t.accent }}</em>
+                    </h1>
+                    <p>{{ t.intro }}</p>
+                    <div class="buttons"><a class="btn" href="/{{ lang }}/programs/">{{ t.discover }} <i class="arrow"></i></a><a class="btn outline" href="/{{ lang }}/register/"><i class="cap"></i>{{ t.register }}</a></div>
+                </div>
+                <div class="photo">
+                    <img src="{{ hero }}" alt="" fetchpriority="high">
+                    <div class="badge">
+                        <i class="calendar"></i>
+                        <div>{{ t.trial }}<small>{{ t.duration }} <bdi>Google Meet</bdi></small></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+{% else %}<h1 class="page">{{ title }}</h1>{% endif %}
+{% if not page or page == "programs/" %}
+    <section id="programs" class="wrap">{% if not page %}<h2>{{ t.courses }}</h2>{% endif %}
+        <div class="grid">
+            {% for p in programs %}
+                <a class="card course" href="/{{ lang }}/programs/{{ p.pk }}/">
+                    {% if p.image %}
+                        <img src="{{ p.image.url }}" alt="">
+                    {% else %}
+                        <i style="--icon:url('/static/icons/{{ p.icon }}.svg')"></i>
+                    {% endif %}
+                    <h3>{{ p.label }}</h3><span>{{ t.details }} <i class="arrow"></i></span></a>{% empty %}{{ t.none }}{% endfor %}</div></section>
+{% elif course %}<section class="narrow">{% if course.image %}<img class="wide" src="{{ course.image.url }}" alt="">{% endif %}<p>{{ course.description }}</p><h3>{{ t.levels }}</h3><p>{% for l in course.options %}{{ l.name }}{% if not forloop.last %} · {% endif %}{% endfor %}</p><p>{{ t.method }}{% for b in benefits %} · {{ b }}{% endfor %}</p><a class="btn" href="/{{ lang }}/register/?program={{ course.pk }}">{{ t.register }}</a></section>{% endif %}
+{% if not page or page == "about/" %}
+    <section class="tint">
+        <div class="narrow">
+            <h2>{{ t.about }}</h2>
+            <p>{{ t.identity }}</p>
+            {% if page %}<p>{{ t.story }}</p><h3>{{ t.vision }}</h3><p>{{ t.visionText }}</p><h3>{{ t.mission }}</h3><p>{{ t.missionText }}</p><h2>{{ t.objectives }}</h2>
+{% else %}<a class="link" href="/{{ lang }}/about/">{{ t.about }} <i class="arrow"></i></a>{% endif %}</div>
+    {% if page %}<div class="wrap grid">{% for g in goals %}<div class="card">{{ g }}</div>{% endfor %}</div>{% endif %}</section>
+    <section class="wrap"><h2>{{ t.why }}</h2><div class="grid">{% for b in benefits %}<div class="card"><i class="check"></i>{{ b }}</div>{% endfor %}</div>
+        <h2>{{ t.method }}</h2><ol>{% for s in steps %}<li>{{ s }}</li>{% endfor %}</ol></section>
+{% endif %}
+{% if not page or page == "team/" %}<section class="tint"><div class="narrow">{% if not page %}<h2>{{ t.team }}</h2>{% endif %}<p>{{ t.staff }}</p>
+{% if page %}<p>{{ t.staffMore }}</p>{% else %}<a class="link"
+                                                  href="/{{ lang }}/team/">{{ t.team }} <i class="arrow"></i></a>{% endif %}</div>
+<div class="wrap grid">{% for x in teachers %}<article class="card">{% if x.image %}<img src="{{ x.image.url }}" alt="">{% endif %}<h3>{{ x.label }}</h3><p>{{ x.specialisms|join:" · " }}<br>{{ x.description|linebreaksbr }}{% for q in x.qualifications %}<br>{{ q }}{% endfor %}</p></article>{% empty %}<p class="all">{{ t.empty }}</p>{% endfor %}</div></section>{% endif %}
+{% if not page or page == "programs/" %}<section class="dark"><div class="narrow"><h2>{{ t.trial }}</h2><strong>{{ t.duration }} Google Meet</strong><p>{{ t.rule }}</p><a class="btn" href="/{{ lang }}/register/">{{ t.register }}</a></div></section>{% endif %}
+{% if not page or page == "faq/" %}<section class="narrow faq">{% if not page %}<h2>{{ t.faq }}</h2>{% endif %}{% for q in questions %}<details><summary>{{ q.label }}<i class="plus"></i></summary><p>{{ q.description }}</p></details>{% endfor %}</section>{% endif %}
+{% if not page or page == "contact/" %}<section class="tint" id="contact"><div class="narrow">{% if not page %}<h2>{{ t.contact }}</h2>{% endif %}
+<div class="buttons">{% for label,url in contacts %}<a class="card"
+                                                       href="{{ url }}"
+                                                       dir="ltr">{{ label }} ↗</a>{% endfor %}</div>
+{% if sent %}<h3 role="status">{{ t.sent }}</h3>{% else %}
+    <form method="post" action="/{{ lang }}/contact/#contact" novalidate>
+        {% csrf_token %}
+        <label>
+            {{ t.name }}<input name="name"
+                               required
+                               maxlength="150"
+                               value="{{ form.name.value|default:'' }}">
+        </label>
+        <label>
+            {{ t.email }}<input name="email"
+                                type="email"
+                                required
+                                value="{{ form.email.value|default:'' }}">
+        </label>
+        <label>
+            {{ t.message }}<textarea name="message"
+                                     required
+                                     maxlength="2500">{{form.message.value|default:''}}</textarea>
+        </label>
+        {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+        <a href="/{{ lang }}/privacy/">{{ t.privacy }}</a> <button class="btn">{{ t.send }}</button></form>{% endif %}</div></section>{% endif %}
+{% if page == "privacy/" %}<section class="narrow"><p>{{ t.policy }}</p><a class="btn"
+                                                                           href="/{{ lang }}/contact/">{{ t.contact }}</a></section>{% endif %}
+{% if page == "register/" %}<section class="narrow wizard"><p>{{ t.rule }}</p>{% csrf_token %}{{ data|json_script:"data" }}<div id="app"><div class="skeleton"></div></div><script defer src="/static/form.js"></script></section>{% endif %}
+{% endblock %}

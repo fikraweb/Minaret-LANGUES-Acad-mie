@@ -1,0 +1,487 @@
+import React, { useState } from "react";
+import { createRoot } from "react-dom/client";
+
+type Program = {
+  id: number;
+  name: string;
+  age: number;
+  levels: { name: string; id: number }[];
+};
+type Choice = { id: number; level: string; experience: string; goals: string };
+const {
+  lang,
+  text: t,
+  programs,
+}: {
+  lang: string;
+  text: Record<string, string>;
+  programs: Program[];
+} = JSON.parse(document.getElementById("data")!.textContent!);
+const tr = (ar: string, fr: string, en: string) => ({ ar, fr, en })[lang]!;
+const steps = tr(
+  "ولي الأمر|المتعلمون|البرامج|المواعيد|المراجعة",
+  "Responsable|Élèves|Programmes|Disponibilités|Vérification",
+  "Parent|Students|Programs|Availability|Review",
+).split("|");
+const days = tr(
+  "الاثنين الثلاثاء الأربعاء الخميس الجمعة السبت الأحد",
+  "Lundi Mardi Mercredi Jeudi Vendredi Samedi Dimanche",
+  "Monday Tuesday Wednesday Thursday Friday Saturday Sunday",
+).split(" ");
+const zone = tr("المنطقة الزمنية", "Fuseau horaire", "Time zone");
+const add = tr("إضافة متعلم", "Ajouter un élève", "Add student");
+const remove = tr("حذف", "Retirer", "Remove");
+const notes = tr("ملاحظات", "Remarques", "Notes");
+const gender = tr("الجنس (اختياري)", "Genre (facultatif)", "Gender (optional)");
+const birth = tr("تاريخ الميلاد", "Date de naissance", "Date of birth");
+const language = tr(
+  "لغة التواصل مع الأستاذ",
+  "Langue de communication",
+  "Communication language",
+);
+const experience = tr(
+  "الخبرة السابقة",
+  "Expérience préalable",
+  "Previous experience",
+);
+const goals = tr("أهداف التعلم", "Objectifs", "Learning goals");
+const consent = tr(
+  "أوافق على معالجة البيانات وأؤكد أنني مخوّل بالتسجيل وفق",
+  "Je consens au traitement des données et confirme être habilité à inscrire les élèves conformément à la",
+  "I consent to data processing and confirm I am authorized to register these students under the",
+);
+const initialZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const zones = [
+  ...new Set([initialZone, "UTC", ...Intl.supportedValuesOf("timeZone")]),
+];
+const choice = (id: number): Choice => ({
+  id,
+  level: "",
+  experience: "",
+  goals: "",
+});
+const student = () => ({
+  name: "",
+  birth: "",
+  gender: "",
+  language: "",
+  information: "",
+  courses: programs
+    .filter(
+      (p) =>
+        p.id === Number(new URLSearchParams(location.search).get("program")),
+    )
+    .map((p) => choice(p.id)),
+});
+const init = () => ({
+  name: "",
+  email: "",
+  whatsapp: "",
+  country: "",
+  timezone: initialZone,
+  children: [student()],
+  hours: [] as number[],
+  days: [] as number[],
+  notes: "",
+  consent: false,
+  token:
+    crypto.randomUUID?.() ??
+    Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) =>
+      x.toString(16).padStart(2, "0"),
+    ).join(""),
+});
+const labels = {
+  name: t.name,
+  email: t.email,
+  whatsapp: "WhatsApp (+…)",
+  country: tr("بلد الإقامة", "Pays de résidence", "Country of residence"),
+  timezone: zone,
+};
+const hour = (h: number) => String(h).padStart(2, "0") + ":00";
+function App() {
+  const [data, set] = useState(init),
+    [step, go] = useState(0),
+    [error, warn] = useState(""),
+    [loading, busy] = useState(false),
+    [ref, done] = useState("");
+  function update() {
+    set({ ...data });
+    warn("");
+  }
+  function move(s: number) {
+    go(s);
+    warn("");
+    window.scrollTo({ top: 0 });
+  }
+  function field<T extends object>(
+    obj: T,
+    k: keyof T,
+    label: string,
+    type = "text",
+    options?: string[],
+  ) {
+    const props = {
+      value: String(obj[k]),
+      onChange: (
+        e: React.ChangeEvent<
+          HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+        >,
+      ) => {
+        Object.assign(obj, { [k]: e.target.value });
+        update();
+      },
+    };
+    return (
+      <label key={String(k)}>
+        {label}
+        {options ? (
+          <select {...props} required={k !== "gender"}>
+            {options.map((x) => (
+              <option key={x} value={x}>
+                {x || "—"}
+              </option>
+            ))}
+          </select>
+        ) : type === "area" ? (
+          <textarea {...props} maxLength={1500} />
+        ) : (
+          <input
+            {...props}
+            type={type}
+            required
+            maxLength={k === "language" ? 80 : 150}
+            pattern={
+              type === "tel"
+                ? "[+][1-9][0-9]{6,14}"
+                : type === "text"
+                  ? ".*\\S.*"
+                  : undefined
+            }
+            max={
+              type === "date"
+                ? new Date().toISOString().slice(0, 10)
+                : undefined
+            }
+          />
+        )}
+      </label>
+    );
+  }
+  function multi(key: "hours" | "days", list: string[]) {
+    return (
+      <div className="slots">
+        {list.map((x, i) => (
+          <label key={x}>
+            <input
+              type="checkbox"
+              checked={data[key].includes(i)}
+              onChange={(e) => {
+                data[key] = e.target.checked
+                  ? [...data[key], i].sort((a, b) => a - b)
+                  : data[key].filter((n) => n !== i);
+                update();
+              }}
+            />
+            {x}
+          </label>
+        ))}
+      </div>
+    );
+  }
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (loading) return;
+    if (!e.currentTarget.checkValidity()) {
+      const invalid =
+        e.currentTarget.querySelector<HTMLInputElement>(":invalid");
+      invalid?.focus();
+      const message =
+        invalid?.type === "tel"
+          ? tr(
+              "أدخل الرقم الدولي دون مسافات",
+              "Numéro international sans espaces",
+              "Use international format without spaces",
+            )
+          : invalid?.type === "email"
+            ? tr(
+                "أدخل بريدًا إلكترونيًا صحيحًا",
+                "Adresse e-mail invalide",
+                "Enter a valid email address",
+              )
+            : tr(
+                "يرجى إكمال الحقول المطلوبة",
+                "Veuillez compléter les champs obligatoires",
+                "Please complete the required fields",
+              );
+      return warn(message);
+    }
+    if (
+      step === 1 &&
+      new Set(data.children.map((s) => s.name.trim().toLowerCase() + s.birth))
+        .size !== data.children.length
+    )
+      return warn(tr("تكرر المتعلم", "Élève en double", "Duplicate student"));
+    if (step === 2 && data.children.some((s) => !s.courses.length))
+      return warn(
+        tr(
+          "اختر برنامجًا لكل متعلم",
+          "Choisissez un programme par élève",
+          "Select a program for each student",
+        ),
+      );
+    if (step === 2)
+      for (const s of data.children)
+        for (const c of s.courses) {
+          const p = programs.find((p) => p.id === c.id)!;
+          const d = new Date(s.birth + "T00:00:00");
+          d.setFullYear(d.getFullYear() + p.age);
+          if (d > new Date())
+            return warn(
+              p.name +
+                " · " +
+                tr("السن الأدنى", "Âge minimum", "Minimum age") +
+                " " +
+                p.age,
+            );
+        }
+    if (step === 3 && (!data.days.length || !data.hours.length))
+      return warn(
+        tr(
+          "حدد الأيام والساعات",
+          "Choisissez jours et heures",
+          "Choose days and hours",
+        ),
+      );
+    if (step < 4) return move(step + 1);
+    busy(true);
+    try {
+      const response = await fetch("/" + lang + "/apply/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": document.querySelector<HTMLInputElement>(
+            "[name=csrfmiddlewaretoken]",
+          )!.value,
+        },
+        body: JSON.stringify(data),
+      });
+      const result = await response.json();
+      if (response.ok) {
+        done(result.reference);
+        window.scrollTo({ top: 0 });
+      } else warn(t[result.error] || t.error);
+    } catch {
+      warn(t.error);
+    } finally {
+      busy(false);
+    }
+  }
+  if (ref)
+    return (
+      <div className="panel all" role="status">
+        <h2>{tr("استلمنا طلبك", "Demande reçue", "Request received")}</h2>
+        <p>{tr("رقم التسجيل", "Référence", "Registration reference")}</p>
+        <b dir="ltr">{ref}</b>
+        <a href={"/" + lang + "/"}>{t.home}</a>
+      </div>
+    );
+  if (!programs.length) return <p>{t.none}</p>;
+  return (
+    <form noValidate onSubmit={submit} onInput={() => warn("")}>
+      <progress value={step + 1} max={5} />
+      <h2>
+        {step + 1} / 5 · {steps[step]}
+      </h2>
+      {step === 0 && (
+        <div className="panel">
+          {field(data, "name", t.name)}
+          {field(data, "email", t.email, "email")}
+          {field(data, "whatsapp", labels.whatsapp, "tel")}
+          {field(data, "country", labels.country)}
+          {field(data, "timezone", zone, "", zones)}
+        </div>
+      )}
+      {step === 1 && (
+        <>
+          {data.children.map((s, i) => (
+            <fieldset key={i}>
+              <legend>
+                {steps[1]} · {i + 1}
+              </legend>
+              {field(s, "name", t.name)}
+              {field(s, "birth", birth, "date")}
+              {field(s, "gender", gender, "", [
+                "",
+                tr("أنثى", "Féminin", "Female"),
+                tr("ذكر", "Masculin", "Male"),
+              ])}
+              {field(s, "language", language)}
+              {field(s, "information", notes, "area")}
+              {data.children.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    data.children.splice(i, 1);
+                    update();
+                  }}
+                >
+                  {remove}
+                </button>
+              )}
+            </fieldset>
+          ))}
+          {data.children.length < 12 && (
+            <button
+              type="button"
+              className="btn outline"
+              onClick={() => {
+                data.children.push(student());
+                update();
+              }}
+            >
+              + {add}
+            </button>
+          )}
+        </>
+      )}
+      {step === 2 &&
+        data.children.map((s, i) => (
+          <fieldset key={i}>
+            <legend>{s.name}</legend>
+            {programs.map((p) => {
+              const c = s.courses.find((c) => c.id === p.id);
+              return (
+                <div key={p.id}>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={!!c}
+                      onChange={() => {
+                        s.courses = c
+                          ? s.courses.filter((x) => x !== c)
+                          : [...s.courses, choice(p.id)];
+                        update();
+                      }}
+                    />
+                    {p.name}
+                  </label>
+                  {c && (
+                    <div className="panel">
+                      <label>
+                        {t.levels}
+                        <select
+                          required
+                          value={c.level}
+                          onChange={(e) => {
+                            c.level = e.target.value;
+                            update();
+                          }}
+                        >
+                          <option value="">—</option>
+                          {p.levels.map((l) => (
+                            <option key={l.id} value={l.id}>
+                              {l.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {field(c, "experience", experience, "area")}
+                      {field(c, "goals", goals, "area")}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </fieldset>
+        ))}
+      {step === 3 && (
+        <div className="panel">
+          {field(data, "timezone", zone, "", zones)}
+          <h3>{tr("الأيام المفضلة", "Jours préférés", "Preferred days")}</h3>
+          {multi("days", days)}
+          <h3>
+            {tr("الساعات المفضلة", "Heures préférées", "Preferred hours")}
+          </h3>
+          {multi(
+            "hours",
+            Array.from({ length: 24 }, (_, i) => hour(i)),
+          )}
+          {field(data, "notes", notes, "area")}
+        </div>
+      )}
+      {step === 4 && (
+        <>
+          <div className="panel">
+            {Object.entries(labels).map(([k, v]) => (
+              <div key={k}>
+                {v} · <bdi>{String(data[k as keyof typeof labels])}</bdi>
+              </div>
+            ))}
+            {data.children.map((s, i) => (
+              <div key={i}>
+                <h3>{s.name}</h3>
+                {[s.birth, s.gender, s.language, s.information]
+                  .filter(Boolean)
+                  .join(" · ")}
+                {s.courses.map((c) => {
+                  const p = programs.find((p) => p.id === c.id)!;
+                  return (
+                    <div key={c.id}>
+                      <b>
+                        {p.name} ·{" "}
+                        {p.levels.find((l) => String(l.id) === c.level)?.name}
+                      </b>
+                      {[c.experience, c.goals].filter(Boolean).join(" · ")}
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+            <h3>{steps[3]}</h3>
+            {data.days.map((d) => days[d]).join(" · ")}
+            <br />
+            {data.hours.map(hour).join(" · ")}
+            <br />
+            {data.notes}
+          </div>
+          <label>
+            <input
+              type="checkbox"
+              required
+              checked={data.consent}
+              onChange={(e) => {
+                data.consent = e.target.checked;
+                update();
+              }}
+            />
+            {consent}{" "}
+            <a target="_blank" href={"/" + lang + "/privacy/"}>
+              {t.privacy}
+            </a>
+          </label>
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+      <div className="buttons">
+        {step > 0 && (
+          <button
+            type="button"
+            className="btn outline"
+            disabled={loading}
+            onClick={() => move(step - 1)}
+          >
+            {tr("السابق", "Retour", "Back")}
+          </button>
+        )}
+        <button className="btn" type="submit" disabled={loading}>
+          {loading
+            ? "…"
+            : step === 4
+              ? t.send
+              : tr("التالي", "Suivant", "Next")}
+        </button>
+      </div>
+    </form>
+  );
+}
+createRoot(document.getElementById("app")!).render(<App />);

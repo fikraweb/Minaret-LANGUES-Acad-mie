@@ -1,0 +1,303 @@
+import io
+import json
+import tempfile
+import uuid
+from datetime import timedelta
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import DatabaseError, transaction
+from django.test import Client, TestCase, override_settings
+from django.utils import timezone
+from PIL import Image
+
+from .admin import export
+from .models import (
+    FAQ,
+    Choice,
+    Contact,
+    Content,
+    Enrollment,
+    Notification,
+    Parent,
+    Program,
+    Registration,
+    Settings,
+    Student,
+    Teacher,
+    Trial,
+    ValidationError,
+)
+
+
+@patch.dict("os.environ", {"WA_TOKEN": "", "RESEND_API_KEY": ""})
+class Platform(TestCase):
+    def setUp(self):
+        self.url = "/en/apply/"
+        choices = [
+            dict(level=str(p.levels.first().pk), experience="Basic", goals="Read")
+            for p in Program.objects.all()[:2]
+        ]
+        self.data = dict(
+            name="Parent Test",
+            whatsapp="+212600000000",
+            email="test@example.org",
+            country="MA",
+            timezone="Europe/Paris",
+            consent=True,
+            days=[0, 3],
+            hours=[8, 16],
+            token=str(uuid.uuid4()),
+            children=[
+                dict(name=n, birth="2016-01-01", language="English", courses=choices)
+                for n in ("First", "Second")
+            ],
+        )
+
+    def post(self):
+        return self.client.post(
+            self.url, json.dumps(self.data), content_type="application/json"
+        )
+
+    def register(self):
+        result = self.post()
+        self.assertEqual(result.status_code, 201)
+        return Registration.objects.get(reference=result.json()["reference"])
+
+    def test_pages(self):
+        self.assertRedirects(self.client.get("/"), "/ar/")
+        for lang in ["ar", "fr", "en"]:
+            for page in [
+                "",
+                "programs/",
+                "programs/1/",
+                "team/",
+                "faq/",
+                "privacy/",
+                "about/",
+                "contact/",
+                "register/",
+            ]:
+                response = self.client.get(f"/{lang}/{page}")
+                self.assertContains(
+                    response, 'dir="rtl"' if lang == "ar" else 'dir="ltr"'
+                )
+        Program.objects.filter(pk=1).update(active=False)
+        self.assertEqual(self.client.get("/ar/programs/1/").status_code, 404)
+
+    def test_registration(self):
+        r = self.register()
+        self.assertEqual(r.parent.timezone, "Europe/Paris")
+        self.assertEqual(Trial.objects.count(), 2)
+        self.assertEqual(Choice.objects.count(), 4)
+        self.assertEqual(Notification.objects.filter(state="Non configuré").count(), 2)
+        self.assertEqual(self.post().status_code, 400)
+        self.assertEqual(Registration.objects.count(), 1)
+        self.assertNotContains(self.client.get("/fr/"), r.parent.email)
+        response = export(None, None, Registration.objects.all())
+        self.assertIn(b"First", response.content)
+
+    def test_validation_and_rollback(self):
+        for key, val in [
+            ("timezone", "Invalid"),
+            ("consent", False),
+            ("days", [-1]),
+            ("email", "bad"),
+            ("hours", [24]),
+        ]:
+            with patch.dict(self.data, {key: val}):
+                self.assertEqual(self.post().status_code, 400)
+        self.data["children"][-1]["birth"] = "3000-01-01"
+        self.assertEqual(self.post().status_code, 400)
+        self.assertFalse(Student.objects.exists())
+        self.assertFalse(Parent.objects.exists())
+
+    def test_trial(self):
+        self.register()
+        trial = Trial.objects.first()
+        trial.teacher = Teacher.objects.create(fr="Fixture")
+        trial.start = timezone.now()
+        trial.end = trial.start + timedelta(minutes=45)
+        trial.status = "pending"
+        with self.assertRaises(ValidationError):
+            trial.save()
+        trial.end = trial.start + timedelta(hours=1)
+        trial.save()
+        trial.status = "scheduled"
+        trial.meet = "https://meet.google.com/abc-defg-hij"
+        with self.assertRaises(ValidationError):
+            trial.save()
+        trial.verified = True
+        trial.save()
+        trial.status = "completed"
+        trial.save()
+        self.assertEqual(trial.history.count(), 4)
+        with self.assertRaises(DatabaseError), transaction.atomic():
+            Trial.objects.filter(pk=trial.pk).update(status="none")
+        with self.assertRaises(ValidationError):
+            trial.save()
+        self.data.update(token=str(uuid.uuid4()), email="changed@example.org")
+        self.register()
+        self.assertEqual(Trial.objects.count(), 2)
+        self.assertEqual(Trial.objects.get(pk=trial.pk).status, "completed")
+        self.assertEqual(Student.objects.count(), 2)
+
+    def test_access(self):
+        self.assertEqual(
+            Client(enforce_csrf_checks=True).post(self.url, {}).status_code, 403
+        )
+        self.assertRedirects(self.client.get("/admin/"), "/admin/login/?next=/admin/")
+        u = get_user_model().objects.create_user("limited", is_staff=True)
+        self.client.force_login(u)
+        self.assertEqual(self.client.get("/admin/school/student/").status_code, 403)
+
+    def test_admin(self):
+        self.register()
+        self.client.force_login(get_user_model().objects.create_superuser("operator"))
+        self.assertContains(self.client.get("/admin/"), "Demandes")
+        for model in [
+            Program,
+            Contact,
+            Student,
+            Parent,
+            Registration,
+            Trial,
+            Notification,
+            Enrollment,
+            Settings,
+            Teacher,
+            FAQ,
+            Content,
+        ]:
+            root = "/admin/school/" + model._meta.model_name + "/"
+            self.assertEqual(self.client.get(root).status_code, 200)
+            if model.objects.exists():
+                self.assertEqual(
+                    self.client.get(
+                        root + str(model.objects.first().pk) + "/change/"
+                    ).status_code,
+                    200,
+                )
+        self.assertContains(
+            self.client.get("/admin/school/registration/", {"q": "First"}),
+            "Parent Test",
+        )
+
+    def test_contact_and_rate(self):
+        self.client.post(
+            "/ar/contact/", dict(name="Test", message="Hi", email="user@example.com")
+        )
+        self.assertEqual(Contact.objects.count(), 1)
+        for _ in range(14):
+            self.client.post(self.url, "{}", content_type="application/json")
+        self.assertEqual(self.post().status_code, 429)
+
+    def test_image(self):
+        with tempfile.TemporaryDirectory() as root, override_settings(MEDIA_ROOT=root):
+            b = io.BytesIO()
+            Image.new("RGB", (64, 64)).save(b, format="PNG")
+            t = Teacher.objects.create(image=SimpleUploadedFile("a.png", b.getvalue()))
+            self.assertTrue(t.image.name.endswith(".webp"))
+
+    def test_delivery_failure_does_not_rollback(self):
+        import requests
+
+        with (
+            patch.dict(
+                "os.environ",
+                {"RESEND_API_KEY": "test", "MAIL_FROM": "sender@example.org"},
+            ),
+            patch("school.delivery.requests.post", side_effect=requests.Timeout),
+        ):
+            self.register()
+        self.assertTrue(Notification.objects.filter(state="Échec").exists())
+        self.assertEqual(Registration.objects.count(), 1)
+
+    def test_private_meeting(self):
+        from .delivery import meeting
+
+        self.register()
+        t = Trial.objects.first()
+        t.teacher = Teacher.objects.create(
+            private_email="teacher@example.org", fr="Teacher"
+        )
+        t.start = timezone.now()
+        t.end = t.start + timedelta(hours=1)
+        t.meet = "https://meet.google.com/abc-defg-hij"
+        t.verified = True
+        t.status = "scheduled"
+        t.save()
+        with patch("school.delivery.deliver") as send:
+            meeting(t)
+            self.assertEqual(send.call_args.args[1], t.parent.email)
+            meeting(t, teacher=True)
+            self.assertEqual(send.call_args.args[1], t.teacher.private_email)
+        page = self.client.get("/ar/team/")
+        self.assertNotContains(page, t.teacher.private_email)
+        self.assertNotContains(page, t.meet)
+        t.parent.email = "new@example.org"
+        t.parent.save()
+        t.refresh_from_db()
+        self.assertFalse(t.verified)
+
+    def test_admin_edits(self):
+        r = self.register()
+        self.client.force_login(get_user_model().objects.create_superuser("manager"))
+        root = "/admin/school/"
+        resp = self.client.post(
+            root + "faq/add/",
+            dict(
+                fr="Question",
+                ar="سؤال",
+                en="Question",
+                description_ar="جواب",
+                description_fr="Réponse",
+                description_en="An answer",
+                active="on",
+                _save="1",
+            ),
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertContains(self.client.get("/en/faq/"), "An answer")
+        trial = Trial.objects.first()
+        url = root + f"trial/{trial.pk}/change/"
+        form = {
+            "status": "pending",
+            "start_0": "2028-01-01",
+            "start_1": "10:00:00",
+            "end_0": "2028-01-01",
+            "end_1": "11:00:00",
+            "_save": "1",
+        }
+        for status in ["pending", "cancelled"]:
+            form["status"] = status
+            ids = list(trial.history.values_list("pk", flat=True))
+            form.update(
+                {"history-TOTAL_FORMS": len(ids), "history-INITIAL_FORMS": len(ids)}
+            )
+            form.update({f"history-{index}-id": pk for index, pk in enumerate(ids)})
+            result = self.client.post(url, form)
+            self.assertEqual(result.status_code, 302)
+            trial.refresh_from_db()
+            self.assertEqual(trial.status, status)
+        result = self.client.post(
+            root + f"registration/{r.pk}/delete/", {"post": "yes"}
+        )
+        self.assertEqual(result.status_code, 302)
+        self.assertFalse(Registration.objects.exists())
+        self.assertEqual(Student.objects.count(), 2)
+
+    def test_admin_filters_and_export(self):
+        r = self.register()
+        self.client.force_login(get_user_model().objects.create_superuser("manager"))
+        url = "/admin/school/registration/"
+        for filters in [
+            {"q": str(r.reference)},
+            {"status__exact": "new"},
+            {"parent__country": "MA"},
+            {"pupils__choices__level__program__id__exact": 1},
+        ]:
+            self.assertContains(self.client.get(url, filters), "Parent Test")
+        result = self.client.post(url, {"action": "export", "_selected_action": r.pk})
+        self.assertTrue(result["Content-Type"].startswith("text/csv"))

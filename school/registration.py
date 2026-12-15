@@ -1,0 +1,115 @@
+import uuid
+from datetime import date
+
+from django.db import transaction
+
+from .identity import identity
+from .models import (
+    Choice,
+    Enrollment,
+    Identity,
+    Level,
+    Notification,
+    Parent,
+    Registration,
+    Student,
+    Trial,
+)
+
+
+def field(data, key, limit=150, optional=False):
+    value = data.get(key, "")
+    if (
+        not isinstance(value, str)
+        or "\0" in value
+        or len(value) > limit
+        or (not optional and not value.strip())
+    ):
+        raise ValueError(key)
+    value.encode("utf-8")
+    return value.strip()
+
+
+def group(data, key, maximum):
+    items = data[key]
+    if not isinstance(items, list) or not 1 <= len(items) <= maximum:
+        raise ValueError(key)
+    return items
+
+
+@transaction.atomic
+def submit(data, lang):
+    token = uuid.UUID(field(data, "token"))
+    if data["consent"] is not True:
+        raise ValueError()
+    # Never disclose data from an existing submission.
+    if Registration.objects.filter(token=token).exists():
+        raise ValueError()
+    p = Parent(
+        **{
+            key: field(data, key)
+            for key in ["name", "email", "whatsapp", "country", "timezone"]
+        },
+        language=lang,
+    )
+    p.full_clean()
+    p.save()
+    days = group(data, "days", 7)
+    if any(type(i) != int or not 0 <= i <= 6 for i in days):
+        raise ValueError()
+    hours = group(data, "hours", 24)
+    if any(type(i) != int or not 0 <= i < 24 for i in hours):
+        raise ValueError()
+    r = Registration.objects.create(
+        parent=p,
+        token=token,
+        days=", ".join("Lun Mar Mer Jeu Ven Sam Dim".split()[i] for i in sorted(days)),
+        hours=", ".join(f"{h:02}:00" for h in sorted(hours)),
+        schedule_notes=field(data, "notes", 1500, True),
+    )
+    for child in group(data, "children", 12):
+        s = Student(
+            name=field(child, "name"), birth=date.fromisoformat(field(child, "birth"))
+        )
+        if not 0 <= s.age <= 115:
+            raise ValueError()
+        keys = list(identity(s, p))
+        matches = list(Student.objects.filter(identity__key__in=keys).distinct())
+        if len(matches) > 1:
+            raise ValueError()
+        if matches:
+            s = matches[0]
+        else:
+            s.save()
+        for key in keys:
+            Identity.objects.get_or_create(key=key, student=s)
+        e = Enrollment.objects.create(
+            student=s,
+            request=r,
+            language=field(child, "language", 80),
+            gender=field(child, "gender", 20, True),
+            information=field(child, "information", 1500, True),
+        )
+        seen = set()
+        for choice in group(child, "courses", 50):
+            if (
+                type(choice["level"]) not in (str, int)
+                or not str(choice["level"]).isdigit()
+                or len(str(choice["level"])) > 18
+            ):
+                raise ValueError()
+            level = Level.objects.select_related("program").get(
+                pk=int(choice["level"]), active=True, program__active=True
+            )
+            if level.program_id in seen or s.age < level.program.minimum_age:
+                raise ValueError()
+            seen.add(level.program_id)
+            Choice.objects.create(
+                enrollment=e,
+                level=level,
+                experience=field(choice, "experience", 1500, True),
+                goals=field(choice, "goals", 1500, True),
+            )
+        Trial.objects.get_or_create(student=s, defaults={"parent": p})
+    Notification.objects.create(request=r)
+    return r

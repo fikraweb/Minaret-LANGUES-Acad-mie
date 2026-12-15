@@ -1,0 +1,476 @@
+import csv
+
+from django.contrib import admin, messages
+from django.db.models import Count
+from django.http import HttpResponse
+from django.urls import reverse
+from django.utils.html import format_html, format_html_join
+from unfold.admin import ModelAdmin, StackedInline, TabularInline
+
+from .delivery import configured, meeting
+from .models import (
+    FAQ,
+    Choice,
+    Contact,
+    Content,
+    Credential,
+    Enrollment,
+    History,
+    Level,
+    Notification,
+    Parent,
+    Program,
+    Registration,
+    Settings,
+    Student,
+    Teacher,
+    Trial,
+    ZoneInfo,
+)
+
+
+def link(obj):
+    return format_html(
+        '<a style="text-decoration:underline" href="{}">{}</a>',
+        reverse("admin:school_" + obj._meta.model_name + "_change", args=[obj.pk]),
+        obj,
+    )
+
+
+def dashboard(request, context):
+    cards = []
+    plots = []
+    for model, title in [(Registration, "Demandes"), (Trial, "Essais")]:
+        if not request.user.has_perm(f"school.view_{model._meta.model_name}"):
+            continue
+        counts = dict(
+            model.objects.values_list("status").annotate(n=Count("id")).order_by()
+        )
+        total = sum(counts.values())
+        cards.append((title, total))
+        cards.extend(
+            (title + " · " + label, counts.get(key, 0))
+            for key, label in model.STATES.items()
+        )
+        plots.append(
+            (
+                title,
+                [
+                    (label, counts.get(key, 0), max(1, total))
+                    for key, label in model.STATES.items()
+                ],
+            )
+        )
+    for model, label in [(Student, "Élèves"), (Notification, "Notifications non lues")]:
+        if request.user.has_perm(f"school.view_{model._meta.model_name}"):
+            cards.append(
+                (
+                    label,
+                    model.objects.filter(
+                        **({"read": False} if model == Notification else {})
+                    ).count(),
+                )
+            )
+    context.update(cards=cards, plots=plots)
+    return context
+
+
+class Existing(ModelAdmin):
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+class RequestChild(Existing):
+    def has_delete_permission(self, request, obj=None):
+        # Allow cascades from the request confirmation screen only.
+        match = request.resolver_match
+        return bool(
+            match
+            and match.url_name
+            in (
+                "school_registration_delete",
+                "school_registration_changelist",
+                "school_contact_delete",
+                "school_contact_changelist",
+            )
+            and request.user.has_perm(f"school.delete_{self.model._meta.model_name}")
+        )
+
+
+class Levels(StackedInline):
+    model = Level
+    extra = 0
+
+
+@admin.register(Program)
+class Programs(ModelAdmin):
+    list_display = ("fr", "minimum_age", "active")
+    list_filter = ("active",)
+    inlines = [Levels]
+    fieldsets = (
+        (
+            None,
+            {
+                "fields": ("active", "image", "icon", "minimum_age"),
+                "description": "Indiquez les publics, âges et contenus dans les trois descriptions. Ajoutez au moins un niveau actif pour ouvrir les inscriptions.",
+            },
+        ),
+        (
+            "Programme",
+            {
+                "fields": (
+                    "ar",
+                    "description_ar",
+                    "fr",
+                    "description_fr",
+                    "en",
+                    "description_en",
+                )
+            },
+        ),
+    )
+
+
+class Credentials(StackedInline):
+    model = Credential
+    extra = 0
+
+
+@admin.register(Teacher)
+class Teachers(ModelAdmin):
+    inlines = [Credentials]
+    list_display = ("fr", "active")
+    list_filter = ("active", "specialties")
+    fieldsets = (
+        (
+            None,
+            {
+                "fields": ("active", "image", "specialties", "private_email"),
+                "description": "Saisissez le nom et la biographie dans chaque langue. Ajoutez les diplômes, spécialités, langues et expériences ci-dessous.",
+            },
+        ),
+        (
+            "Profil",
+            {
+                "fields": (
+                    "ar",
+                    "description_ar",
+                    "fr",
+                    "description_fr",
+                    "en",
+                    "description_en",
+                )
+            },
+        ),
+    )
+
+
+@admin.register(FAQ)
+class Questions(ModelAdmin):
+    list_display = ("fr", "active")
+    fields = (
+        "active",
+        "ar",
+        "description_ar",
+        "fr",
+        "description_fr",
+        "en",
+        "description_en",
+    )
+
+
+@admin.register(Content)
+class Copy(Existing):
+    list_display = ("key", "fr")
+    search_fields = ("key", "fr", "ar", "en")
+    readonly_fields = ("key",)
+
+
+@admin.register(Settings)
+class Config(Existing):
+    readonly_fields = ("integrations",)
+
+    def integrations(self, obj):
+        return " · ".join(
+            channel
+            + (
+                " : clés présentes"
+                if configured(channel)
+                else " : non configuré (voir README)"
+            )
+            for channel in ["Resend", "WhatsApp"]
+        )
+
+
+class IdentityEditor(Existing):
+    def save_model(self, request, obj, form, change):
+        from .identity import aliases
+
+        super().save_model(request, obj, form, change)
+        aliases(obj, save=True)
+
+
+@admin.register(Parent)
+class Parents(IdentityEditor):
+    list_display = ("name", "email", "whatsapp", "country", "timezone")
+    search_fields = ("name", "email", "whatsapp")
+
+
+class Choices(StackedInline):
+    model = Choice
+    extra = 0
+
+
+@admin.register(Enrollment)
+class Profiles(RequestChild):
+    readonly_fields = ("request", "student")
+    inlines = [Choices]
+    list_display = ("student", "request", "language")
+    search_fields = ("student__name", "request__parent__name")
+
+
+class Pupils(TabularInline):
+    model = Enrollment
+    readonly_fields = ("student", "programmes")
+    fields = ("student", "language", "programmes")
+    show_change_link = True
+    extra = 0
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def programmes(self, obj):
+        return ", ".join(str(x) for x in obj.choices.all())
+
+
+def safe(value):
+    value = str(value)
+    return (
+        "'" + value
+        if value.lstrip().startswith(("=", "+", "-", "@"))
+        or value.startswith(("\t", "\r", "\n"))
+        else value
+    )
+
+
+@admin.action(description="Exporter la sélection (CSV)", permissions=["export"])
+def export(modeladmin, request, queryset):
+    response = HttpResponse(
+        content_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": "attachment; filename=inscriptions.csv",
+            "Cache-Control": "no-store",
+        },
+    )
+    response.write("\ufeff")
+    writer = csv.writer(response)
+    writer.writerow(
+        "Référence Date Statut Parent Email WhatsApp Pays Zone Jours Heures Remarques Élève Naissance Genre Langue Informations Programme Niveau Expérience Objectifs".split()
+    )
+    for r in queryset.select_related("parent").prefetch_related(
+        "pupils__student", "pupils__choices__level__program"
+    ):
+        p = r.parent
+        for e in r.pupils.all():
+            for c in e.choices.all():
+                writer.writerow(
+                    map(
+                        safe,
+                        [
+                            r.reference,
+                            r.created,
+                            r.status,
+                            p.name,
+                            p.email,
+                            p.whatsapp,
+                            p.country,
+                            p.timezone,
+                            r.days,
+                            r.hours,
+                            r.schedule_notes,
+                            e.student.name,
+                            e.student.birth,
+                            e.gender,
+                            e.language,
+                            e.information,
+                            c.level.program,
+                            c.level.fr,
+                            c.experience,
+                            c.goals,
+                        ],
+                    )
+                )
+    return response
+
+
+@admin.register(Registration)
+class Requests(ModelAdmin):
+    list_display = ("reference", "parent", "country", "status", "created")
+    search_fields = ("reference", "parent__name", "pupils__student__name")
+    list_filter = (
+        "status",
+        "parent__country",
+        "pupils__choices__level__program",
+        "created",
+    )
+    readonly_fields = ("reference", "family", "created", "consent_at")
+    exclude = ("parent",)
+    actions = [export]
+    inlines = [Pupils]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_export_permission(self, request):
+        return request.user.is_superuser
+
+    def country(self, obj):
+        return obj.parent.country
+
+    def family(self, obj):
+        p = obj.parent
+        return format_html(
+            "{} · {} · {} · {} · {}",
+            link(p),
+            p.country,
+            p.whatsapp,
+            p.email,
+            p.timezone,
+        )
+
+
+@admin.register(Student)
+class Students(IdentityEditor):
+    list_display = ("name", "age", "families", "eligibility")
+    search_fields = ("name", "applications__request__parent__name")
+    readonly_fields = ("age", "families", "eligibility", "dossiers")
+
+    def families(self, obj):
+        return ", ".join(
+            f"{e.request.parent} ({e.request.parent.country})"
+            for e in obj.applications.all()
+        )
+
+    def eligibility(self, obj):
+        return link_trial(obj.trial)
+
+    def dossiers(self, obj):
+        return format_html_join(
+            "",
+            "<div>{} · {} · {} · {} · {}</div>",
+            (
+                (
+                    link(e.request),
+                    link(e.request.parent),
+                    e.language,
+                    ", ".join(str(c) for c in e.choices.all()),
+                    link(e),
+                )
+                for e in obj.applications.all()
+            ),
+        )
+
+
+def link_trial(trial):
+    return format_html("{} · {}", link(trial), trial.get_status_display())
+
+
+class Log(TabularInline):
+    model = History
+    fields = readonly_fields = ("created", "status", "start", "end", "teacher")
+    can_delete = False
+    extra = 0
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+@admin.action(
+    description="Envoyer le lien aux parents vérifiés par e-mail",
+    permissions=["change"],
+)
+def send_meet(modeladmin, request, queryset):
+    for trial in queryset:
+        if trial.status != "scheduled" or not trial.verified:
+            modeladmin.message_user(
+                request,
+                "Confirmez le rendez-vous et vérifiez le destinataire.",
+                messages.ERROR,
+            )
+            continue
+        meeting(trial)
+        modeladmin.message_user(request, "Consultez le résultat dans Notifications.")
+
+
+@admin.action(
+    description="Envoyer le lien à l’enseignant affecté", permissions=["change"]
+)
+def send_teacher(modeladmin, request, queryset):
+    for trial in queryset:
+        if (
+            trial.status != "scheduled"
+            or not trial.teacher
+            or not trial.teacher.active
+            or not trial.teacher.private_email
+        ):
+            modeladmin.message_user(
+                request,
+                "Cours confirmé et e-mail professionnel vérifié requis.",
+                messages.ERROR,
+            )
+            continue
+        meeting(trial, teacher=True)
+        modeladmin.message_user(request, "Consultez le résultat dans Notifications.")
+
+
+@admin.register(Trial)
+class Trials(Existing):
+    list_display = ("student", "recipient", "local", "teacher", "status", "verified")
+    list_filter = ("status", "teacher", "start")
+    search_fields = ("student__name", "parent__name")
+    readonly_fields = ("student", "recipient", "local")
+    exclude = ("parent",)
+    actions = [send_meet, send_teacher]
+    inlines = [Log]
+
+    def recipient(self, obj):
+        return f"{obj.parent} · {obj.parent.email} · {obj.parent.timezone}"
+
+    def local(self, obj):
+        return (
+            obj.start.astimezone(ZoneInfo(obj.parent.timezone)).strftime(
+                "%Y-%m-%d %H:%M"
+            )
+            if obj.start
+            else "—"
+        )
+
+    def has_change_permission(self, request, obj=None):
+        return (not obj or obj.status != "completed") and super().has_change_permission(
+            request, obj
+        )
+
+
+@admin.register(Notification)
+class Notifications(RequestChild):
+    list_display = ("created", "channel", "state", "source", "read")
+    list_editable = ("read",)
+    list_filter = ("read", "channel", "state")
+    readonly_fields = ("created", "channel", "state", "source")
+    fields = readonly_fields + ("read",)
+
+    def source(self, obj):
+        return link(obj.request or obj.trial or obj.contact)
+
+
+@admin.register(Contact)
+class Contacts(ModelAdmin):
+    list_display = ("name", "email", "created")
+    readonly_fields = ("name", "email", "message", "created")
+
+    def has_add_permission(self, request):
+        return False
