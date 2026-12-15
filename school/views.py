@@ -12,6 +12,7 @@ from django.utils.crypto import salted_hmac
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST, require_safe
 
+from .countries import residence_options
 from .delivery import notify
 from .models import (
     FAQ,
@@ -141,6 +142,7 @@ def site(request, lang, page="", pk=None):
     data = {
         "lang": lang,
         "text": t,
+        "countries": residence_options(lang) if page == "register/" else {},
         "programs": [
             dict(id=p.pk, name=p.label, age=p.minimum_age, levels=p.options)
             for p in programs

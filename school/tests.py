@@ -44,7 +44,7 @@ class Platform(TestCase):
             whatsapp="+212600000000",
             email="test@example.org",
             country="MA",
-            timezone="Europe/Paris",
+            timezone="Africa/Casablanca",
             consent=True,
             days=[0, 3],
             hours=[8, 16],
@@ -132,7 +132,7 @@ class Platform(TestCase):
 
     def test_registration(self):
         r = self.register()
-        self.assertEqual(r.parent.timezone, "Europe/Paris")
+        self.assertEqual(r.parent.timezone, "Africa/Casablanca")
         self.assertEqual(Trial.objects.count(), 2)
         self.assertEqual(Choice.objects.count(), 4)
         self.assertEqual(Notification.objects.filter(state="Non configuré").count(), 2)
@@ -145,6 +145,8 @@ class Platform(TestCase):
     def test_validation_and_rollback(self):
         for key, val in [
             ("timezone", "Invalid"),
+            ("timezone", "Europe/Paris"),
+            ("country", "XX"),
             ("consent", False),
             ("days", [-1]),
             ("email", "bad"),

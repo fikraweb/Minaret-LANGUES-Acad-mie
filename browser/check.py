@@ -112,9 +112,15 @@ class Browser(StaticLiveServerTestCase):
                 next_step()
                 page.locator("#app [role=alert]").wait_for()
                 for i, v in enumerate(
-                    ["Example Parent", "test@example.org", "+212600000000", "Canada"]
+                    ["Example Parent", "test@example.org", "+212600000000"]
                 ):
                     page.locator("#app input").nth(i).fill(v)
+                country = page.locator("#app select[name=country]")
+                self.assertEqual(country.locator("option").count(), 251)
+                country.select_option("NP")
+                self.assertIn("GMT+05:45", page.locator(".local-clock").inner_text())
+                country.select_option("CA")
+                page.locator("select[name=timezone]").select_option("America/Vancouver")
                 next_step()
                 page.locator("#app h2:focus").wait_for()
                 self.assertTrue(
@@ -134,6 +140,7 @@ class Browser(StaticLiveServerTestCase):
                         box.locator("input").nth(j).check()
                         box.locator("select").nth(j).select_option(index=1)
                 next_step()
+                self.assertEqual(page.locator("select[name=timezone]").input_value(), "America/Vancouver")
                 for i in range(2):
                     page.locator(".slots").nth(i).locator("input").first.check()
                 next_step()

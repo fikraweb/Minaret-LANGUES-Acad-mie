@@ -30,7 +30,7 @@
                 </div>
             </div>
         </div>
-{% elif page != "about/" and page != "team/" and page != "faq/" and page != "contact/" %}
+{% elif page != "about/" and page != "team/" and page != "faq/" and page != "contact/" and page != "register/" %}
         <h1 class="page">{{ title }}</h1>
     {% endif %}
 {% if not page or page == "programs/" %}
@@ -132,5 +132,7 @@
 {% endif %}
 {% if page == "privacy/" %}<section class="narrow"><p>{{ t.policy }}</p><a class="btn"
                                                                            href="/{{ lang }}/contact/">{{ t.contact }}</a></section>{% endif %}
-{% if page == "register/" %}<section class="narrow wizard"><p>{{ t.rule }}</p>{% csrf_token %}{{ data|json_script:"data" }}<div id="app"><div class="skeleton"></div></div><script defer src="/static/form.js"></script></section>{% endif %}
+{% if page == "register/" %}<section class="wizard gold-story">
+    {% include "gold-margins.html" %}
+    <h1 class="overview">{{ title }}</h1>{% csrf_token %}{{ data|json_script:"data" }}<div id="app"><div class="skeleton"></div></div><script defer src="/static/form.js"></script></section>{% endif %}
 {% endblock %}

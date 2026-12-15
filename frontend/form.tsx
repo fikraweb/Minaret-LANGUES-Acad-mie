@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 
+type Place = { id: string; city: string; minutes: number };
 type Program = {
   id: number;
   name: string;
@@ -12,7 +13,9 @@ const {
   lang,
   text: t,
   programs,
+  countries,
 }: {
+  countries: Record<string, { label: string; zones: Place[] }>;
   lang: string;
   text: Record<string, string>;
   programs: Program[];
@@ -50,10 +53,60 @@ const consent = tr(
   "Je consens au traitement des données et confirme être habilité à inscrire les élèves conformément à la",
   "I consent to data processing and confirm I am authorized to register these students under the",
 );
-const initialZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-const zones = [
-  ...new Set([initialZone, "UTC", ...Intl.supportedValuesOf("timeZone")]),
-];
+const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const countryOptions = Object.entries(countries).sort(([, a], [, b]) =>
+  a.label.localeCompare(b.label, lang),
+);
+const pad = (n: number) => String(n).padStart(2, "0");
+function gmt(minutes: number) {
+  const abs = Math.abs(minutes);
+  return (
+    "GMT" +
+    (minutes < 0 ? "-" : "+") +
+    pad(Math.floor(abs / 60)) +
+    ":" +
+    pad(abs % 60)
+  );
+}
+function chooseZone(code: string) {
+  const zones = countries[code]?.zones ?? [];
+  return (
+    (
+      zones.find((z) => z.id === deviceZone) ??
+      zones.find((z) => {
+        try {
+          return (
+            new Intl.DateTimeFormat("en", { timeZone: z.id }).resolvedOptions()
+              .timeZone === deviceZone
+          );
+        } catch {
+          return false;
+        }
+      }) ??
+      zones[0]
+    )?.id ?? ""
+  );
+}
+function LocalClock({ location }: { location: Place }) {
+  const [now, tick] = useState(Date.now);
+  React.useEffect(() => {
+    const timer = window.setInterval(() => tick(Date.now()), 10000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const local = new Date(now + location.minutes * 60000);
+  return (
+    <div className="local-clock">
+      <i aria-hidden="true" />
+      <div>
+        {tr("الوقت المحلي الآن", "Heure locale", "Local time")}
+        <strong dir="ltr">
+          {pad(local.getUTCHours())}:{pad(local.getUTCMinutes())} ·{" "}
+          {gmt(location.minutes)}
+        </strong>
+      </div>
+    </div>
+  );
+}
 const choice = (id: number): Choice => ({
   id,
   level: "",
@@ -78,7 +131,7 @@ const init = () => ({
   email: "",
   whatsapp: "",
   country: "",
-  timezone: initialZone,
+  timezone: "",
   children: [student()],
   hours: [] as number[],
   days: [] as number[],
@@ -113,6 +166,66 @@ function App() {
     heading.current.scrollIntoView({ block: "start" });
   }, [step, ref]);
 
+  const country = countries[data.country];
+  const location = country?.zones.find((z) => z.id === data.timezone);
+  function residence(schedule = false) {
+    return (
+      <div className="residence">
+        {schedule ? (
+          <strong>{country.label}</strong>
+        ) : (
+          <label>
+            {labels.country}
+            <select
+              name="country"
+              autoComplete="country"
+              required
+              value={data.country}
+              onChange={(e) => {
+                data.country = e.target.value;
+                data.timezone = chooseZone(data.country);
+                update();
+              }}
+            >
+              <option value="">
+                {tr("اختر بلد الإقامة", "Choisir un pays", "Select a country")}
+              </option>
+              {countryOptions.map(([code, c]) => (
+                <option key={code} value={code}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {location && <LocalClock location={location} />}
+        {country?.zones.length > 1 && (
+          <label>
+            {tr(
+              "تأكّد من توقيت منطقتك",
+              "Vérifiez votre fuseau horaire",
+              "Check your local time zone",
+            )}
+            <select
+              name="timezone"
+              required
+              value={data.timezone}
+              onChange={(e) => {
+                data.timezone = e.target.value;
+                update();
+              }}
+            >
+              {country.zones.map((z) => (
+                <option key={z.id} value={z.id}>
+                  {z.city} · {"\u2066" + gmt(z.minutes) + "\u2069"}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+    );
+  }
   function update() {
     set({ ...data });
     warn("");
@@ -125,7 +238,7 @@ function App() {
   function field<T extends object>(
     obj: T,
     k: keyof T,
-    label: string,
+    label: React.ReactNode,
     type = "text",
     options?: string[],
   ) {
@@ -157,6 +270,7 @@ function App() {
           <input
             {...props}
             type={type}
+            dir={type === "tel" || type === "email" ? "ltr" : undefined}
             required
             maxLength={k === "language" ? 80 : 150}
             pattern={
@@ -299,17 +413,42 @@ function App() {
   if (!programs.length) return <p>{t.none}</p>;
   return (
     <form noValidate onSubmit={submit} onInput={() => warn("")}>
-      <progress value={step + 1} max={5} />
-      <h2 tabIndex={-1} ref={heading}>
-        {step + 1} / 5 · {steps[step]}
+      <div className="enrollment-steps">
+        <strong>
+          <i className="cap" />
+          {t.trial}
+        </strong>
+        <small>
+          {t.duration} <bdi>Google Meet</bdi>
+        </small>
+        <div className="milestones">
+          {steps.map((label, i) => (
+            <div
+              key={i}
+              aria-current={step === i ? "step" : undefined}
+              className={i < step ? "complete" : ""}
+            >
+              <span>{i < step ? "✓" : i + 1}</span>
+              <b>{label}</b>
+            </div>
+          ))}
+        </div>
+        <p>{t.rule}</p>
+      </div>
+      <h2 key={step} tabIndex={-1} ref={heading}>
+        <bdi dir="ltr">{step + 1} / 5</bdi> · {steps[step]}
       </h2>
       {step === 0 && (
         <div className="panel">
           {field(data, "name", t.name)}
           {field(data, "email", t.email, "email")}
-          {field(data, "whatsapp", labels.whatsapp, "tel")}
-          {field(data, "country", labels.country)}
-          {field(data, "timezone", zone, "", zones)}
+          {field(
+            data,
+            "whatsapp",
+            <bdi dir="ltr">{labels.whatsapp}</bdi>,
+            "tel",
+          )}
+          {residence()}
         </div>
       )}
       {step === 1 && (
@@ -407,7 +546,7 @@ function App() {
         ))}
       {step === 3 && (
         <div className="panel">
-          {field(data, "timezone", zone, "", zones)}
+          {residence(true)}
           <h3>{tr("الأيام المفضلة", "Jours préférés", "Preferred days")}</h3>
           {multi("days", days)}
           <h3>
@@ -425,7 +564,16 @@ function App() {
           <div className="panel">
             {Object.entries(labels).map(([k, v]) => (
               <div key={k}>
-                {v} · <bdi>{String(data[k as keyof typeof labels])}</bdi>
+                {v} ·{" "}
+                <bdi>
+                  {k === "country"
+                    ? country.label
+                    : k === "timezone" && location
+                      ? [location.city, gmt(location.minutes)]
+                          .filter(Boolean)
+                          .join(" · ")
+                      : String(data[k as keyof typeof labels])}
+                </bdi>
               </div>
             ))}
             {data.children.map((s, i) => (
@@ -489,7 +637,8 @@ function App() {
             ? "…"
             : step === 4
               ? t.send
-              : tr("التالي", "Suivant", "Next")}
+              : tr("التالي", "Suivant", "Next")}{" "}
+          <i className="arrow" />
         </button>
       </div>
     </form>
