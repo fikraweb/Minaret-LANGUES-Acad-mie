@@ -1,0 +1,10 @@
+{% load i18n %}
+{% get_current_language as lang %}
+{% with state=request.GET.status__exact|default:"scheduled" %}
+<nav class="trial-tabs">
+    <a href="{% querystring status__exact='scheduled' p=None %}" {% if state == 'scheduled' %}aria-current="page"{% endif %}>{% if lang == 'ar' %}المؤكدة{% else %}Confirmées{% endif %}</a>
+    <a href="{% querystring status__exact='none' p=None %}" {% if state == 'none' %}aria-current="page"{% endif %}>{% if lang == 'ar' %}للبرمجة{% else %}À planifier{% endif %}</a>
+    <a href="{% querystring status__exact='pending' p=None %}" {% if state == 'pending' %}aria-current="page"{% endif %}>{% if lang == 'ar' %}بانتظار التأكيد{% else %}À confirmer{% endif %}</a>
+    <a href="{% querystring status__exact='all' p=None %}" {% if state == 'all' %}aria-current="page"{% endif %}>{% if lang == 'ar' %}جميع الحصص{% else %}Toutes les séances{% endif %}</a>
+</nav>
+{% endwith %}

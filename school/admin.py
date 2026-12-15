@@ -36,6 +36,7 @@ from .models import (
 from .office_forms import PathForm
 from .office_language import label as localize
 from .office_language import localize_models, translated
+from .registration import COMMUNICATION_LANGUAGES
 
 localize_models(Program._meta.app_config)
 
@@ -85,6 +86,9 @@ def dashboard(request, context):
             url += "?read__exact=0"
         else:
             total = model.objects.count()
+        if model is Trial:
+            title = localize("Essais confirmés")
+            total = counts.get("scheduled", 0)
         cards.append((title, total, icon, url))
     context.update(title=localize("Tableau de bord"), cards=cards, plots=plots)
     return context
@@ -585,11 +589,14 @@ class Students(IdentityEditor):
 
     @admin.display(description=translated("eligibility"))
     def eligibility(self, obj):
-        return link_trial(obj.trial)
-
-
-def link_trial(trial):
-    return format_html("{} · {}", link(trial), trial.get_status_display())
+        trial = getattr(obj, "trial", None)
+        if not trial:
+            return "—"
+        return format_html(
+            '<a class="trial-state" href="{}">{}</a>',
+            reverse("admin:school_trial_change", args=[trial.pk]),
+            trial.get_status_display(),
+        )
 
 
 class Log(TabularInline):
@@ -641,6 +648,46 @@ def send_teacher(modeladmin, request, queryset):
         modeladmin.message_user(request, "Consultez le résultat dans Notifications.")
 
 
+class TrialStatus(admin.SimpleListFilter):
+    title = translated("status")
+    parameter_name = "status__exact"
+
+    def lookups(self, request, model_admin):
+        return [(key, localize(label)) for key, label in Trial.STATES.items()]
+
+    def queryset(self, request, queryset):
+        state = self.value() or "scheduled"
+        return queryset if state == "all" else queryset.filter(status=state)
+
+    def choices(self, changelist):
+        for value, label in [
+            *self.lookup_choices,
+            ("all", localize("Toutes les séances")),
+        ]:
+            yield {
+                "selected": (self.value() or "scheduled") == value,
+                "query_string": changelist.get_query_string(
+                    {self.parameter_name: value}
+                ),
+                "display": label,
+            }
+
+
+def trial_profile(obj):
+    # A child can have several registrations. Only use the one linked to this trial's parent.
+    record = getattr(obj.parent, "registration", None)
+    if record:
+        return next(
+            (
+                entry
+                for entry in record.pupils.all()
+                if entry.student_id == obj.student_id
+            ),
+            None,
+        )
+    return None
+
+
 @admin.register(Trial)
 class Trials(Existing):
     fieldsets = (
@@ -648,8 +695,82 @@ class Trials(Existing):
         (translated("Rendez-vous"), {"fields": ("status", "start", "end", "local")}),
         (translated("Accès au cours"), {"fields": ("meet", "verified")}),
     )
-    list_display = ("student", "recipient", "local", "teacher", "status", "verified")
-    list_filter = ("status", "teacher", "start")
+    list_before_template = "admin/trial_tabs.html"
+    list_display = (
+        "child_name",
+        "child_age",
+        "country",
+        "subjects",
+        "communication",
+        "lesson_date",
+        "lesson_time",
+        "status",
+    )
+    list_filter = (TrialStatus, "teacher", "start")
+    ordering = ("start", "pk")
+
+    def get_queryset(self, request):
+        return (
+            super()
+            .get_queryset(request)
+            .select_related("student", "parent", "parent__registration")
+            .prefetch_related("parent__registration__pupils__choices__level__program")
+        )
+
+    @admin.display(description=translated("student"), ordering="student__name")
+    def child_name(self, obj):
+        return obj.student.name.upper()
+
+    @admin.display(description=translated("Âge"), ordering="-student__birth")
+    def child_age(self, obj):
+        return obj.student.age
+
+    @admin.display(description=translated("Pays"), ordering="parent__country")
+    def country(self, obj):
+        return obj.parent.place
+
+    @admin.display(description=translated("Matières choisies"))
+    def subjects(self, obj):
+        entry = trial_profile(obj)
+        return (
+            ("، " if get_language() == "ar" else ", ").join(
+                str(c.level.program) for c in entry.choices.all()
+            )
+            if entry
+            else None
+        )
+
+    @admin.display(description=translated("Langue de communication"))
+    def communication(self, obj):
+        entry = trial_profile(obj)
+        if entry:
+            labels = COMMUNICATION_LANGUAGES.get(entry.language)
+            return (
+                labels[0 if get_language() == "ar" else 1] if labels else entry.language
+            )
+        return None
+
+    @admin.display(description=translated("Date"), ordering="start")
+    def lesson_date(self, obj):
+        if obj.start:
+            return format_html(
+                '<bdi dir="ltr">{}</bdi>',
+                obj.start.astimezone(ZoneInfo(obj.parent.timezone)).strftime(
+                    "%d/%m/%Y"
+                ),
+            )
+        return None
+
+    @admin.display(description=translated("Heure locale"), ordering="start")
+    def lesson_time(self, obj):
+        if obj.start:
+            return format_html(
+                '<bdi class="trial-hour" dir="ltr">{}</bdi><br><bdi dir="ltr">{}</bdi>',
+                obj.start.astimezone(ZoneInfo(obj.parent.timezone)).strftime("%H:%M"),
+                obj.parent.gmt_offset(obj.start),
+            )
+        return None
+
     search_fields = ("student__name", "parent__name")
     readonly_fields = ("student", "recipient", "local")
     actions = (

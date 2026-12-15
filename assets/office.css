@@ -459,3 +459,54 @@ textarea[name$=ar] { direction: rtl; }
 :is(.model-enrollment,.model-trial) :is(.field-student,.field-student .readonly) {
   text-transform: uppercase;
 }
+.trial-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.trial-tabs a, .trial-state {
+  display: inline-block;
+  padding: 7px 14px;
+  color: #103356;
+  border-radius: 20px;
+  border: 1px solid #dce4ed;
+  background: white;
+  font-weight: 600;
+}
+.trial-tabs a[aria-current] { color: #ffdc91; background: #0c2848; }
+.trial-tabs a:hover, .trial-state:hover { border-color: #c49840; }
+.model-trial #result_list bdi { white-space: nowrap; }
+.trial-hour { font-weight: 700; color: #0c2848; }
+@media(max-width: 900px) {
+  .model-trial #result_list :is(thead,tbody) { display: block; }
+  .model-trial #result_list thead th:not(.action-checkbox-column) { display: none; }
+  .model-trial #result_list .data-row {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    padding: 10px;
+    gap: 6px;
+    border-top: 2px solid #dfbf82;
+  }
+  .model-trial #main #result_list .data-row > :is(td,th) {
+    height: auto; overflow: visible;
+    display: block;
+    border: none;
+    white-space: normal;
+    padding: 6px 8px;
+    text-align: start;
+    width: auto;
+  }
+  .model-trial #result_list .data-row > :has(input.action-select) { position: absolute; inset-inline-end: 14px; top: 12px; }
+  .model-trial #result_list .field-child_name { grid-column: 1/-1; margin-inline-end: 32px; font-weight: 700; }
+  .model-trial #result_list .data-row td::before { display: block; color: #805514; font-size: 12px; font-weight: 600; }
+  .model-trial .field-child_age::before { content: "Âge"; }
+  .model-trial .field-country::before { content: "Pays"; }
+  .model-trial .field-subjects::before { content: "Matières"; }
+  .model-trial .field-communication::before { content: "Langue de communication"; }
+  .model-trial .field-lesson_date::before { content: "Date"; }
+  .model-trial .field-lesson_time::before { content: "Heure locale"; }
+  .model-trial .field-status::before { content: "Statut"; }
+  [dir=rtl] .model-trial .field-child_age::before { content: "العمر"; }
+  [dir=rtl] .model-trial .field-country::before { content: "البلد"; }
+  [dir=rtl] .model-trial .field-subjects::before { content: "المواد المختارة"; }
+  [dir=rtl] .model-trial .field-communication::before { content: "لغة التواصل"; }
+  [dir=rtl] .model-trial .field-lesson_date::before { content: "التاريخ"; }
+  [dir=rtl] .model-trial .field-lesson_time::before { content: "توقيت الأسرة"; }
+  [dir=rtl] .model-trial .field-status::before { content: "الحالة"; }
+}

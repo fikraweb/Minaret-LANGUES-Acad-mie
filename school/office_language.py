@@ -26,6 +26,13 @@ def label(text):
 translated = lazy(label, str)
 
 AR = {
+    "Âge": "العمر",
+    "Matières choisies": "المواد المختارة",
+    "Langue de communication": "لغة التواصل",
+    "Date": "التاريخ",
+    "Heure locale": "توقيت الأسرة",
+    "Essais confirmés": "الحصص المؤكدة",
+    "Toutes les séances": "جميع الحصص",
     "Classement": "تصنيف السؤال",
     "Coordonnées": "معلومات التواصل",
     "Résidence et langue": "الإقامة واللغة",

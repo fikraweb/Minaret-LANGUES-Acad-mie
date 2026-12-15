@@ -351,6 +351,39 @@ class Platform(TestCase):
         self.assertTrue(Notification.objects.filter(state="Échec").exists())
         self.assertEqual(Registration.objects.count(), 1)
 
+    def test_trial_agenda(self):
+        self.register()
+        self.client.force_login(get_user_model().objects.create_superuser("agenda"))
+        url = "/admin/school/trial/"
+        self.assertNotContains(self.client.get(url), "FIRST")
+        trial = Trial.objects.get(student__name="First")
+        trial.teacher = Teacher.objects.create(fr="Test")
+        trial.parent.timezone = "Asia/Kathmandu"
+        trial.parent.country = "NP"
+        trial.parent.save()
+        trial.start = timezone.datetime.fromisoformat("2027-01-01T22:00:00+00:00")
+        trial.end = trial.start + timedelta(hours=1)
+        trial.meet = "https://meet.google.com/abc-defg-hij"
+        trial.verified = True
+        trial.status = "scheduled"
+        trial.save()
+        page = self.client.get(url)
+        for text in [
+            "FIRST",
+            "Népal",
+            "Anglais",
+            "02/01/2027",
+            "03:45",
+            "GMT+05:45",
+            Program.objects.first().fr,
+        ]:
+            self.assertContains(page, text)
+        self.assertNotContains(page, "SECOND")
+        self.assertNotContains(page, "2016-01-01")
+        self.assertContains(self.client.get(url, {"status__exact": "none"}), "SECOND")
+        self.assertContains(self.client.get(url, {"status__exact": "all"}), "SECOND")
+        self.assertNotContains(self.client.get("/admin/school/student/"), "2016-01-01")
+
     def test_private_meeting(self):
         from .delivery import meeting
 
