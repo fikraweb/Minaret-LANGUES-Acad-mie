@@ -24,9 +24,9 @@ const {
 } = JSON.parse(document.getElementById("data")!.textContent!);
 const tr = (ar: string, fr: string, en: string) => ({ ar, fr, en })[lang]!;
 const steps = tr(
-  "ولي الأمر|المتعلمون|البرامج|المواعيد|المراجعة",
-  "Responsable|Élèves|Programmes|Disponibilités|Vérification",
-  "Parent|Students|Programs|Availability|Review",
+  "ولي الأمر|الأطفال|البرامج|المواعيد|المراجعة",
+  "Responsable|Enfants|Programmes|Disponibilités|Vérification",
+  "Parent|Children|Programs|Availability|Review",
 ).split("|");
 const days = tr(
   "الاثنين الثلاثاء الأربعاء الخميس الجمعة السبت الأحد",
@@ -34,7 +34,8 @@ const days = tr(
   "Monday Tuesday Wednesday Thursday Friday Saturday Sunday",
 ).split(" ");
 const zone = tr("المنطقة الزمنية", "Fuseau horaire", "Time zone");
-const add = tr("إضافة متعلم", "Ajouter un élève", "Add student");
+const childLabel = tr("الطفل", "Enfant", "Child");
+const add = tr("إضافة طفل", "Ajouter un enfant", "Add child");
 const remove = tr("حذف", "Retirer", "Remove");
 const notes = tr("ملاحظات", "Remarques", "Notes");
 const gender = tr("الجنس (اختياري)", "Genre (facultatif)", "Gender (optional)");
@@ -369,13 +370,19 @@ function App() {
       new Set(data.children.map((s) => s.name.trim().toLowerCase() + s.birth))
         .size !== data.children.length
     )
-      return warn(tr("تكرر المتعلم", "Élève en double", "Duplicate student"));
+      return warn(
+        tr(
+          "تم إدخال بيانات الطفل مرتين",
+          "Enfant en double",
+          "Duplicate child",
+        ),
+      );
     if (step === 2 && data.children.some((s) => !s.courses.length))
       return warn(
         tr(
-          "اختر برنامجًا لكل متعلم",
-          "Choisissez un programme par élève",
-          "Select a program for each student",
+          "اختر برنامجًا لكل طفل",
+          "Choisissez un programme par enfant",
+          "Select a program for each child",
         ),
       );
     if (step === 2)
@@ -482,7 +489,7 @@ function App() {
           {data.children.map((s, i) => (
             <fieldset key={i}>
               <legend>
-                {steps[1]} · {i + 1}
+                {childLabel} {i + 1}
               </legend>
               {field(s, "name", t.name)}
               {field(s, "birth", birth, "date")}
@@ -641,10 +648,7 @@ function App() {
             </div>
             {data.children.map((s, i) => (
               <div key={i} className="review-block review-student">
-                {reviewHeading(
-                  1,
-                  tr("المتعلم", "Élève", "Student") + " " + (i + 1),
-                )}
+                {reviewHeading(1, childLabel + " " + (i + 1))}
                 <ReviewList
                   rows={[
                     [t.name, s.name],
