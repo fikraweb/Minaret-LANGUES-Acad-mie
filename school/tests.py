@@ -6,6 +6,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import DatabaseError, transaction
 from django.test import Client, TestCase, override_settings
@@ -423,6 +424,52 @@ class Platform(TestCase):
         self.assertEqual(result.status_code, 302)
         self.assertFalse(Registration.objects.exists())
         self.assertEqual(Student.objects.count(), 2)
+
+    def test_family_access(self):
+        record = self.register()
+        user = get_user_model().objects.create_user("parent_reader", is_staff=True)
+        user.user_permissions.add(
+            Permission.objects.get(
+                content_type__app_label="school", codename="view_parent"
+            )
+        )
+        self.client.force_login(user)
+        for path in [
+            "/admin/school/parent/",
+            f"/admin/school/parent/{record.parent_id}/change/",
+        ]:
+            response = self.client.get(path)
+            self.assertContains(response, "Parent Test")
+            self.assertNotContains(response, "First")
+            self.assertNotContains(response, 'class="family-summary"')
+
+    def test_family_cards(self):
+        record = self.register()
+        self.client.force_login(
+            get_user_model().objects.create_superuser("family_admin")
+        )
+        root = "/admin/school/"
+        for model, obj in [
+            ("registration", record),
+            ("parent", record.parent),
+            ("student", Student.objects.get(name="First")),
+        ]:
+            response = self.client.get(f"{root}{model}/{obj.pk}/change/")
+            self.assertContains(response, 'class="family-summary"')
+            self.assertContains(response, "https://wa.me/212600000000")
+            self.assertContains(response, "First")
+            self.assertContains(response, "Anglais")
+            if model == "student":
+                self.assertNotContains(response, "Second</bdi>")
+            else:
+                self.assertContains(response, "Second</bdi>")
+        self.assertContains(
+            self.client.get(root + "registration/", {"q": record.parent.email}), "First"
+        )
+        self.client.post("/admin/language/", {"language": "ar", "next": "/admin/"})
+        response = self.client.get(f"{root}registration/{record.pk}/change/")
+        self.assertContains(response, "الإنجليزية")
+        self.assertContains(response, "الاثنين")
 
     def test_admin_filters_and_export(self):
         r = self.register()

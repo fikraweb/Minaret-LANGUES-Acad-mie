@@ -6,12 +6,13 @@ from django.contrib import admin, messages
 from django.db.models import Count
 from django.http import HttpResponse
 from django.urls import reverse
-from django.utils.html import format_html, format_html_join
+from django.utils.html import format_html
 from django.utils.translation import get_language
 from unfold.admin import ModelAdmin, StackedInline, TabularInline
 from unfold.widgets import UnfoldAdminTextInputWidget
 
 from .delivery import configured, meeting
+from .family import FamilyOverview
 from .models import (
     FAQ,
     Choice,
@@ -338,7 +339,7 @@ class Config(Existing):
         )
 
 
-class IdentityEditor(Existing):
+class IdentityEditor(FamilyOverview, Existing):
     def save_model(self, request, obj, form, change):
         from .identity import aliases
 
@@ -350,6 +351,14 @@ class IdentityEditor(Existing):
 class Parents(IdentityEditor):
     list_display = ("name", "email", "whatsapp", "country", "timezone")
     search_fields = ("name", "email", "whatsapp")
+
+    def get_queryset(self, request):
+        return (
+            super()
+            .get_queryset(request)
+            .select_related("registration")
+            .prefetch_related("registration__pupils__student")
+        )
 
 
 class Choices(StackedInline):
@@ -465,17 +474,41 @@ def export(modeladmin, request, queryset):
 
 
 @admin.register(Registration)
-class Requests(ModelAdmin):
-    list_display = ("reference", "parent", "country", "status", "created")
-    search_fields = ("reference", "parent__name", "pupils__student__name")
+class Requests(FamilyOverview, ModelAdmin):
+    list_display = ("parent", "country", "status", "created")
+
+    def get_queryset(self, request):
+        return (
+            super()
+            .get_queryset(request)
+            .select_related("parent")
+            .prefetch_related("pupils__student")
+        )
+
+    search_fields = (
+        "reference",
+        "parent__name",
+        "parent__email",
+        "parent__whatsapp",
+        "pupils__student__name",
+    )
     list_filter = (
         "status",
         "parent__country",
         "pupils__choices__level__program",
         "created",
     )
-    readonly_fields = ("reference", "family", "created", "consent_at")
-    exclude = ("parent",)
+    readonly_fields = ("reference", "created", "consent_at")
+    fields = (
+        "status",
+        "notes",
+        "days",
+        "hours",
+        "schedule_notes",
+        "reference",
+        "created",
+        "consent_at",
+    )
     actions = (export,)
     inlines = (Pupils,)
 
@@ -489,24 +522,20 @@ class Requests(ModelAdmin):
     def country(self, obj):
         return obj.parent.country
 
-    @admin.display(description=translated("family"))
-    def family(self, obj):
-        p = obj.parent
-        return format_html(
-            "{} · {} · {} · {} · {}",
-            link(p),
-            p.country,
-            p.whatsapp,
-            p.email,
-            p.timezone,
-        )
-
 
 @admin.register(Student)
 class Students(IdentityEditor):
     list_display = ("name", "age", "families", "eligibility")
     search_fields = ("name", "applications__request__parent__name")
-    readonly_fields = ("age", "families", "eligibility", "dossiers")
+    readonly_fields = ("age", "eligibility")
+
+    def get_queryset(self, request):
+        return (
+            super()
+            .get_queryset(request)
+            .select_related("trial")
+            .prefetch_related("applications__request__parent")
+        )
 
     @admin.display(description=translated("families"))
     def families(self, obj):
@@ -518,23 +547,6 @@ class Students(IdentityEditor):
     @admin.display(description=translated("eligibility"))
     def eligibility(self, obj):
         return link_trial(obj.trial)
-
-    @admin.display(description=translated("dossiers"))
-    def dossiers(self, obj):
-        return format_html_join(
-            "",
-            "<div>{} · {} · {} · {} · {}</div>",
-            (
-                (
-                    link(e.request),
-                    link(e.request.parent),
-                    e.language,
-                    ", ".join(str(c) for c in e.choices.all()),
-                    link(e),
-                )
-                for e in obj.applications.all()
-            ),
-        )
 
 
 def link_trial(trial):

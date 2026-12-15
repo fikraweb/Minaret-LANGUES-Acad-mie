@@ -163,7 +163,21 @@ class Browser(StaticLiveServerTestCase):
             page.goto(self.live_server_url + "/admin/school/registration/")
             page.locator("#changelist-search input[name=q]").fill("Child")
             page.keyboard.press("Enter")
-            page.get_by_text("Example Parent").first.wait_for()
+            page.get_by_text("Example Parent").first.click()
+            page.locator(".family-summary").wait_for()
+            self.assertEqual(page.locator(".family-name").count(), 3)
+            self.assertEqual(page.locator(".family-course").count(), 4)
+            page.locator(".office-language button").click()
+            page.locator("html[dir=rtl] .family-summary").wait_for()
+            for width in (1366, 390):
+                page.set_viewport_size({"width": width, "height": 800})
+                page.wait_for_function(
+                    """() => {
+                        const el = document.querySelector('.family-summary');
+                        const bounds = el.getBoundingClientRect();
+                        return el.scrollWidth <= el.clientWidth && bounds.left >= 0 && bounds.right <= innerWidth;
+                    }"""
+                )
             browser.close()
         self.assertEqual(Student.objects.count(), 2)
         self.assertEqual(Registration.objects.count(), 3)

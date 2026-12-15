@@ -316,3 +316,50 @@ textarea[name$=ar] { direction: rtl; }
   .office .stats a:nth-child(3) { animation-delay: .12s; }
   .office .stats a:nth-child(4) { animation-delay: .18s; }
 }
+
+/* Family overview */
+.family-summary {
+  margin-bottom: 24px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  border-radius: 16px;
+  border: 1px solid #dce4ed;
+  background: white;
+  box-shadow: 0 6px 22px #102f5008;
+}
+.family-summary header {
+  background: linear-gradient(115deg,#0c2848,#174365);
+  border-radius: 15px 15px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  color: white;
+  padding: 14px 20px;
+}
+.family-summary header h2 { font-size: 18px; font-weight: 700; }
+.family-summary header span { background: var(--gold); color: var(--ink); border-radius: 30px; padding: 3px 12px; font-weight: 650; }
+.family-summary header a { margin-inline-start: auto; color: white; }
+.family-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1px; background: #e4eaf0; border-radius: 0 0 15px 15px; overflow: hidden; }
+.family-grid article { background: white; padding: 17px 22px; line-height: 1.65; }
+.family-grid article:last-child:nth-child(odd) { grid-column: 1/-1; }
+.family-grid h3, .family-contact { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.family-grid h3 { font-size: 14px; font-weight: 700; color: #815316; margin-bottom: 7px; }
+.family-grid h3 span { font-size: 21px; }
+.family-name { font-size: 18px; font-weight: 700; color: var(--ink); }
+.family-grid p { margin-top: 4px; color: #415873; }
+.family-contact, .family-more { color: #145976; font-weight: 550; margin-top: 5px; }
+.family-contact span:first-child { font-size: 12px; color: #15734f; }
+.family-contact .material-symbols-outlined:first-child { font-size: 18px; color: #145976; }
+.family-course { display: inline-block; background: #edf4fa; padding: 4px 10px; border-radius: 8px; margin-block: 8px 3px; margin-inline-end: 4px; font-size: 13px; }
+.family-more { display: block; width: fit-content; }
+.family-summary a:is(:hover,:focus-visible) { text-decoration: underline; text-underline-offset: 4px; }
+@media(max-width:760px) {
+  .family-grid { grid-template-columns: minmax(0,1fr); }
+  .family-grid article { padding: 14px 16px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .family-summary { animation: office-rise .25s ease-out; }
+  .family-grid article { transition: background-color .2s; }
+  .family-grid article:focus-within, .family-grid article:hover { background: #fffcf6; }
+}
