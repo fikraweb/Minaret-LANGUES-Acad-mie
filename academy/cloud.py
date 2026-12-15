@@ -8,6 +8,13 @@ from django.core.files.storage import Storage
 
 
 def database(dsn):
+    # Accept a copied Neon URI, shell snippet, or single .env entry.
+    dsn = dsn.strip()
+    for prefix in ("psql ", "DATABASE_URL="):
+        if dsn.startswith(prefix):
+            dsn = dsn[len(prefix) :].strip()
+    if len(dsn) > 1 and dsn[0] in ("'", '"') and dsn[-1] == dsn[0]:
+        dsn = dsn[1:-1]
     url = urlsplit(dsn)
     if url.scheme not in ("postgres", "postgresql") or not (
         url.hostname and url.path.strip("/") and url.username and url.password
@@ -22,7 +29,7 @@ def database(dsn):
         "PASSWORD": unquote(url.password),
         "OPTIONS": {
             "sslmode": "verify-full",
-            "sslrootcert": "system",
+            "sslrootcert": "/etc/ssl/certs/ca-certificates.crt",
             "connect_timeout": 8,
         },
         "DISABLE_SERVER_SIDE_CURSORS": True,

@@ -13,6 +13,12 @@ class CloudAdapters(SimpleTestCase):
         )
         self.assertEqual(config["PASSWORD"], "p@ss")
         self.assertEqual(config["OPTIONS"]["sslmode"], "verify-full")
+        self.assertEqual(
+            config["OPTIONS"]["sslrootcert"], "/etc/ssl/certs/ca-certificates.crt"
+        )
+        self.assertEqual(
+            database("psql 'postgresql://owner:p%40ss@db.example.org/academy'"), config
+        )
         with self.assertRaises(ValueError):
             database("sqlite:///app.db")
 
