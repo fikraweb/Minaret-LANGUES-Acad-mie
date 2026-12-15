@@ -65,6 +65,15 @@ class Platform(TestCase):
         self.assertEqual(result.status_code, 201)
         return Registration.objects.get(reference=result.json()["reference"])
 
+    def test_academy_navigation(self):
+        for path in ("/ar/", "/ar/about/", "/ar/team/"):
+            page = self.client.get(path)
+            self.assertContains(page, ">من نحن</a>", count=1)
+            self.assertContains(page, "فريقنا التربوي")
+            self.assertNotContains(page, "فريقنا التعليمي")
+            self.assertContains(page, "<h1", count=1)
+        self.assertContains(self.client.get("/ar/about/"), "نبذة عن الأكاديمية")
+
     def test_pages(self):
         self.assertRedirects(self.client.get("/"), "/ar/")
         for lang in ["ar", "fr", "en"]:

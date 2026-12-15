@@ -39,3 +39,31 @@ function resetMenus() {
 }
 window.addEventListener("pageshow", resetMenus);
 matchMedia("(max-width: 960px)").addEventListener("change", resetMenus);
+
+// Reveal each section once. All content remains visible without JavaScript.
+if (
+  "IntersectionObserver" in window &&
+  matchMedia("(prefers-reduced-motion: no-preference)").matches
+) {
+  const reveals = new IntersectionObserver((entries, observer) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const element = entry.target;
+      observer.unobserve(element);
+      element.classList.add("arrive");
+    }
+  });
+  document
+    .querySelectorAll(
+      "section:not(.wizard) h2, .grid > .card, main ol > li, .overview ~ p, .overview ~ h3",
+    )
+    .forEach((element) => {
+      if (element.matches(".card, li")) {
+        const index = Array.from(element.parentElement.children).indexOf(
+          element,
+        );
+        element.style.setProperty("--delay", (index % 4) * 65 + "ms");
+      }
+      reveals.observe(element);
+    });
+}

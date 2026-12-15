@@ -22,7 +22,9 @@
                 </div>
             </div>
         </div>
-{% else %}<h1 class="page">{{ title }}</h1>{% endif %}
+{% elif page != "about/" %}
+        <h1 class="page">{{ title }}</h1>
+    {% endif %}
 {% if not page or page == "programs/" %}
     <section id="programs" class="wrap">{% if not page %}<h2>{{ t.courses }}</h2>{% endif %}
         <div class="grid">
@@ -40,7 +42,7 @@
         <div class="narrow">
             {% if page %}
                 <div class="academy-name"><bdi dir="ltr">{{ config.brand }}</bdi></div>
-                <h2>{{ t.overview }}</h2>
+                <h1 class="overview">{{ t.overview }}</h1>
                 <p>{{ t.identity }}</p>
                 {{ t.story|linebreaks }}
                 <h3>{{ t.vision }}</h3>
@@ -49,9 +51,9 @@
                 <p>{{ t.missionText }}</p>
                 <h2>{{ t.objectives }}</h2>
             {% else %}
-                <h2>{{ t.about }}</h2>
+                <h2>{{ t.overview }}</h2>
                 <p>{{ t.identity }}</p>
-                <a class="link" href="/{{ lang }}/about/">{{ t.about }} <i class="arrow"></i></a>
+                <a class="link" href="/{{ lang }}/about/">{{ t.readMore }} <i class="arrow"></i></a>
             {% endif %}
         </div>
         {% if page %}
