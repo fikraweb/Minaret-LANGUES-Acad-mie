@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 
 type Program = {
@@ -104,14 +104,23 @@ function App() {
     [error, warn] = useState(""),
     [loading, busy] = useState(false),
     [ref, done] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const moved = useRef(false);
+  useLayoutEffect(() => {
+    if (!moved.current || !heading.current) return;
+    moved.current = false;
+    heading.current.focus({ preventScroll: true });
+    heading.current.scrollIntoView({ block: "start" });
+  }, [step, ref]);
+
   function update() {
     set({ ...data });
     warn("");
   }
   function move(s: number) {
+    moved.current = true;
     go(s);
     warn("");
-    window.scrollTo({ top: 0 });
   }
   function field<T extends object>(
     obj: T,
@@ -267,8 +276,8 @@ function App() {
       });
       const result = await response.json();
       if (response.ok) {
+        moved.current = true;
         done(result.reference);
-        window.scrollTo({ top: 0 });
       } else warn(t[result.error] || t.error);
     } catch {
       warn(t.error);
@@ -279,7 +288,9 @@ function App() {
   if (ref)
     return (
       <div className="panel all" role="status">
-        <h2>{tr("استلمنا طلبك", "Demande reçue", "Request received")}</h2>
+        <h2 tabIndex={-1} ref={heading}>
+          {tr("استلمنا طلبك", "Demande reçue", "Request received")}
+        </h2>
         <p>{tr("رقم التسجيل", "Référence", "Registration reference")}</p>
         <b dir="ltr">{ref}</b>
         <a href={"/" + lang + "/"}>{t.home}</a>
@@ -289,7 +300,7 @@ function App() {
   return (
     <form noValidate onSubmit={submit} onInput={() => warn("")}>
       <progress value={step + 1} max={5} />
-      <h2>
+      <h2 tabIndex={-1} ref={heading}>
         {step + 1} / 5 · {steps[step]}
       </h2>
       {step === 0 && (

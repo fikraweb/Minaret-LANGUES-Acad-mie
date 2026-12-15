@@ -13,6 +13,48 @@ from school.models import Contact, Registration, Student
 
 
 class Browser(StaticLiveServerTestCase):
+    def check_scroll(self, browser, lang):
+        page = browser.new_page(
+            viewport={"width": 360, "height": 640}, is_mobile=True, has_touch=True
+        )
+        page.set_default_timeout(3500)
+        page.goto(f"{self.live_server_url}/{lang}/")
+        page.evaluate("document.fonts.ready")
+        page.locator(".menu").tap()
+        page.locator("nav.open").wait_for()
+        page.locator(".language summary").tap()
+        page.locator("nav.open").wait_for(state="hidden")
+        page.keyboard.press("Escape")
+        self.assertFalse(page.locator(".language").evaluate("el=>el.open"))
+        session = page.context.new_cdp_session(page)
+        page.evaluate(
+            "window.swipeFinished=false; document.addEventListener('scrollend',()=>window.swipeFinished=true,{once:true})"
+        )
+        for event, y in [
+            ("touchStart", 540),
+            ("touchMove", 400),
+            ("touchMove", 220),
+            ("touchEnd", 0),
+        ]:
+            session.send(
+                "Input.dispatchTouchEvent",
+                {"type": event, "touchPoints": [{"x": 180, "y": y}] if y else []},
+            )
+        page.wait_for_function("scrollY>50 && window.swipeFinished")
+        page.set_viewport_size({"width": 640, "height": 360})
+        page.wait_for_function("innerWidth===640")
+        page.mouse.move(300, 160)
+        page.mouse.wheel(0, 30000)
+        page.wait_for_function(
+            "scrollY+innerHeight>=document.documentElement.scrollHeight-2"
+        )
+        page.mouse.wheel(0, -30000)
+        page.wait_for_function("scrollY===0")
+        page.locator(".menu").tap()
+        page.locator("nav.open").wait_for()
+        self.assertLessEqual(page.locator("nav").bounding_box()["height"], 280)
+        page.close()
+
     @patch.dict(os.environ, {"RESEND_API_KEY": "", "WA_TOKEN": ""})
     def test_workflow(self):
         password = secrets.token_urlsafe(28)
@@ -20,6 +62,7 @@ class Browser(StaticLiveServerTestCase):
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
             for lang, width in [("ar", 390), ("en", 768), ("fr", 1440)]:
+                self.check_scroll(browser, lang)
                 page = browser.new_page(viewport={"width": width, "height": 920})
                 page.set_default_timeout(4000)
                 errors = []
@@ -47,6 +90,13 @@ class Browser(StaticLiveServerTestCase):
                     page.goto(f"{self.live_server_url}/{lang}/{path}")
                     page.evaluate("document.fonts.ready")
                     check()
+                    page.mouse.move(width // 2, 250)
+                    page.mouse.wheel(0, 30000)
+                    page.wait_for_function(
+                        "scrollY+innerHeight>=document.documentElement.scrollHeight-2"
+                    )
+                    page.mouse.wheel(0, -30000)
+                    page.wait_for_function("scrollY===0")
                     if path == "faq/":
                         page.locator("main summary").first.click()
                         self.assertTrue(
@@ -74,6 +124,12 @@ class Browser(StaticLiveServerTestCase):
                 ):
                     page.locator("#app input").nth(i).fill(v)
                 next_step()
+                page.locator("#app h2:focus").wait_for()
+                self.assertTrue(
+                    page.locator("#app h2").evaluate(
+                        "h=>h.getBoundingClientRect().top>=0 && h.getBoundingClientRect().bottom<innerHeight"
+                    )
+                )
                 page.locator("#app form > button").click()
                 for i in range(2):
                     box = page.locator("#app fieldset").nth(i)

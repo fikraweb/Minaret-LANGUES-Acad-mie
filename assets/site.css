@@ -43,7 +43,11 @@ a {
 a,
 button,
 .card {
-  transition: color 0.22s, background-color 0.22s, box-shadow 0.22s, transform 0.22s;
+  transition:
+    color 0.22s,
+    background-color 0.22s,
+    box-shadow 0.22s,
+    transform 0.22s;
 }
 button,
 input,
@@ -214,7 +218,7 @@ header .btn {
   background: var(--cream);
 }
 .hero {
-  overflow: hidden;
+  overflow: clip;
   position: relative;
 }
 .hero:before,
@@ -380,7 +384,7 @@ h2:after {
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 20px;
 }
 .card,
@@ -396,7 +400,7 @@ fieldset,
 .course {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  overflow: clip;
   padding: 26px;
   background: var(--bg, #edf4fa);
   color: var(--fg, #285981);
@@ -536,7 +540,7 @@ form .buttons {
   color: #a32424;
 }
 .wizard {
-  min-height: 70vh;
+  min-height: 70svh;
 }
 .wizard h2 {
   font-size: 25px;
@@ -616,7 +620,7 @@ progress {
   }
   .grid,
   ol {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .split {
     padding: 48px 0;
@@ -766,12 +770,37 @@ progress {
 form:has([role="alert"]) :invalid {
   border-color: #a32424;
 }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    section:not(#programs) .card {
-      animation: rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 25%;
-    }
+
+/* Keep long translations and form values within the document scrollport. */
+main,
+footer {
+  overflow-wrap: anywhere;
+}
+.language div {
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+}
+[dir="rtl"] .language div {
+  transform: translateX(50%);
+}
+textarea {
+  resize: vertical;
+  max-width: 100%;
+  min-height: 6rem;
+  field-sizing: content;
+}
+.wizard h2,
+input,
+select,
+textarea,
+summary {
+  scroll-margin-block: 1.5rem;
+}
+@media (max-width: 960px) and (max-height: 450px) {
+  nav.open {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-block: 12px;
+    gap: 12px;
   }
 }
