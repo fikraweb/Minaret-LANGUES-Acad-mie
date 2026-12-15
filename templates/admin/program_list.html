@@ -1,0 +1,21 @@
+{% extends "admin/change_list.html" %}
+{% load i18n %}
+{% block object-tools-items %}{% if is_popup %}{{ block.super }}{% endif %}{% endblock %}
+{% block content %}
+{% get_current_language as lang %}
+{% if has_add_permission and not is_popup %}
+<form class="subject-picker" action="{% url 'admin:school_program_add' %}" method="get">
+    <label for="subject-choice">
+        <span class="material-symbols-outlined" aria-hidden="true">translate</span>
+        {% if lang == "ar" %}إضافة مادة دراسية{% else %}Ajouter une matière{% endif %}
+    </label>
+    <select id="subject-choice" name="preset" required>
+        <option value="">{% if lang == "ar" %}اختر اللغة{% else %}Choisir la langue{% endif %}</option>
+        {% for key,name in presets %}<option value="{{ key }}">{{ name }}</option>{% endfor %}
+        <option value="custom">{% if lang == "ar" %}لغة أو مادة أخرى{% else %}Autre langue ou matière{% endif %}</option>
+    </select>
+    <button type="submit"><span class="material-symbols-outlined" aria-hidden="true">add</span>{% if lang == "ar" %}إضافة مادة{% else %}Ajouter{% endif %}</button>
+</form>
+{% endif %}
+{{ block.super }}
+{% endblock %}

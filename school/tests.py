@@ -252,7 +252,16 @@ class Platform(TestCase):
     def test_add_subject(self):
         self.client.force_login(get_user_model().objects.create_superuser("director"))
         url = "/admin/school/program/add/"
-        self.assertContains(self.client.get("/admin/"), url)
+        home = self.client.get("/admin/")
+        self.assertNotContains(home, url)
+        self.assertNotContains(home, "Bonjour")
+        self.assertContains(
+            self.client.get("/admin/school/program/"), "Langue néerlandaise"
+        )
+        for code, name in [("es", "Spanish"), ("nl", "Dutch")]:
+            page = self.client.get(url, {"preset": code})
+            self.assertEqual(page.context["adminform"].form.initial["en"], name)
+            self.assertContains(page, 'type="text" name="ar"')
         self.assertContains(self.client.get(url), "standard_levels")
         fields = {
             "ar": "الإسبانية",

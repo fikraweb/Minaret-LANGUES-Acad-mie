@@ -204,3 +204,115 @@ html[dir=rtl] #nav-sidebar-apps h2 { letter-spacing: normal; font-size: 14px; }
 html[dir=rtl] #nav-sidebar-inner > div:first-child a { direction: ltr; }
 html[dir=rtl] :is(input[type=email],input[type=url],input[type=tel],textarea[name$=fr],textarea[name$=en]) { direction: ltr; }
 textarea[name$=ar] { direction: rtl; }
+
+/* Forms and course selection */
+.subject-picker, .subject-picker label, .subject-picker button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.subject-picker {
+  background: linear-gradient(115deg,#0c2848,#174365);
+  color: white;
+  border-radius: 16px;
+  padding: 20px;
+  margin-block: 6px 24px;
+  flex-wrap: wrap;
+}
+.subject-picker label { font-size: 17px; font-weight: 700; margin-inline-end: auto; }
+.subject-picker label span { color: var(--gold); font-size: 28px; }
+.subject-picker select, .subject-picker button {
+  min-height: 44px;
+  border-radius: 10px;
+  padding-inline: 16px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.subject-picker select { background: white; min-width: min(100%,240px); }
+.subject-picker button { background: var(--gold); font-weight: 700; justify-content: center; }
+.change-form #content-main fieldset.module:not(.tab) > h2 {
+  border-inline-start: 4px solid #d69e42;
+  background: #edf3f9;
+  color: #102f50;
+  font-size: 16px;
+  padding-inline: 16px;
+  height: 44px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+.change-form #content-main fieldset.module > div:last-child {
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 5px 18px #102f5007;
+}
+.change-form #content-main fieldset label { color: #153958; font-weight: 600; }
+.change-form #content-main fieldset :is(textarea,input[type=text],input[type=email],input[type=number],select) {
+  border-radius: 10px;
+  background-color: #fbfcfe;
+  border-color: #d4deea;
+}
+.change-form #content-main input[lang] { width: 100%; max-width: 30rem; min-height: 42px; }
+.change-form #content-main input[name=minimum_age] { width: 7rem; }
+.change-form #content-main input[type=email] { max-width: 27rem; direction: ltr; }
+.change-form #content-main textarea[lang] {
+  line-height: 1.8;
+  width: 100%;
+  max-width: 48rem;
+  resize: vertical;
+  min-height: 70px;
+  height: auto;
+}
+.change-form #content-main fieldset :is(input,textarea,select):focus-visible {
+  box-shadow: 0 0 0 4px #e3ae4524;
+  background-color: white;
+  outline: 1px solid #c69338;
+}
+.office .stats a {
+  position: relative;
+  overflow: hidden;
+  border-color: #dee6ee;
+  box-shadow: 0 6px 18px #102f5008;
+  --accent: #184c79;
+}
+.office .stats a:nth-child(2) { --accent: #14736d; }
+.office .stats a:nth-child(3) { --accent: #95621e; }
+.office .stats a:nth-child(4) { --accent: #614e88; }
+.office .stats a::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--accent);
+  transform: scaleX(.24);
+  transform-origin: left;
+}
+[dir=rtl] .office .stats a::before { transform-origin: right; }
+.office .stats .material-symbols-outlined {
+  color: var(--accent);
+  background: color-mix(in srgb,var(--accent) 10%,white);
+  border: 1px solid color-mix(in srgb,var(--accent) 18%,white);
+  border-radius: 15px;
+  font-size: 26px;
+}
+.office .plots h2 { padding-inline-start: 12px; border-inline-start: 3px solid #dbac55; }
+@media(max-width:640px) {
+  .subject-picker > * { width: 100%; }
+  .subject-picker { padding: 16px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .office .stats a::before, .office .stats a span, .office .plots article,
+  .change-form #content-main :is(input,textarea,select) {
+    transition: transform .25s ease, box-shadow .2s, background-color .2s, border-color .2s;
+  }
+  .office .stats a:is(:hover,:focus-visible)::before { transform: scaleX(1); }
+  .office .stats a:is(:hover,:focus-visible) .material-symbols-outlined {
+    transform: translateY(-2px) rotate(-7deg);
+    color: white;
+    background: var(--accent);
+  }
+  .office .plots article:hover { border-color: #dfbd83; box-shadow: 0 10px 24px #1335560d; }
+  .office .stats a, .subject-picker { animation: office-rise .35s ease-out backwards; }
+  .office .stats a:nth-child(2) { animation-delay: .06s; }
+  .office .stats a:nth-child(3) { animation-delay: .12s; }
+  .office .stats a:nth-child(4) { animation-delay: .18s; }
+}

@@ -6,12 +6,9 @@
     <div class="office-banner">
         <div>
             <span>Minaret LANGUES | Académie</span>
-            <h1>{% if lang == "ar" %}مرحباً،{% else %}Bonjour,{% endif %} {{ request.user.first_name|default:request.user.get_username }}</h1>
+            <h1>{% if lang == "ar" %}نظرة عامة{% else %}Vue d’ensemble{% endif %}</h1>
         </div>
         <div class="office-actions">
-            {% if perms.school.add_program %}
-                <a href="{% url 'admin:school_program_add' %}"><span class="material-symbols-outlined" aria-hidden="true">add</span>{% if lang == "ar" %}إضافة مادة{% else %}Ajouter une matière{% endif %}</a>
-            {% endif %}
             <a href="/" target="_blank" rel="noopener">{% if lang == "ar" %}عرض الموقع{% else %}Voir le site{% endif %} <span class="material-symbols-outlined" aria-hidden="true">north_east</span></a>
         </div>
     </div>

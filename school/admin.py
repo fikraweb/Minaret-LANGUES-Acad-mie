@@ -1,4 +1,5 @@
 import csv
+from typing import ClassVar
 
 from django import forms
 from django.contrib import admin, messages
@@ -8,6 +9,7 @@ from django.urls import reverse
 from django.utils.html import format_html, format_html_join
 from django.utils.translation import get_language
 from unfold.admin import ModelAdmin, StackedInline, TabularInline
+from unfold.widgets import UnfoldAdminTextInputWidget
 
 from .delivery import configured, meeting
 from .models import (
@@ -110,7 +112,47 @@ class RequestChild(Existing):
         )
 
 
-class LocalizedList:
+class EditorialFields:
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        name = db_field.name
+        code = name.split("_")[-1]
+        if code not in ("ar", "fr", "en"):
+            return super().formfield_for_dbfield(db_field, request, **kwargs)
+        short = name == code and self.model in (Teacher, Program, Level, Credential)
+        if short:
+            kwargs["widget"] = UnfoldAdminTextInputWidget
+        field = super().formfield_for_dbfield(db_field, request, **kwargs)
+        field.widget.attrs.update(lang=code, dir="rtl" if code == "ar" else "ltr")
+        if not short:
+            field.widget.attrs["rows"] = (
+                2
+                if self.model == FAQ and name == code
+                else 6
+                if name.startswith("description")
+                else 4
+            )
+        names = {
+            Teacher: (
+                ("اسم الأستاذ", "Nom de l’enseignant"),
+                ("نبذة عن الأستاذ", "Biographie"),
+            ),
+            Program: (
+                ("اسم المادة", "Nom de la matière"),
+                ("محتوى البرنامج", "Contenu du programme"),
+            ),
+            FAQ: (("السؤال", "Question"), ("الإجابة", "Réponse")),
+            Level: (("المستوى", "Niveau"),),
+            Credential: (("التفاصيل", "Détails"),),
+        }
+        if self.model in names:
+            title = names[self.model][int(name != code)][
+                0 if get_language() == "ar" else 1
+            ]
+            field.label = f"{title} · { {'ar': 'العربية', 'fr': 'Français', 'en': 'English'}[code] }"
+        return field
+
+
+class LocalizedList(EditorialFields):
     def get_list_display(self, request):
         columns = super().get_list_display(request)
         if get_language() == "ar":
@@ -118,7 +160,7 @@ class LocalizedList:
         return columns
 
 
-class Levels(StackedInline):
+class Levels(EditorialFields, StackedInline):
     model = Level
     extra = 0
 
@@ -145,11 +187,36 @@ class Programs(LocalizedList, ModelAdmin):
     search_fields = ("ar", "fr", "en")
     inlines = (Levels,)
 
+    change_list_template = "admin/program_list.html"
+    languages: ClassVar = {
+        "es": ("اللغة الإسبانية", "Langue espagnole", "Spanish"),
+        "nl": ("اللغة الهولندية", "Langue néerlandaise", "Dutch"),
+        "fr": ("اللغة الفرنسية", "Langue française", "French"),
+        "de": ("اللغة الألمانية", "Langue allemande", "German"),
+        "it": ("اللغة الإيطالية", "Langue italienne", "Italian"),
+        "pt": ("اللغة البرتغالية", "Langue portugaise", "Portuguese"),
+        "tr": ("اللغة التركية", "Langue turque", "Turkish"),
+        "zh": ("اللغة الصينية", "Langue chinoise", "Chinese"),
+        "ar": ("اللغة العربية", "Langue arabe", "Arabic"),
+        "en": ("اللغة الإنجليزية", "Langue anglaise", "English"),
+    }
+
+    def changelist_view(self, request, extra_context=None):
+        index = 0 if get_language() == "ar" else 1
+        presets = [(key, names[index]) for key, names in self.languages.items()]
+        return super().changelist_view(
+            request, {**(extra_context or {}), "presets": presets}
+        )
+
     def get_changeform_initial_data(self, request):
+        initial = super().get_changeform_initial_data(request)
+        preset = self.languages.get(initial.pop("preset", ""))
+        if preset:
+            initial.update(zip(("ar", "fr", "en"), preset, strict=True))
         return {
             "minimum_age": 4,
             "icon": "earth",
-            **super().get_changeform_initial_data(request),
+            **initial,
         }
 
     def get_form(self, request, obj=None, **kwargs):
@@ -192,7 +259,7 @@ class Programs(LocalizedList, ModelAdmin):
                 form.instance.levels.create(ar=ar, fr=fr, en=en)
 
 
-class Credentials(StackedInline):
+class Credentials(EditorialFields, StackedInline):
     model = Credential
     extra = 0
 
