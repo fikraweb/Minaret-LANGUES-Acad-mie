@@ -14,4 +14,4 @@ RUN chmod -R a+rX,go-w /app
 USER 65534:65534
 RUN test -r start.py && test -r staticfiles/form.js && DEV=1 python manage.py check
 EXPOSE 8000
-CMD ["python","start.py"]
+CMD ["gunicorn","--no-control-socket","--bind","0.0.0.0:8000","--workers","1","--threads","4","--timeout","120","start:application"]
