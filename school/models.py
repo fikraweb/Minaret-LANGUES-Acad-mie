@@ -245,7 +245,11 @@ class Registration(Record):
         indexes = [m.Index(fields=["created"])]
 
     def __str__(self):
-        return str(self.reference)
+        return (
+            f"#{self.pk} · {self.created:%d/%m/%Y}"
+            if self.created
+            else str(self.reference)
+        )
 
 
 class Student(Record):
@@ -295,7 +299,7 @@ class Enrollment(Record):
         ]
 
     def __str__(self):
-        return f"{self.student} · {self.request}"
+        return f"{self.student.name} · #{self.request_id}"
 
 
 class Choice(Record):

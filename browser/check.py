@@ -178,6 +178,14 @@ class Browser(StaticLiveServerTestCase):
                         return el.scrollWidth <= el.clientWidth && bounds.left >= 0 && bounds.right <= innerWidth;
                     }"""
                 )
+                for selector in ("#id_days", "#id_hours", "#id_pupils-0-language"):
+                    page.wait_for_function(
+                        """selector => {
+                            const el = document.querySelector(selector);
+                            const box = el.getBoundingClientRect();
+                            return box.width > 0 && box.left >= 0 && box.right <= innerWidth;
+                        }""", arg=selector
+                    )
             browser.close()
         self.assertEqual(Student.objects.count(), 2)
         self.assertEqual(Registration.objects.count(), 3)

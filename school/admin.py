@@ -32,6 +32,7 @@ from .models import (
     Trial,
     ZoneInfo,
 )
+from .office_forms import PathForm, ScheduleForm
 from .office_language import label as localize
 from .office_language import localize_models, translated
 
@@ -298,21 +299,16 @@ class Teachers(LocalizedList, ModelAdmin):
 
 @admin.register(FAQ)
 class Questions(LocalizedList, ModelAdmin):
+    fieldsets = (
+        (translated("Classement"), {"fields": ("topic", "position", "active")}),
+        (translated("العربية"), {"fields": ("ar", "description_ar")}),
+        (translated("Français"), {"fields": ("fr", "description_fr")}),
+        (translated("English"), {"fields": ("en", "description_en")}),
+    )
     list_display = ("position", "fr", "topic", "active")
     search_fields = ("ar", "fr", "en")
     list_filter = ("topic", "active")
     ordering = ("topic", "position", "pk")
-    fields = (
-        "topic",
-        "position",
-        "active",
-        "ar",
-        "description_ar",
-        "fr",
-        "description_fr",
-        "en",
-        "description_en",
-    )
 
 
 @admin.register(Content)
@@ -324,6 +320,28 @@ class Copy(LocalizedList, Existing):
 
 @admin.register(Settings)
 class Config(Existing):
+    fieldsets = (
+        (
+            translated("Identité du site"),
+            {"fields": ("brand", "logo", "hero", "default_language")},
+        ),
+        (translated("Coordonnées"), {"fields": ("email", "whatsapp")}),
+        (
+            translated("Réseaux sociaux"),
+            {"fields": ("instagram", "tiktok", "facebook", "youtube")},
+        ),
+        (
+            translated("Notifications"),
+            {
+                "fields": (
+                    "notify_email",
+                    "notify_whatsapp",
+                    "confirm_parents",
+                    "integrations",
+                )
+            },
+        ),
+    )
     readonly_fields = ("integrations",)
 
     @admin.display(description=translated("integrations"))
@@ -349,6 +367,13 @@ class IdentityEditor(FamilyOverview, Existing):
 
 @admin.register(Parent)
 class Parents(IdentityEditor):
+    fieldsets = (
+        (translated("Coordonnées"), {"fields": ("name", "whatsapp", "email")}),
+        (
+            translated("Résidence et langue"),
+            {"fields": ("country", "timezone", "language")},
+        ),
+    )
     list_display = ("name", "email", "whatsapp", "country", "timezone")
     search_fields = ("name", "email", "whatsapp")
 
@@ -368,13 +393,22 @@ class Choices(StackedInline):
 
 @admin.register(Enrollment)
 class Profiles(RequestChild):
+    form = PathForm
+    fieldsets = (
+        (translated("Dossier"), {"fields": ("student", "request")}),
+        (
+            translated("Profil de l’enfant"),
+            {"fields": ("language", "gender", "information")},
+        ),
+    )
     readonly_fields = ("request", "student")
     inlines = (Choices,)
     list_display = ("student", "request", "language")
     search_fields = ("student__name", "request__parent__name")
 
 
-class Pupils(TabularInline):
+class Pupils(StackedInline):
+    form = PathForm
     model = Enrollment
     readonly_fields = ("student", "programmes")
     fields = ("student", "language", "programmes")
@@ -499,15 +533,25 @@ class Requests(FamilyOverview, ModelAdmin):
         "created",
     )
     readonly_fields = ("reference", "created", "consent_at")
-    fields = (
-        "status",
-        "notes",
-        "days",
-        "hours",
-        "schedule_notes",
-        "reference",
-        "created",
-        "consent_at",
+    form = ScheduleForm
+    fieldsets = (
+        (translated("Suivi de la demande"), {"fields": ("status", "notes")}),
+        (
+            translated("Disponibilités"),
+            {
+                "fields": ("days", "hours", "schedule_notes"),
+                "description": translated(
+                    "Sélectionnez les jours et les heures dans le fuseau horaire de la famille."
+                ),
+            },
+        ),
+        (
+            translated("Référence et dates"),
+            {
+                "fields": ("reference", "created", "consent_at"),
+                "classes": ("collapse",),
+            },
+        ),
     )
     actions = (export,)
     inlines = (Pupils,)
@@ -525,6 +569,10 @@ class Requests(FamilyOverview, ModelAdmin):
 
 @admin.register(Student)
 class Students(IdentityEditor):
+    fieldsets = (
+        (translated("Identité de l’enfant"), {"fields": ("name", "birth", "age")}),
+        (translated("Suivi pédagogique"), {"fields": ("eligibility", "notes")}),
+    )
     list_display = ("name", "age", "families", "eligibility")
     search_fields = ("name", "applications__request__parent__name")
     readonly_fields = ("age", "eligibility")
@@ -604,11 +652,15 @@ def send_teacher(modeladmin, request, queryset):
 
 @admin.register(Trial)
 class Trials(Existing):
+    fieldsets = (
+        (translated("Participants"), {"fields": ("student", "recipient", "teacher")}),
+        (translated("Rendez-vous"), {"fields": ("status", "start", "end", "local")}),
+        (translated("Accès au cours"), {"fields": ("meet", "verified")}),
+    )
     list_display = ("student", "recipient", "local", "teacher", "status", "verified")
     list_filter = ("status", "teacher", "start")
     search_fields = ("student__name", "parent__name")
     readonly_fields = ("student", "recipient", "local")
-    exclude = ("parent",)
     actions = (
         send_meet,
         send_teacher,

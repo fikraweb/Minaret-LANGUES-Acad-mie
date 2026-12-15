@@ -26,6 +26,22 @@ def label(text):
 translated = lazy(label, str)
 
 AR = {
+    "Classement": "تصنيف السؤال",
+    "Coordonnées": "معلومات التواصل",
+    "Résidence et langue": "الإقامة واللغة",
+    "Identité de l’enfant": "بيانات الطفل",
+    "Suivi pédagogique": "المتابعة التربوية",
+    "Identité du site": "هوية الموقع",
+    "Réseaux sociaux": "شبكات التواصل الاجتماعي",
+    "Dossier": "بيانات التسجيل",
+    "Profil de l’enfant": "معلومات الطفل",
+    "Participants": "المشاركون",
+    "Rendez-vous": "موعد الحصة",
+    "Accès au cours": "الدخول إلى الحصة",
+    "Suivi de la demande": "متابعة الطلب",
+    "Disponibilités": "المواعيد المفضلة",
+    "Référence et dates": "مرجع الطلب والتواريخ",
+    "Sélectionnez les jours et les heures dans le fuseau horaire de la famille.": "اختر الأيام والساعات المناسبة حسب التوقيت المحلي للأسرة.",
     "integrations": "خدمات الإرسال",
     "family": "الأسرة",
     "families": "الأسر",
@@ -35,7 +51,6 @@ AR = {
     "local": "التوقيت المحلي",
     "source": "المصدر",
     "programmes": "المواد",
-
     "Tableau de bord": "لوحة التحكم",
     "Gestion": "الإدارة",
     "Inscriptions": "التسجيلات",

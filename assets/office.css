@@ -363,3 +363,94 @@ textarea[name$=ar] { direction: rtl; }
   .family-grid article { transition: background-color .2s; }
   .family-grid article:focus-within, .family-grid article:hover { background: #fffcf6; }
 }
+
+/* Shared staff form and list typography */
+#main #content-main :is(.readonly, .form-row, #result_list td, #result_list th, .help) {
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+#main #content-main :is(.readonly, #result_list td, #result_list th) { font-size: 14px; }
+#main #content-main .readonly { color: #203c58; unicode-bidi: plaintext; }
+#main #content-main .readonly a { color: #155d83; text-decoration: underline; text-underline-offset: 3px; }
+#main #content-main .field-reference .readonly { direction: ltr; width: fit-content; font-variant-numeric: tabular-nums; }
+#main #content-main #result_list thead th { background: #eff4f9; color: #153958; }
+#main #content-main #result_list tbody :is(th,td) { padding-block: 13px; }
+.change-form #content-main fieldset.module :is(label,legend) {
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: normal;
+}
+.change-form #content-main fieldset.module .grow.relative { min-width: 0; }
+.change-form #content-main fieldset.module textarea:not([lang]):not([hidden]) {
+  width: 100%;
+  max-width: 44rem;
+  height: 6.6rem;
+  min-height: 5rem;
+  resize: vertical;
+  line-height: 1.65;
+  unicode-bidi: plaintext;
+}
+.change-form #content-main fieldset.module input:is([name=whatsapp],[name=meet],[type=url],[type=email]) {
+  direction: ltr;
+  text-align: left;
+}
+.change-form #content-main :is(input[type=text],input[type=url],input[type=email],select,textarea) {
+  font-size: 15px;
+  max-width: 100%;
+}
+.change-form #content-main fieldset.module > details > summary {
+  color: #193d5f;
+  cursor: pointer;
+  padding: 12px 16px;
+  background: #eef4fa;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+.change-form #content-main summary h2 { display: inline-flex; margin: 0; background: transparent; }
+.change-form #content-main div.office-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(85px,1fr));
+  gap: 8px;
+  max-width: 46rem;
+}
+.change-form #content-main #id_hours.office-slots { grid-template-columns: repeat(6,minmax(0,1fr)); }
+.change-form #content-main .office-slots label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 6px 4px;
+  border: 1px solid #d4e0eb;
+  border-radius: 10px;
+  background: #fafcff;
+  cursor: pointer;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.change-form #content-main .office-slots label:has(input:checked) {
+  background: #102f50;
+  border-color: #102f50;
+  color: white;
+}
+.change-form #content-main .office-slots label:focus-within { outline: 2px solid #bd8e3c; outline-offset: 2px; }
+.change-form #content-main .office-slots input { accent-color: #efc36f; width: 15px; height: 15px; }
+@media(max-width:760px) {
+  .change-form #content-main #id_hours.office-slots { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .change-form #content-main :is(input[type=text],input[type=url],input[type=email],select,textarea) { font-size: 16px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .change-form #content-main .office-slots label { transition: background-color .15s,border-color .15s,color .15s; }
+  .change-form #content-main .office-slots label:hover { border-color: #c58e32; }
+}
+.change-form #content-main fieldset { min-inline-size: 0; max-width: 100%; }
+.change-form #content-main form > .flex.flex-col { min-width: 0; width: 100%; }
+.change-form #content-main div.office-slots { width: 100%; min-width: 0; }
+[dir=rtl] .change-form #content-main fieldset.module.ml-3 {
+  margin-left: 0;
+  margin-right: .75rem;
+}
+[dir=rtl] .change-form #content-main fieldset.module.ml-3::before {
+  left: auto;
+  right: -.75rem;
+}
