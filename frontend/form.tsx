@@ -14,7 +14,9 @@ const {
   text: t,
   programs,
   countries,
+  communication,
 }: {
+  communication: Record<string, string>;
   countries: Record<string, { label: string; zones: Place[] }>;
   lang: string;
   text: Record<string, string>;
@@ -39,8 +41,8 @@ const gender = tr("الجنس (اختياري)", "Genre (facultatif)", "Gender (
 const birth = tr("تاريخ الميلاد", "Date de naissance", "Date of birth");
 const language = tr(
   "لغة التواصل مع الأستاذ",
-  "Langue de communication",
-  "Communication language",
+  "Langue de communication avec l’enseignant",
+  "Language for communicating with the teacher",
 );
 const experience = tr(
   "الخبرة السابقة",
@@ -151,6 +153,20 @@ const labels = {
   timezone: zone,
 };
 const hour = (h: number) => String(h).padStart(2, "0") + ":00";
+function ReviewList({ rows }: { rows: [string, React.ReactNode][] }) {
+  return (
+    <dl>
+      {rows.map(([key, value]) =>
+        value ? (
+          <div key={key}>
+            <dt>{key}</dt>
+            <dd>{typeof value === "string" ? <bdi>{value}</bdi> : value}</dd>
+          </div>
+        ) : null,
+      )}
+    </dl>
+  );
+}
 function App() {
   const [data, set] = useState(init),
     [step, go] = useState(0),
@@ -235,6 +251,16 @@ function App() {
     go(s);
     warn("");
   }
+  function reviewHeading(index: number, title = steps[index]) {
+    return (
+      <div className="review-heading">
+        <h3>{title}</h3>
+        <button type="button" disabled={loading} onClick={() => move(index)}>
+          {tr("تعديل", "Modifier", "Edit")}
+        </button>
+      </div>
+    );
+  }
   function field<T extends object>(
     obj: T,
     k: keyof T,
@@ -272,7 +298,7 @@ function App() {
             type={type}
             dir={type === "tel" || type === "email" ? "ltr" : undefined}
             required
-            maxLength={k === "language" ? 80 : 150}
+            maxLength={150}
             pattern={
               type === "tel"
                 ? "[+][1-9][0-9]{6,14}"
@@ -465,7 +491,38 @@ function App() {
                 tr("أنثى", "Féminin", "Female"),
                 tr("ذكر", "Masculin", "Male"),
               ])}
-              {field(s, "language", language)}
+              <label>
+                {language}
+                <select
+                  name="language"
+                  required
+                  value={s.language}
+                  onChange={(e) => {
+                    s.language = e.target.value;
+                    update();
+                  }}
+                >
+                  <option value="">
+                    {tr(
+                      "اختر اللغة المفضلة",
+                      "Choisir la langue souhaitée",
+                      "Choose a preferred language",
+                    )}
+                  </option>
+                  {Object.entries(communication).map(([key, label]) => (
+                    <option value={key} key={key}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+                <small className="language-note">
+                  {tr(
+                    "حسب توفّر الأستاذ المناسب.",
+                    "Selon la disponibilité des enseignants.",
+                    "Subject to teacher availability.",
+                  )}
+                </small>
+              </label>
               {field(s, "information", notes, "area")}
               {data.children.length > 1 && (
                 <button
@@ -561,49 +618,96 @@ function App() {
       )}
       {step === 4 && (
         <>
-          <div className="panel">
-            {Object.entries(labels).map(([k, v]) => (
-              <div key={k}>
-                {v} ·{" "}
-                <bdi>
-                  {k === "country"
-                    ? country.label
-                    : k === "timezone" && location
-                      ? [location.city, gmt(location.minutes)]
-                          .filter(Boolean)
-                          .join(" · ")
-                      : String(data[k as keyof typeof labels])}
-                </bdi>
-              </div>
-            ))}
+          <div className="review">
+            <div className="review-block">
+              {reviewHeading(0)}
+              <ReviewList
+                rows={[
+                  [t.name, data.name],
+                  [t.email, data.email],
+                  ["WhatsApp", <bdi dir="ltr">{data.whatsapp}</bdi>],
+                  [labels.country, country.label],
+                  [
+                    zone,
+                    location && (
+                      <>
+                        {location.city}{" "}
+                        <bdi dir="ltr">{gmt(location.minutes)}</bdi>
+                      </>
+                    ),
+                  ],
+                ]}
+              />
+            </div>
             {data.children.map((s, i) => (
-              <div key={i}>
-                <h3>{s.name}</h3>
-                {[s.birth, s.gender, s.language, s.information]
-                  .filter(Boolean)
-                  .join(" · ")}
+              <div key={i} className="review-block review-student">
+                {reviewHeading(
+                  1,
+                  tr("المتعلم", "Élève", "Student") + " " + (i + 1),
+                )}
+                <ReviewList
+                  rows={[
+                    [t.name, s.name],
+                    [birth, <bdi dir="ltr">{s.birth}</bdi>],
+                    [tr("الجنس", "Genre", "Gender"), s.gender],
+                    [language, communication[s.language]],
+                    [notes, s.information],
+                  ]}
+                />
+                {reviewHeading(2)}
                 {s.courses.map((c) => {
-                  const p = programs.find((p) => p.id === c.id)!;
+                  const program = programs.find((p) => p.id === c.id)!;
                   return (
-                    <div key={c.id}>
-                      <b>
-                        {p.name} ·{" "}
-                        {p.levels.find((l) => String(l.id) === c.level)?.name}
-                      </b>
-                      {[c.experience, c.goals].filter(Boolean).join(" · ")}
+                    <div className="review-course" key={c.id}>
+                      <h4>{program.name}</h4>
+                      <ReviewList
+                        rows={[
+                          [
+                            tr("المستوى", "Niveau", "Level"),
+                            program.levels.find((l) => String(l.id) === c.level)
+                              ?.name,
+                          ],
+                          [experience, c.experience],
+                          [goals, c.goals],
+                        ]}
+                      />
                     </div>
                   );
                 })}
               </div>
             ))}
-            <h3>{steps[3]}</h3>
-            {data.days.map((d) => days[d]).join(" · ")}
-            <br />
-            {data.hours.map(hour).join(" · ")}
-            <br />
-            {data.notes}
+            <div className="review-block">
+              {reviewHeading(3)}
+              <ReviewList
+                rows={[
+                  [
+                    tr("الأيام المفضلة", "Jours préférés", "Preferred days"),
+                    <div className="review-tags">
+                      {data.days.map((d) => (
+                        <span key={d}>{days[d]}</span>
+                      ))}
+                    </div>,
+                  ],
+                  [
+                    tr(
+                      "الساعات المفضلة",
+                      "Heures préférées",
+                      "Preferred hours",
+                    ),
+                    <div className="review-tags">
+                      {data.hours.map((h) => (
+                        <span dir="ltr" key={h}>
+                          {hour(h)}
+                        </span>
+                      ))}
+                    </div>,
+                  ],
+                  [notes, data.notes],
+                ]}
+              />
+            </div>
           </div>
-          <label>
+          <label className="review-consent">
             <input
               type="checkbox"
               required

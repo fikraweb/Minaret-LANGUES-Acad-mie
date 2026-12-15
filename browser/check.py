@@ -131,8 +131,11 @@ class Browser(StaticLiveServerTestCase):
                 page.locator("#app form > button").click()
                 for i in range(2):
                     box = page.locator("#app fieldset").nth(i)
-                    for j, v in enumerate(["Child " + str(i), "2014-02-03", "Arabic"]):
+                    for j, v in enumerate(["Child " + str(i), "2014-02-03"]):
                         box.locator("input").nth(j).fill(v)
+                    language = box.locator('select[name="language"]')
+                    self.assertEqual(language.locator("option").count(), 11)
+                    language.select_option(["Spanish", "French"][i])
                 next_step()
                 for i in range(2):
                     box = page.locator("#app fieldset").nth(i)
@@ -144,6 +147,10 @@ class Browser(StaticLiveServerTestCase):
                 for i in range(2):
                     page.locator(".slots").nth(i).locator("input").first.check()
                 next_step()
+                self.assertEqual(page.locator(".review-student").count(), 2)
+                self.assertEqual(page.locator(".review-course").count(), 4)
+                self.assertIn({"ar": "الإسبانية", "fr": "Espagnol", "en": "Spanish"}[lang],
+                              page.locator(".review-student").first.inner_text())
                 page.locator("#app input").check()
                 next_step()
                 page.locator("#app [role=status]").wait_for()

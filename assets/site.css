@@ -2101,3 +2101,97 @@ footer .socials i { color: #ffda8a; }
   }
   .milestones [aria-current] span { animation: emblem .5s ease-out; }
 }
+
+.language-note {
+  color: var(--muted);
+  display: block;
+  font-weight: 400;
+  margin-top: 6px;
+}
+.review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.review-block {
+  border: 1px solid #e6dcc8;
+  border-radius: 14px;
+  padding: 0 20px 12px;
+}
+.review-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #fff9ed;
+  margin: 0 -20px 8px;
+  padding: 8px 20px;
+  border-bottom: 1px solid #eee1c7;
+}
+.review-heading:first-child { border-radius: 14px 14px 0 0; }
+.review-heading h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.review-heading button {
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: #825513;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.review-heading button:hover { color: var(--navy); }
+.review dl { margin: 0; }
+.review dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: baseline;
+  gap: 14px;
+  padding-block: 10px;
+}
+.review dl > div + div { border-top: 1px solid #e8edf2; }
+.review dt {
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+  color: #486079;
+  font-size: 14px;
+}
+.review dt::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #c28b34;
+}
+.review dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: pre-line;
+}
+.review-course {
+  border-inline-start: 3px solid #d8af65;
+  padding-inline-start: 14px;
+  margin-block: 16px 4px;
+}
+.review-course h4 { margin: 0; font-size: 17px; }
+.review-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.review-tags span {
+  padding: 3px 10px;
+  border-radius: 7px;
+  background: #edf4fa;
+  font-size: 15px;
+}
+.review-consent { margin-top: 24px; line-height: 1.9; }
+@media (max-width: 600px) {
+  .review-block { padding-inline: 12px; }
+  .review-heading { margin-inline: -12px; padding-inline: 12px; }
+  .review dl > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .review dd { padding-inline-start: 15px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .review-block { animation: rise .35s ease-out; }
+}

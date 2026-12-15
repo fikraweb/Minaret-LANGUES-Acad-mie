@@ -25,7 +25,7 @@ from .models import (
     Teacher,
     ValidationError,
 )
-from .registration import submit
+from .registration import COMMUNICATION_LANGUAGES, submit
 
 
 def limited(request):
@@ -142,6 +142,10 @@ def site(request, lang, page="", pk=None):
     data = {
         "lang": lang,
         "text": t,
+        "communication": {
+            key: {"ar": ar, "fr": fr, "en": key}[lang]
+            for key, (ar, fr) in COMMUNICATION_LANGUAGES.items()
+        },
         "countries": residence_options(lang) if page == "register/" else {},
         "programs": [
             dict(id=p.pk, name=p.label, age=p.minimum_age, levels=p.options)

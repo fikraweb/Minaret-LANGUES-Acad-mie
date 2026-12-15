@@ -18,6 +18,20 @@ from .models import (
 )
 
 
+COMMUNICATION_LANGUAGES = {
+    "Arabic": ("العربية", "Arabe"),
+    "Moroccan Darija": ("الدارجة المغربية", "Darija marocaine"),
+    "French": ("الفرنسية", "Français"),
+    "English": ("الإنجليزية", "Anglais"),
+    "Spanish": ("الإسبانية", "Espagnol"),
+    "German": ("الألمانية", "Allemand"),
+    "Dutch": ("الهولندية", "Néerlandais"),
+    "Italian": ("الإيطالية", "Italien"),
+    "Portuguese": ("البرتغالية", "Portugais"),
+    "Turkish": ("التركية", "Turc"),
+}
+
+
 def field(data, key, limit=150, optional=False):
     value = data.get(key, "")
     if (
@@ -86,10 +100,13 @@ def submit(data, lang):
             s.save()
         for key in keys:
             Identity.objects.get_or_create(key=key, student=s)
+        language = field(child, "language", 80)
+        if language not in COMMUNICATION_LANGUAGES:
+            raise ValueError()
         e = Enrollment.objects.create(
             student=s,
             request=r,
-            language=field(child, "language", 80),
+            language=language,
             gender=field(child, "gender", 20, True),
             information=field(child, "information", 1500, True),
         )

@@ -142,6 +142,11 @@ class Platform(TestCase):
         response = export(None, None, Registration.objects.all())
         self.assertIn(b"First", response.content)
 
+    def test_invalid_communication_language(self):
+        self.data["children"][1]["language"] = "unknown"
+        self.assertEqual(self.post().status_code, 400)
+        self.assertFalse(Registration.objects.exists())
+
     def test_validation_and_rollback(self):
         for key, val in [
             ("timezone", "Invalid"),
