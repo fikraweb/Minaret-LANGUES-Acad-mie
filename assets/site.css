@@ -2221,3 +2221,80 @@ footer .socials i { color: #ffda8a; }
     60% { transform: translateY(-2px) scale(1.1); filter: drop-shadow(0 0 8px var(--glow, #ffd98588)); }
   }
 }
+
+.story-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  margin: 30px auto 0;
+  width: fit-content;
+  max-width: 100%;
+  padding: 14px 24px;
+  border-radius: 14px;
+  background: var(--navy);
+  border: 1px solid #d2a555;
+  color: white;
+  font-size: 17px;
+  font-weight: 700;
+  box-shadow: 0 6px 18px #10294726, inset 0 0 0 3px #ffffff0c;
+}
+.story-card i { color: #ffda8a; }
+.story-card .books { width: 26px; height: 26px; }
+.story-card:is(:hover, :focus-visible) {
+  color: #ffe2aa;
+  background: #153b60;
+  box-shadow: 0 9px 24px #10294733;
+}
+.story-card:focus-visible {
+  outline: 3px solid #bc8736;
+  outline-offset: 4px;
+}
+
+/* The ornaments sit inside section boundaries and never intercept clicks. */
+#programs + .gold-story::before,
+.gold-story + .gold-story::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  margin: auto;
+  width: min(86%, 1060px);
+  height: 28px;
+  pointer-events: none;
+  background:
+    url(divider.svg) center / 92px 14px no-repeat,
+    linear-gradient(90deg, transparent, #e0b565 40%, transparent 48% 52%, #e0b565 60%, transparent)
+      center / 100% 1px no-repeat;
+}
+#programs + .gold-story,
+.gold-story + .gold-story {
+  padding-block-start: clamp(58px, 6vw, 82px);
+}
+.learning, .dark {
+  border-block: 2px solid #ddb878;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story-card:is(:hover, :focus-visible) { transform: translateY(-3px); }
+  .story-card.arrive::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 30%, #ffedbc47, transparent 70%);
+    animation: story-sheen 1.1s .3s both;
+    pointer-events: none;
+  }
+  #programs + .gold-story:has(h2.arrive)::before,
+  .gold-story + .gold-story:has(h2.arrive)::before {
+    animation: section-line 950ms ease-out backwards;
+  }
+  @keyframes section-line {
+    from { clip-path: inset(0 50%); opacity: 0; }
+    to { clip-path: inset(0); opacity: 1; }
+  }
+  @keyframes story-sheen {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
+  }
+}

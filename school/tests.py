@@ -74,6 +74,12 @@ class Platform(TestCase):
             self.assertContains(page, "<h1", count=1)
         self.assertContains(self.client.get("/ar/about/"), "نبذة عن الأكاديمية")
 
+    def test_home_navigation_order(self):
+        for lang in ("ar", "fr", "en"):
+            page = self.client.get(f"/{lang}/")
+            self.assertEqual([slug for slug, label in page.context["nav"]][1:3], ["about/", "faq/"])
+            self.assertContains(page, f'class="story-card" href="/{lang}/about/"')
+
     def test_academy_contacts(self):
         for lang in ("ar", "fr", "en"):
             page = self.client.get(f"/{lang}/contact/")

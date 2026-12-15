@@ -80,7 +80,11 @@
             {% else %}
                 <h2>{{ t.overview }}</h2>
                 <p>{{ t.identity }}</p>
-                <a class="link" href="/{{ lang }}/about/">{{ t.readMore }} <i class="arrow"></i></a>
+                <a class="story-card" href="/{{ lang }}/about/">
+                    <i class="books" aria-hidden="true"></i>
+                    {{ t.readMore }}
+                    <i class="arrow" aria-hidden="true"></i>
+                </a>
             {% endif %}
         </div>
         {% if page %}

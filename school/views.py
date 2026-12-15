@@ -81,7 +81,7 @@ def site(request, lang, page="", pk=None):
     t = {x.key: getattr(x, lang) for x in Content.objects.all()}
     nav = [
         (k + "/" if k != "home" else "", t[k])
-        for k in ("home", "about", "programs", "team", "faq", "contact")
+        for k in ("home", "about", "faq", "programs", "team", "contact")
     ]
     if pk:
         page = f"programs/{pk}/"
