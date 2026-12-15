@@ -804,3 +804,23 @@ summary {
     gap: 12px;
   }
 }
+.academy-name {
+  text-align: center;
+  color: #916124;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.objectives {
+  list-style: none;
+  padding: 0;
+}
+.objectives li::before {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+@media (max-width: 640px) {
+  .objectives {
+    grid-template-columns: 1fr;
+  }
+}

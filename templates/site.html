@@ -38,11 +38,30 @@
 {% if not page or page == "about/" %}
     <section class="tint">
         <div class="narrow">
-            <h2>{{ t.about }}</h2>
-            <p>{{ t.identity }}</p>
-            {% if page %}<p>{{ t.story }}</p><h3>{{ t.vision }}</h3><p>{{ t.visionText }}</p><h3>{{ t.mission }}</h3><p>{{ t.missionText }}</p><h2>{{ t.objectives }}</h2>
-{% else %}<a class="link" href="/{{ lang }}/about/">{{ t.about }} <i class="arrow"></i></a>{% endif %}</div>
-    {% if page %}<div class="wrap grid">{% for g in goals %}<div class="card">{{ g }}</div>{% endfor %}</div>{% endif %}</section>
+            {% if page %}
+                <div class="academy-name"><bdi dir="ltr">{{ config.brand }}</bdi></div>
+                <h2>{{ t.overview }}</h2>
+                <p>{{ t.identity }}</p>
+                {{ t.story|linebreaks }}
+                <h3>{{ t.vision }}</h3>
+                <p>{{ t.visionText }}</p>
+                <h3>{{ t.mission }}</h3>
+                <p>{{ t.missionText }}</p>
+                <h2>{{ t.objectives }}</h2>
+            {% else %}
+                <h2>{{ t.about }}</h2>
+                <p>{{ t.identity }}</p>
+                <a class="link" href="/{{ lang }}/about/">{{ t.about }} <i class="arrow"></i></a>
+            {% endif %}
+        </div>
+        {% if page %}
+            <ul class="wrap grid objectives">
+                {% for goal in goals %}
+                    <li class="card">{{ goal }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </section>
     <section class="wrap"><h2>{{ t.why }}</h2><div class="grid">{% for b in benefits %}<div class="card"><i class="check"></i>{{ b }}</div>{% endfor %}</div>
         <h2>{{ t.method }}</h2><ol>{% for s in steps %}<li>{{ s }}</li>{% endfor %}</ol></section>
 {% endif %}
