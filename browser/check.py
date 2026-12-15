@@ -163,9 +163,16 @@ class Browser(StaticLiveServerTestCase):
             page.goto(self.live_server_url + "/admin/school/registration/")
             page.locator("#changelist-search input[name=q]").fill("Child")
             page.keyboard.press("Enter")
-            page.get_by_text("Example Parent").first.click()
+            parent = page.get_by_text("Example Parent").first
+            self.assertEqual(parent.inner_text(), "EXAMPLE PARENT")
+            self.assertIn("CHILD 0", page.locator("#result_list .field-children").first.inner_text())
+            parent.click()
             page.locator(".family-summary").wait_for()
-            self.assertEqual(page.locator(".family-name").count(), 3)
+            self.assertEqual(
+                page.locator(".family-name").all_inner_texts(),
+                ["EXAMPLE PARENT", "CHILD 0", "CHILD 1"],
+            )
+            self.assertEqual(page.locator('.family-summary a[href*="/enrollment/"]').count(), 0)
             self.assertEqual(page.locator(".family-course").count(), 4)
             page.locator(".office-language button").click()
             page.locator("html[dir=rtl] .family-summary").wait_for()

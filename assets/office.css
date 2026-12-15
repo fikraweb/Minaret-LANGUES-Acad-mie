@@ -348,11 +348,10 @@ textarea[name$=ar] { direction: rtl; }
 .family-grid h3 span { font-size: 21px; }
 .family-name { font-size: 18px; font-weight: 700; color: var(--ink); }
 .family-grid p { margin-top: 4px; color: #415873; }
-.family-contact, .family-more { color: #145976; font-weight: 550; margin-top: 5px; }
+.family-contact { color: #145976; font-weight: 550; margin-top: 5px; }
 .family-contact span:first-child { font-size: 12px; color: #15734f; }
 .family-contact .material-symbols-outlined:first-child { font-size: 18px; color: #145976; }
 .family-course { display: inline-block; background: #edf4fa; padding: 4px 10px; border-radius: 8px; margin-block: 8px 3px; margin-inline-end: 4px; font-size: 13px; }
-.family-more { display: block; width: fit-content; }
 .family-summary a:is(:hover,:focus-visible) { text-decoration: underline; text-underline-offset: 4px; }
 @media(max-width:760px) {
   .family-grid { grid-template-columns: minmax(0,1fr); }
@@ -449,4 +448,14 @@ textarea[name$=ar] { direction: rtl; }
 @media(min-width:1100px) {
   .family-grid:has(> article:nth-child(3):last-child) { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .family-grid > article:nth-child(3):last-child { grid-column: auto; }
+}
+
+/* Keep entered spellings intact for editing, search and identity matching. */
+.family-name bdi,
+:is(.model-parent,.model-student) :is(#id_name,#result_list .field-name),
+.model-registration #result_list :is(.field-parent,.field-children),
+.model-parent #result_list .field-children,
+.model-student #result_list .field-families,
+:is(.model-enrollment,.model-trial) :is(.field-student,.field-student .readonly) {
+  text-transform: uppercase;
 }

@@ -29,7 +29,6 @@
                 {% for choice in entry.choices.all %}<span class="family-course">{{ choice.level }}</span>{% empty %}—{% endfor %}
             </div>
             {% if entry.information %}<p>{{ entry.information|linebreaksbr }}</p>{% endif %}
-            <a class="family-more" href="{% url 'admin:school_enrollment_change' entry.pk %}">{% if lang == 'ar' %}تفاصيل المسار والأهداف{% else %}Parcours et objectifs{% endif %}</a>
         </article>
         {% endfor %}
     </div>
