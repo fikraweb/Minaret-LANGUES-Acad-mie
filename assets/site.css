@@ -93,6 +93,9 @@ header .row {
 .brand img {
   display: block;
   width: 68px;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
 }
 nav {
   gap: clamp(14px, 2.3vw, 40px);
@@ -279,7 +282,7 @@ header .arrow,
 .lead {
   width: 44%;
   padding: 24px 0;
-  animation: rise 0.7s ease-out;
+  animation: rise 0.32s ease-out;
   position: relative;
   z-index: 1;
 }
@@ -1023,13 +1026,13 @@ summary {
 /* Motion uses transforms and opacity only, leaving document flow unchanged. */
 @media (prefers-reduced-motion: no-preference) {
   .photo img {
-    animation: settle 900ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
+    animation: settle 420ms cubic-bezier(0.2, 0.75, 0.2, 1) both;
   }
   .photo::after {
     animation: sparkle 1.4s ease-in-out 350ms 2;
   }
   .badge {
-    animation: rise 600ms 320ms backwards;
+    animation: rise 260ms 100ms backwards;
   }
   .page,
   .academy-name,
@@ -1038,14 +1041,14 @@ summary {
   .wizard form > .panel,
   .language[open] > div,
   nav.open {
-    animation: rise 360ms ease-out backwards;
+    animation: rise 260ms ease-out backwards;
   }
   .overview::after,
   h2.arrive::after {
     animation: unfold 640ms ease-out backwards;
   }
   .arrive {
-    animation: arrival 520ms cubic-bezier(0.2, 0.75, 0.2, 1) var(--delay, 0ms)
+    animation: arrival 320ms cubic-bezier(0.2, 0.75, 0.2, 1) var(--delay, 0ms)
       backwards;
   }
   .arrow,
@@ -1108,8 +1111,8 @@ summary {
 }
 @keyframes settle {
   from {
-    opacity: 0.25;
-    transform: scale(0.95);
+    opacity: 0.75;
+    transform: scale(0.985);
   }
 }
 @keyframes sparkle {
@@ -1125,8 +1128,8 @@ summary {
 }
 @keyframes arrival {
   from {
-    opacity: 0.32;
-    translate: 0 14px;
+    opacity: 0.65;
+    translate: 0 7px;
   }
 }
 
@@ -1878,7 +1881,7 @@ footer .socials i { color: #ffda8a; }
 }
 @media (prefers-reduced-motion: no-preference) {
   #contact:has(.arrive) .socials a {
-    animation: arrival .54s ease-out backwards;
+    animation: arrival .32s ease-out backwards;
   }
   #contact:has(.arrive) .socials a:nth-child(2) { animation-delay: .11s; }
   #contact:has(.arrive) .socials a:nth-child(3) { animation-delay: .22s; }
@@ -2097,7 +2100,7 @@ footer .socials i { color: #ffda8a; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .wizard form > h2, .local-clock, .wizard fieldset .panel, .wizard [role=status] {
-    animation: rise .36s ease-out;
+    animation: rise .26s ease-out;
   }
   .milestones [aria-current] span { animation: emblem .5s ease-out; }
 }
@@ -2297,4 +2300,9 @@ footer .socials i { color: #ffda8a; }
     from { transform: translateX(-100%); }
     to { transform: translateX(100%); }
   }
+}
+
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(:target) { scroll-behavior: smooth; }
 }

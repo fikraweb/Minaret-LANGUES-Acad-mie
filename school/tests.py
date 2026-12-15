@@ -74,6 +74,12 @@ class Platform(TestCase):
             self.assertContains(page, "<h1", count=1)
         self.assertContains(self.client.get("/ar/about/"), "نبذة عن الأكاديمية")
 
+    def test_public_query_counts(self):
+        for path, count in [("", 5), ("contact/", 3), ("register/", 4), ("faq/", 4)]:
+            with self.assertNumQueries(count):
+                self.assertEqual(self.client.get("/ar/" + path).status_code, 200)
+        self.assertEqual(self.client.get("/ar/programs/0/").status_code, 404)
+
     def test_home_navigation_order(self):
         for lang in ("ar", "fr", "en"):
             page = self.client.get(f"/{lang}/")

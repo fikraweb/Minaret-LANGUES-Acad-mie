@@ -1,20 +1,21 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="{{ lang }}"
       dir="{% if lang == 'ar' %}rtl{% else %}ltr{% endif %}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">
+        {% if lang == "ar" %}<link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'noto-sans-arabic-arabic-wght-normal.woff2' %}">{% endif %}
         <title>{{ title }} · {{ config.brand }}</title>
         <meta name="description" content="{{ t.intro }}">
         <link rel="icon" href="{{ logo }}">
-        <link rel="stylesheet" href="/static/site.css">
-        <script defer src="/static/navigation.js"></script>
+        <link rel="stylesheet" href="{% static 'site.css' %}">
+        <script defer src="{% static 'navigation.js' %}"></script>
     </head>
     <body>
         <header>
             <div class="wrap row">
                 <a href="/{{ lang }}/" class="brand">
-                    <img src="{{ logo }}" alt="{{ config.brand }}">
+                    <img src="{{ logo }}" width="68" height="68" alt="{{ config.brand }}">
                 </a>
                 <nav id="nav">{% for slug,label in nav %}<a {% if slug == page %}aria-current="page"{% endif %}
                                                             href="/{{ lang }}/{{ slug }}">{{ label }}</a>{% endfor %}</nav>

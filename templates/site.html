@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block main %}
     {% if not page %}
         <div class="hero">
@@ -125,7 +126,7 @@
         {% include "gold-margins.html" %}<div class="narrow">{% if page %}<h1 class="overview">{{ title }}</h1>{% else %}<h2>{{ t.team }}</h2>{% endif %}<p>{{ t.staff }}</p>
 {% if page %}<p>{{ t.staffMore }}</p>{% else %}<a class="link"
                                                   href="/{{ lang }}/team/">{{ t.team }} <i class="arrow"></i></a>{% endif %}</div>
-<div class="wrap grid">{% for x in teachers %}<article class="card">{% if x.image %}<img src="{{ x.image.url }}" alt="">{% endif %}<h3>{{ x.label }}</h3><p>{{ x.specialisms|join:" · " }}<br>{{ x.description|linebreaksbr }}{% for q in x.qualifications %}<br>{{ q }}{% endfor %}</p></article>{% empty %}<p class="all">{{ t.empty }}</p>{% endfor %}</div></section>{% endif %}
+<div class="wrap grid">{% for x in teachers %}<article class="card">{% if x.image %}<img src="{{ x.image.url }}" alt="" loading="lazy" decoding="async">{% endif %}<h3>{{ x.label }}</h3><p>{{ x.specialisms|join:" · " }}<br>{{ x.description|linebreaksbr }}{% for q in x.qualifications %}<br>{{ q }}{% endfor %}</p></article>{% empty %}<p class="all">{{ t.empty }}</p>{% endfor %}</div></section>{% endif %}
 {% if not page or page == "programs/" %}<section class="dark"><div class="narrow"><h2>{{ t.trial }}</h2><strong>{{ t.duration }} Google Meet</strong><p>{{ t.rule }}</p><a class="btn" href="/{{ lang }}/register/">{{ t.register }}</a></div></section>{% endif %}
 {% if not page or page == "contact/" %}
     <section class="gold-story" id="contact">
@@ -140,5 +141,5 @@
                                                                            href="/{{ lang }}/contact/">{{ t.contact }}</a></section>{% endif %}
 {% if page == "register/" %}<section class="wizard gold-story">
     {% include "gold-margins.html" %}
-    <h1 class="overview">{{ title }}</h1>{% csrf_token %}{{ data|json_script:"data" }}<div id="app"><div class="skeleton"></div></div><script defer src="/static/form.js"></script></section>{% endif %}
+    <h1 class="overview">{{ title }}</h1>{% csrf_token %}{{ data|json_script:"data" }}<div id="app"><div class="skeleton"></div></div><script defer src="{% static 'form.js' %}"></script></section>{% endif %}
 {% endblock %}

@@ -1,4 +1,5 @@
 import json
+from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -9,7 +10,12 @@ COUNTRIES = json.loads(Path(__file__).with_name("countries.json").read_text())
 
 def residence_options(lang):
     """Use the same time-zone rules as the server when rendering the form."""
-    now = timezone.now()
+    now = timezone.now().replace(second=0, microsecond=0)
+    return _options(lang, now)
+
+
+@lru_cache(maxsize=6)
+def _options(lang, now):
     result = {}
     for code, country in COUNTRIES.items():
         label, *cities = country[lang]

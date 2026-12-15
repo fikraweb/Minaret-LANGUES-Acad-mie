@@ -174,9 +174,15 @@ if os.getenv("CF_ACADEMY") == "1":
 
     DATABASES = {"default": database(os.environ["DATABASE_URL"])}
     MIDDLEWARE.insert(0, "academy.cloud.Edge")
+
+# Use the same manifest for collectstatic in Docker and for live requests.
+if os.getenv("CF_ACADEMY") == "1" or os.getenv("BUILD_STATIC") == "1":
     STORAGES = {
-        "default": {"BACKEND": "academy.cloud.Images"},
+        "default": {
+            "BACKEND": "academy.cloud.Images" if os.getenv("CF_ACADEMY") == "1"
+            else "django.core.files.storage.FileSystemStorage"
+        },
         "staticfiles": {
-            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+            "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
         },
     }

@@ -4,9 +4,10 @@ from datetime import timedelta
 from urllib.parse import urlsplit
 
 from django.db import IntegrityError
-from django.db.models import F
+from django.db.models import F, Prefetch
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
+from django.templatetags.static import static
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from django.views.decorators.cache import never_cache
@@ -78,18 +79,26 @@ def site(request, lang, page="", pk=None):
     if lang not in LANG:
         raise Http404
     config = Settings.objects.get(pk=1)
-    t = {x.key: getattr(x, lang) for x in Content.objects.all()}
+    t = dict(Content.objects.values_list("key", lang))
     nav = [
         (k + "/" if k != "home" else "", t[k])
         for k in ("home", "about", "faq", "programs", "team", "contact")
     ]
-    if pk:
+    if pk is not None:
         page = f"programs/{pk}/"
     elif page not in dict(nav) and page not in ("register/", "privacy/"):
         raise Http404
 
     def translated(model):
-        for item in model.objects.filter(active=True).order_by("pk"):
+        rows = model.objects.filter(active=True).order_by("pk")
+        if model == Teacher:
+            rows = rows.prefetch_related(
+                "credentials",
+                Prefetch("specialties", queryset=Program.objects.filter(active=True)),
+            )
+        if model == Program and page == "register/":
+            rows = rows.prefetch_related(Prefetch("levels", queryset=active_levels))
+        for item in rows:
             item.label = getattr(item, lang)
             item.description = getattr(item, "description_" + lang)
             if model == Teacher:
@@ -97,18 +106,23 @@ def site(request, lang, page="", pk=None):
                     getattr(row, lang) for row in item.credentials.all()
                 ]
                 item.specialisms = [
-                    getattr(row, lang) for row in item.specialties.filter(active=True)
+                    getattr(row, lang) for row in item.specialties.all()
                 ]
             yield item
 
+    active_levels = Level.objects.filter(active=True).order_by("pk")
     programs = list(translated(Program))
     for p in programs:
-        p.options = [
-            dict(id=l.pk, name=getattr(l, lang))
-            for l in p.levels.filter(active=True).order_by("pk")
-        ]
+        p.options = []
+        if page == "register/" or p.pk == pk:
+            levels = (
+                p.levels.all()
+                if page == "register/"
+                else active_levels.filter(program=p)
+            )
+            p.options = [dict(id=l.pk, name=getattr(l, lang)) for l in levels]
     course = next((p for p in programs if p.pk == pk), None)
-    if pk and not course:
+    if pk is not None and not course:
         raise Http404
     title = course.label if course else t[page.strip("/") or "home"]
     if page == "programs/":
@@ -141,7 +155,23 @@ def site(request, lang, page="", pk=None):
         contacts.append(("mail", config.email, "mailto:" + config.email, ""))
     data = {
         "lang": lang,
-        "text": t,
+        "text": {
+            key: t[key]
+            for key in (
+                "name",
+                "email",
+                "duration",
+                "error",
+                "limit",
+                "home",
+                "none",
+                "trial",
+                "rule",
+                "levels",
+                "privacy",
+                "send",
+            )
+        },
         "communication": {
             key: {"ar": ar, "fr": fr, "en": key}[lang]
             for key, (ar, fr) in COMMUNICATION_LANGUAGES.items()
@@ -155,11 +185,11 @@ def site(request, lang, page="", pk=None):
     }
     language = LANG[lang]
     languages = LANG
-    hero = config.hero.url if config.hero else "/static/academy-hero.webp"
+    hero = config.hero.url if config.hero else static("academy-hero.webp")
     headline_prefix, _, headline_gold = (
         t["accent"].rpartition(" ") if lang == "ar" else ("", "", t["accent"])
     )
-    logo = config.logo.url if config.logo else "/static/logo.jpg"
+    logo = config.logo.url if config.logo else static("brand.webp")
     goals, benefits, steps = [t[k].split("؛") for k in ("goals", "benefits", "steps")]
     teachers = translated(Teacher)
     faq_groups = {}

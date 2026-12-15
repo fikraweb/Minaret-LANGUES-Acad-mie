@@ -32,6 +32,8 @@ def database(dsn):
             "sslrootcert": "/etc/ssl/certs/ca-certificates.crt",
             "connect_timeout": 8,
         },
+        "CONN_MAX_AGE": 60,
+        "CONN_HEALTH_CHECKS": True,
         "DISABLE_SERVER_SIDE_CURSORS": True,
     }
 
