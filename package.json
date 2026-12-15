@@ -4,7 +4,9 @@
   "description": "Minaret LANGUES | Académie",
   "scripts": {
     "test": "python manage.py test",
-    "build": "tsc --noEmit --jsx react-jsx --target es2022 --moduleResolution bundler --module esnext --skipLibCheck frontend/form.tsx && esbuild frontend/form.tsx --bundle --minify --outfile=assets/form.js"
+    "build": "tsc --noEmit --jsx react-jsx --target es2022 --moduleResolution bundler --module esnext --skipLibCheck frontend/form.tsx && esbuild frontend/form.tsx --bundle --minify --outfile=assets/form.js",
+    "cf:check": "tsc --noEmit --strict --target es2022 --module esnext --moduleResolution bundler --types @cloudflare/workers-types --skipLibCheck cloudflare/worker.ts",
+    "deploy": "wrangler deploy"
   },
   "repository": {
     "type": "git",
@@ -12,6 +14,7 @@
   },
   "type": "commonjs",
   "dependencies": {
+    "@cloudflare/containers": "^0.3.7",
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource-variable/noto-sans-arabic": "^5.3.1",
     "lucide-static": "^1.92.0",
@@ -19,11 +22,13 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261214.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "esbuild": "^0.28.2",
     "prettier": "^3.10.3",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "wrangler": "^4.173.1"
   },
   "private": true
 }

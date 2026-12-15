@@ -1,5 +1,6 @@
 # Minaret LANGUES | Académie
 
+**Déploiement Cloudflare** — [Guide Workers, Containers et R2](CLOUDFLARE.md).
 Site trilingue et gestion des inscriptions. Le français est la langue de travail de l’administration. Les familles choisissent entre arabe, français et anglais. La racine utilise la langue par défaut de l’académie, initialement l’arabe.
 
 ## Installation locale

@@ -6,3 +6,7 @@ staticfiles/
 media/
 .env
 assets/form.js
+
+.wrangler/
+.dev.vars*
+.env.*

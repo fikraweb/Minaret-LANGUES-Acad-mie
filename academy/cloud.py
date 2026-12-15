@@ -1,0 +1,62 @@
+"""Cloudflare-only adapters. The container has no public ingress."""
+
+import re
+from urllib.parse import unquote, urlsplit
+
+import requests
+from django.core.files.storage import Storage
+
+
+def database(dsn):
+    url = urlsplit(dsn)
+    if url.scheme not in ("postgres", "postgresql") or not (
+        url.hostname and url.path.strip("/") and url.username and url.password
+    ):
+        raise ValueError("Expected a PostgreSQL connection URL")
+    return {
+        "ENGINE": "django.db.backends.postgresql",
+        "HOST": url.hostname,
+        "PORT": url.port or 5432,
+        "NAME": unquote(url.path[1:]),
+        "USER": unquote(url.username),
+        "PASSWORD": unquote(url.password),
+        "OPTIONS": {
+            "sslmode": "verify-full",
+            "sslrootcert": "system",
+            "connect_timeout": 8,
+        },
+        "DISABLE_SERVER_SIDE_CURSORS": True,
+    }
+
+
+class Edge:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        request.META["HTTP_HOST"] = request.META.get("HTTP_X_ACADEMY_HOST", "")
+        request.META["REMOTE_ADDR"] = request.META.get("HTTP_X_ACADEMY_IP", "unknown")
+        request.META["HTTP_X_FORWARDED_PROTO"] = "https"
+        return self.get_response(request)
+
+
+class Images(Storage):
+    def exists(self, name):
+        # Every upload has a new random UUID assigned during re-encoding.
+        return False
+
+    def url(self, name):
+        return "/media/" + name
+
+    def _save(self, name, content):
+        if not re.fullmatch(r"public/[a-f0-9]{32}\.webp", name):
+            raise ValueError("Invalid public image name")
+        result = requests.put(
+            "http://images.internal/" + name,
+            data=content.read(),
+            timeout=15,
+            allow_redirects=False,
+        )
+        if result.status_code != 201:
+            raise OSError("Image storage failed")
+        return name

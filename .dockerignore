@@ -1,0 +1,9 @@
+**
+!requirements.txt
+!academy/
+!school/
+!templates/
+!assets/
+!manage.py
+!cloudflare/start.py
+**/__pycache__/

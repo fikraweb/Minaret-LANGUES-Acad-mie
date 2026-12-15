@@ -114,7 +114,7 @@ STATICFILES_DIRS = [BASE_DIR / "assets"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_ROOT = BASE_DIR / "media"
 MEDIA_URL = "/media/"
-if not DEBUG or os.getenv("PGDATABASE"):
+if (not DEBUG or os.getenv("PGDATABASE")) and os.getenv("CF_ACADEMY") != "1":
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
@@ -168,3 +168,15 @@ UNFOLD["COLORS"] = {
         )
     }
 }
+
+if os.getenv("CF_ACADEMY") == "1":
+    from .cloud import database
+
+    DATABASES = {"default": database(os.environ["DATABASE_URL"])}
+    MIDDLEWARE.insert(0, "academy.cloud.Edge")
+    STORAGES = {
+        "default": {"BACKEND": "academy.cloud.Images"},
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+        },
+    }
