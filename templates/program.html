@@ -1,0 +1,25 @@
+<section class="wrap curriculum subject-{{ course.icon }}">
+    <div class="subject-panel">
+        <img src="{% if course.image %}{{ course.image.url }}{% else %}/static/programs/{{ course.icon }}.webp{% endif %}" alt="">
+        {% if course.options %}
+            <h3>{{ t.levels }}</h3>
+            <div class="level-tags">
+                {% for level in course.options %}<span>{{ level.name }}</span>{% endfor %}
+            </div>
+        {% endif %}
+    </div>
+    <div>
+        {% regroup course.lines by 0 as blocks %}
+        {% for block in blocks %}
+            {% if block.grouper %}
+                <h3><i style="--icon:url('/static/icons/{{ course.icon }}.svg')"></i>{{ t.syllabus }}</h3>
+                <ul>
+                    {% for bullet, text in block.list %}<li>{{ text }}</li>{% endfor %}
+                </ul>
+            {% else %}
+                {% for bullet, text in block.list %}<p>{{ text }}</p>{% endfor %}
+            {% endif %}
+        {% endfor %}
+        <a class="btn" href="/{{ lang }}/register/?program={{ course.pk }}">{{ t.register }} <i class="arrow"></i></a>
+    </div>
+</section>

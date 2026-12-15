@@ -1249,3 +1249,104 @@ summary {
     margin-block: 8px;
   }
 }
+
+.catalog-intro {
+  text-align: center;
+  margin-bottom: 36px;
+}
+.study-info, .curriculum {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  text-align: start;
+}
+.study-info {
+  margin-top: 44px;
+}
+.study-info article {
+  padding: clamp(18px, 3vw, 36px);
+  background: var(--cream);
+  border-top: 3px solid #c99542;
+}
+.study-info article + article {
+  background: #eff5f9;
+  border-color: var(--navy);
+}
+.study-info i, .curriculum h3 i {
+  color: var(--accent, var(--gold));
+  width: 30px;
+  height: 30px;
+}
+.study-info p, .curriculum p {
+  margin: 0 0 12px;
+  font-size: 17px;
+}
+.curriculum {
+  --accent: #215781;
+  grid-template-columns: 35% 1fr;
+  gap: 6%;
+  align-items: start;
+  max-width: 1050px;
+}
+.subject-book-open { --accent: #16614f; }
+.subject-mosque { --accent: #925420; }
+.subject-earth { --accent: #65458c; }
+.subject-panel {
+  text-align: center;
+  background: color-mix(in srgb, var(--accent) 8%, white);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.subject-panel img {
+  display: block;
+  width: 100%;
+}
+.level-tags, .curriculum h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.subject-panel h3, .level-tags {
+  justify-content: center;
+}
+.level-tags {
+  flex-wrap: wrap;
+  padding: 0 12px 20px;
+}
+.level-tags span {
+  padding: 4px 12px;
+  background: white;
+  color: var(--accent);
+  border-radius: 20px;
+}
+.curriculum ul {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 18px;
+}
+.curriculum li {
+  display: flex;
+  gap: 12px;
+  padding-block: 9px;
+  border-bottom: 1px solid #10294217;
+}
+.curriculum li::before {
+  content: "";
+  flex: none;
+  width: 21px;
+  background: var(--accent);
+  mask: url(icons/check.svg) center/contain no-repeat;
+}
+.curriculum .btn {
+  margin-top: 12px;
+}
+@media (max-width: 760px) {
+  .study-info, .curriculum {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .subject-panel {
+    width: min(100%, 320px);
+    margin: auto;
+  }
+}

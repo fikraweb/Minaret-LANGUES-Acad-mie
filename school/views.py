@@ -111,6 +111,13 @@ def site(request, lang, page="", pk=None):
     if pk and not course:
         raise Http404
     title = course.label if course else t[page.strip("/") or "home"]
+    if page == "programs/":
+        title = t["programTitle"]
+    if course:
+        course.lines = [
+            (line.startswith("- "), line.removeprefix("- "))
+            for line in course.description.splitlines() if line.strip()
+        ]
     contacts = [
         (name, getattr(config, name))
         for name in ("facebook", "instagram", "youtube")

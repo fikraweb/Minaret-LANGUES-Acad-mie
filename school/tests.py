@@ -74,6 +74,16 @@ class Platform(TestCase):
             self.assertContains(page, "<h1", count=1)
         self.assertContains(self.client.get("/ar/about/"), "نبذة عن الأكاديمية")
 
+    def test_program_pages(self):
+        for lang in ("ar", "fr", "en"):
+            overview = self.client.get(f"/{lang}/programs/")
+            for duration in ("60", "30"):
+                self.assertContains(overview, duration)
+            for program, count in zip(Program.objects.order_by("pk"), (5, 4, 5, 5), strict=True):
+                detail = self.client.get(f"/{lang}/programs/{program.pk}/")
+                self.assertContains(detail, "<li>", count=count)
+                self.assertContains(detail, f"/{lang}/register/?program={program.pk}")
+
     def test_faq_topics(self):
         self.assertEqual(FAQ.objects.filter(active=True).count(), 33)
         for lang in ("ar", "fr", "en"):

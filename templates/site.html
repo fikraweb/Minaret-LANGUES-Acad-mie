@@ -34,13 +34,35 @@
         <h1 class="page">{{ title }}</h1>
     {% endif %}
 {% if not page or page == "programs/" %}
-    <section id="programs" class="wrap">{% if not page %}<h2>{{ t.courses }}</h2>{% endif %}
+    <section id="programs" class="wrap">{% if not page %}<h2>{{ t.courses }}</h2>{% else %}
+        <div class="narrow catalog-intro">
+            <bdi class="academy-name" dir="ltr">{{ config.brand }}</bdi>
+            <p>{{ t.programIntro }}</p>
+        </div>
+        {% endif %}
         <div class="grid">
             {% for p in programs %}
                 <a class="card course" href="/{{ lang }}/programs/{{ p.pk }}/">
                     <img src="{% if p.image %}{{ p.image.url }}{% else %}/static/programs/{{ p.icon }}.webp{% endif %}" alt="" loading="lazy">
-                    <h3>{{ p.label }}</h3><span>{{ t.details }} <i class="arrow"></i></span></a>{% empty %}{{ t.none }}{% endfor %}</div></section>
-{% elif course %}<section class="narrow">{% if course.image %}<img class="wide" src="{{ course.image.url }}" alt="">{% endif %}<p>{{ course.description }}</p><h3>{{ t.levels }}</h3><p>{% for l in course.options %}{{ l.name }}{% if not forloop.last %} · {% endif %}{% endfor %}</p><p>{{ t.method }}{% for b in benefits %} · {{ b }}{% endfor %}</p><a class="btn" href="/{{ lang }}/register/?program={{ course.pk }}">{{ t.register }}</a></section>{% endif %}
+                    <h3>{{ p.label }}</h3><span>{{ t.details }} <i class="arrow"></i></span></a>{% empty %}{{ t.none }}{% endfor %}</div>
+        {% if page %}
+            <div class="study-info">
+                <article>
+                    <i style="--icon:url('/static/icons/users.svg')"></i>
+                    <h3>{{ t.ageTitle }}</h3>
+                    <p>{{ t.ageInfo }}</p><p>{{ t.privateInfo }}</p>
+                </article>
+                <article>
+                    <i style="--icon:url('/static/icons/clock.svg')"></i>
+                    <h3>{{ t.timeTitle }}</h3>
+                    <p>{{ t.timeInfo }}</p><p>{{ t.timeOptions }}</p>
+                </article>
+            </div>
+        {% endif %}
+    </section>
+{% elif course %}
+    {% include "program.html" %}
+{% endif %}
 {% if not page or page == "about/" %}
     <section class="tint">
         <div class="narrow">
