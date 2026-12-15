@@ -2195,3 +2195,29 @@ footer .socials i { color: #ffda8a; }
 @media (prefers-reduced-motion: no-preference) {
   .review-block { animation: rise .35s ease-out; }
 }
+
+.socials .social-whatsapp { --glow: #25d36688; }
+.socials .social-instagram { --glow: #f143a79c; }
+.socials .social-tiktok { --glow: #25f4ee80; }
+.socials :is(.social-whatsapp, .social-instagram, .social-tiktok) {
+  mask: none;
+  background: var(--icon) center / contain no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .socials a:nth-child(2) { --icon-delay: 140ms; }
+  .socials a:nth-child(3) { --icon-delay: 280ms; }
+  .socials.in-view i:first-child {
+    animation: social-intro 720ms ease-out var(--icon-delay, 0ms) backwards;
+    transition: scale .3s, filter .3s, rotate .3s;
+  }
+  .socials a:is(:hover, :focus-visible) i:first-child {
+    scale: 1.14;
+    rotate: -6deg;
+    filter: drop-shadow(0 0 7px var(--glow, #ffd98588));
+  }
+  .socials a:active i:first-child { scale: .92; }
+  @keyframes social-intro {
+    from { transform: translateY(8px) scale(.75); opacity: .35; }
+    60% { transform: translateY(-2px) scale(1.1); filter: drop-shadow(0 0 8px var(--glow, #ffd98588)); }
+  }
+}

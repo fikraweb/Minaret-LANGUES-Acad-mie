@@ -91,6 +91,9 @@
             </ul>
         {% endif %}
     </section>
+{% endif %}
+{% if faq_groups %}{% include "faq.html" %}{% endif %}
+{% if not page or page == "about/" %}
     <section class="learning">
         <svg class="learning-light" aria-hidden="true" focusable="false" viewBox="0 0 1440 120" preserveAspectRatio="none">
             <path d="M-10 8 Q220 130 720 77 T1450 14" />
@@ -120,7 +123,6 @@
                                                   href="/{{ lang }}/team/">{{ t.team }} <i class="arrow"></i></a>{% endif %}</div>
 <div class="wrap grid">{% for x in teachers %}<article class="card">{% if x.image %}<img src="{{ x.image.url }}" alt="">{% endif %}<h3>{{ x.label }}</h3><p>{{ x.specialisms|join:" · " }}<br>{{ x.description|linebreaksbr }}{% for q in x.qualifications %}<br>{{ q }}{% endfor %}</p></article>{% empty %}<p class="all">{{ t.empty }}</p>{% endfor %}</div></section>{% endif %}
 {% if not page or page == "programs/" %}<section class="dark"><div class="narrow"><h2>{{ t.trial }}</h2><strong>{{ t.duration }} Google Meet</strong><p>{{ t.rule }}</p><a class="btn" href="/{{ lang }}/register/">{{ t.register }}</a></div></section>{% endif %}
-{% if faq_groups %}{% include 'faq.html' %}{% endif %}
 {% if not page or page == "contact/" %}
     <section class="gold-story" id="contact">
         {% include "gold-margins.html" %}

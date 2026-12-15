@@ -50,12 +50,12 @@ if (
       if (!entry.isIntersecting) continue;
       const element = entry.target;
       observer.unobserve(element);
-      element.classList.add("arrive");
+      element.classList.add(element.matches(".socials") ? "in-view" : "arrive");
     }
   });
   document
     .querySelectorAll(
-      "section:not(.wizard) h2, .grid > .card, main ol > li, .overview ~ p, .overview ~ h3, .study-info article, .faq h3, #contact h1, .curriculum li",
+      "section:not(.wizard) h2, .grid > .card, main ol > li, .overview ~ p, .overview ~ h3, .study-info article, .faq h3, #contact h1, .curriculum li, .socials",
     )
     .forEach((element) => {
       if (element.matches(".card, li, article")) {
