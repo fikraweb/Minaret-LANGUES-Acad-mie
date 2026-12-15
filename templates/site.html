@@ -90,20 +90,27 @@
             </ul>
         {% endif %}
     </section>
-    <section class="wrap">
-        <h2>{{ t.why }}</h2>
-        <div class="grid benefits">
-            {% for benefit in benefits %}
-                <div class="card">
-                    <span aria-hidden="true"><i></i></span>
-                    {{ benefit }}
-                </div>
-            {% endfor %}
+    <section class="learning">
+        <svg class="learning-light" aria-hidden="true" focusable="false" viewBox="0 0 1440 120" preserveAspectRatio="none">
+            <path d="M-10 8 Q220 130 720 77 T1450 14" />
+            <path d="M-10 31 C320 165 1080 0 1450 81" />
+            <path d="M-10 19 C370 185 1100 -36 1450 51" pathLength="100" />
+        </svg>
+        <div class="wrap">
+            <h2>{{ t.why }}</h2>
+            <div class="grid benefits">
+                {% for benefit in benefits %}
+                    <div class="card">
+                        <span aria-hidden="true"><i></i></span>
+                        {{ benefit }}
+                    </div>
+                {% endfor %}
+            </div>
+            <h2>{{ t.method }}</h2>
+            <ol class="journey">
+                {% for step in steps %}<li>{{ step }}</li>{% endfor %}
+            </ol>
         </div>
-        <h2>{{ t.method }}</h2>
-        <ol class="journey">
-            {% for step in steps %}<li>{{ step }}</li>{% endfor %}
-        </ol>
     </section>
 {% endif %}
 {% if not page or page == "team/" %}<section class="tint"><div class="narrow">{% if not page %}<h2>{{ t.team }}</h2>{% endif %}<p>{{ t.staff }}</p>

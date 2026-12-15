@@ -1337,8 +1337,8 @@ summary {
   padding: 26px 12px;
   text-align: center;
   font-weight: 650;
-  background: linear-gradient(160deg, #fffaf0, white 65%);
-  border-color: #eae1d0;
+  background: linear-gradient(145deg, #ffffff16, #ffffff05), #112e4bea;
+  border-color: #f2ce873d;
   box-shadow: 0 6px 20px #112b4609;
 }
 .benefits .card:nth-child(2) { --icon: url(icons/graduation-cap.svg); }
@@ -1351,7 +1351,7 @@ summary {
   border-radius: 50%;
   background: var(--navy);
   color: #ffda8a;
-  box-shadow: 0 0 0 4px white, 0 0 0 5px #dfbf82;
+  box-shadow: 0 0 0 4px #102c48, 0 0 0 5px #dfbf82, 0 0 24px #ebbc5824;
 }
 .benefits span {
   width: 52px;
@@ -1362,6 +1362,7 @@ summary {
   height: 26px;
 }
 .journey {
+  counter-reset: learning-step;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   padding: 0;
@@ -1370,13 +1371,14 @@ summary {
   isolation: isolate;
 }
 .journey li {
+  counter-increment: learning-step;
   position: relative;
   text-align: center;
   padding-inline: 8px;
   font-weight: 600;
 }
 .journey li::before {
-  content: counter(list-item, decimal-leading-zero);
+  content: counter(learning-step, decimal-leading-zero);
   width: 46px;
   height: 46px;
   margin: 0 auto 18px;
@@ -1447,4 +1449,71 @@ summary {
       transform: scale(1.08);
     }
   }
+}
+
+.learning {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding-bottom: 104px;
+  color: #fff9ed;
+  background: radial-gradient(ellipse at top, #19476a, #0b2644 55%, #06182f);
+}
+.learning h2 {
+  color: inherit;
+}
+.learning::before,
+.learning::after,
+.learning-light {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.learning::before {
+  content: "";
+  inset: 0;
+  background: url(pattern.svg) repeat center / 104px;
+  opacity: .29;
+  mask-image: linear-gradient(90deg, black, transparent 29% 71%, black);
+}
+.learning::after {
+  content: "";
+  inset: -12%;
+  background:
+    radial-gradient(ellipse 25% 40% at 12% 12%, #efc26733, transparent),
+    radial-gradient(ellipse 30% 48% at 87% 90%, #e7b05b2b, transparent);
+}
+.learning-light {
+  bottom: -8px;
+  width: 100%;
+  height: 96px;
+  left: 0;
+  fill: none;
+  stroke: #e8bf7259;
+}
+.learning-light path:last-child {
+  stroke: #ffdf99;
+  stroke-width: 2;
+  stroke-dasharray: 12 88;
+  filter: drop-shadow(0 0 4px #ffd77a);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .learning:has(h2.arrive)::after {
+    animation: drift-light 4.5s ease-in-out;
+  }
+  .learning:has(.journey .arrive) .learning-light path:last-child {
+    animation: trace-light 4s ease-in-out;
+  }
+  @keyframes drift-light {
+    50% { transform: translate(9%, 6%); opacity: .45; }
+  }
+  @keyframes trace-light {
+    from { stroke-dashoffset: 100; }
+    to { stroke-dashoffset: 0; }
+  }
+}
+@media (max-width: 760px) {
+  .learning { padding-bottom: 72px; }
+  .learning-light { height: 65px; }
+  .learning::before { opacity: .16; }
 }
