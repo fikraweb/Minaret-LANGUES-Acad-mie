@@ -1,0 +1,14 @@
+{% for side in "12" %}
+    <svg class="filigree edge-{{ side }}" aria-hidden="true" focusable="false" viewBox="0 0 190 460" fill="none" stroke="currentColor">
+        <g class="petals">
+            <path d="M0 80 45 123 106 124 107 185 150 230 107 275 106 336 45 337 0 380 M0 80 107 185 45 337 0 380 M0 380 107 275 45 123 0 80 M0 124H106L0 230 106 336H0 M0 168 150 230 0 292"/>
+            <path d="M0 105 88 142 125 230 88 318 0 355 M0 142 88 230 0 318 M0 193 88 230 0 267 M0 142 37 230 0 318"/>
+        </g>
+        <path class="thread" pathLength="1" d="M-4 0C135 120 9 170 9 230S135 340 -4 460"/>
+        <g class="glints" fill="currentColor" stroke="none">
+            <path d="M150 216Q151 229 161 230Q151 231 150 244Q149 231 139 230Q149 229 150 216Z"/>
+            <circle cx="106" cy="124" r="3"/><circle cx="106" cy="336" r="3"/>
+            <circle cx="88" cy="230" r="3"/><circle cx="177" cy="230" r="2"/>
+        </g>
+    </svg>
+{% endfor %}

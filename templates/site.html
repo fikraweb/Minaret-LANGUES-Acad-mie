@@ -30,7 +30,7 @@
                 </div>
             </div>
         </div>
-{% elif page != "about/" %}
+{% elif page != "about/" and page != "team/" %}
         <h1 class="page">{{ title }}</h1>
     {% endif %}
 {% if not page or page == "programs/" %}
@@ -64,7 +64,8 @@
     {% include "program.html" %}
 {% endif %}
 {% if not page or page == "about/" %}
-    <section class="tint">
+    <section class="gold-story">
+        {% include "gold-margins.html" %}
         <div class="narrow">
             {% if page %}
                 <div class="academy-name"><bdi dir="ltr">{{ config.brand }}</bdi></div>
@@ -113,7 +114,8 @@
         </div>
     </section>
 {% endif %}
-{% if not page or page == "team/" %}<section class="tint"><div class="narrow">{% if not page %}<h2>{{ t.team }}</h2>{% endif %}<p>{{ t.staff }}</p>
+{% if not page or page == "team/" %}<section class="gold-story">
+        {% include "gold-margins.html" %}<div class="narrow">{% if page %}<h1 class="overview">{{ title }}</h1>{% else %}<h2>{{ t.team }}</h2>{% endif %}<p>{{ t.staff }}</p>
 {% if page %}<p>{{ t.staffMore }}</p>{% else %}<a class="link"
                                                   href="/{{ lang }}/team/">{{ t.team }} <i class="arrow"></i></a>{% endif %}</div>
 <div class="wrap grid">{% for x in teachers %}<article class="card">{% if x.image %}<img src="{{ x.image.url }}" alt="">{% endif %}<h3>{{ x.label }}</h3><p>{{ x.specialisms|join:" · " }}<br>{{ x.description|linebreaksbr }}{% for q in x.qualifications %}<br>{{ q }}{% endfor %}</p></article>{% empty %}<p class="all">{{ t.empty }}</p>{% endfor %}</div></section>{% endif %}
