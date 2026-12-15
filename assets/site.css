@@ -1634,3 +1634,53 @@ summary {
     }
   }
 }
+
+.socials {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.socials a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 18px;
+  font-weight: 650;
+  text-align: start;
+  line-height: 1.45;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  border: 1px solid #d5ac645e;
+  border-radius: 12px;
+}
+#contact .socials a {
+  flex: 1 1 190px;
+  background: white;
+}
+.socials small {
+  white-space: nowrap;
+  display: block;
+  font-weight: 500;
+}
+.socials i {
+  --icon: url(icons/globe.svg);
+  color: #aa721d;
+  width: 24px;
+  height: 24px;
+}
+.socials .social-instagram { --icon: url(icons/instagram.svg); }
+.socials .social-tiktok { --icon: url(icons/tiktok.svg); }
+.socials .social-whatsapp { --icon: url(icons/whatsapp.svg); }
+.socials .social-mail { --icon: url(icons/mail.svg); }
+footer .socials {
+  margin-top: 24px;
+  font-size: 14px;
+}
+footer .socials i { color: #ffda8a; }
+.socials a:is(:hover, :focus-visible) {
+  border-color: #d6a354;
+  box-shadow: 0 4px 18px #d6a35430;
+  transform: translateY(-2px);
+}

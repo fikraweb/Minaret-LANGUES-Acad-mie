@@ -118,15 +118,16 @@ def site(request, lang, page="", pk=None):
             (line.startswith("- "), line.removeprefix("- "))
             for line in course.description.splitlines() if line.strip()
         ]
-    contacts = [
-        (name, getattr(config, name))
-        for name in ("facebook", "instagram", "youtube")
-        if getattr(config, name)
-    ]
-    if config.email:
-        contacts.append((config.email, "mailto:" + config.email))
+    contacts = []
     if config.whatsapp:
-        contacts.append(("WhatsApp", "https://wa.me/" + config.whatsapp[1:]))
+        contacts.append(("whatsapp", "WhatsApp", "https://wa.me/" + config.whatsapp[1:]))
+    for label in ("Instagram", "TikTok", "Facebook", "YouTube"):
+        key = label.lower()
+        url = getattr(config, key)
+        if url:
+            contacts.append((key, label, url))
+    if config.email:
+        contacts.append(("mail", config.email, "mailto:" + config.email))
     sent = request.session.pop("sent", False) if page == "contact/" else False
     error = None
     if request.method == "POST" and page == "contact/":

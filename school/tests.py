@@ -74,6 +74,19 @@ class Platform(TestCase):
             self.assertContains(page, "<h1", count=1)
         self.assertContains(self.client.get("/ar/about/"), "نبذة عن الأكاديمية")
 
+    def test_academy_contacts(self):
+        for lang in ("ar", "fr", "en"):
+            page = self.client.get(f"/{lang}/contact/")
+            for url in (
+                "https://wa.me/212777734170",
+                "https://www.instagram.com/______minaret_langues2023/",
+                "https://www.tiktok.com/@minaretlangues0",
+            ):
+                self.assertContains(page, f'href="{url}"', count=2)
+            self.assertNotContains(page, "mailto:")
+        Settings.objects.filter(pk=1).update(email="office@example.org")
+        self.assertContains(self.client.get("/ar/contact/"), "mailto:office@example.org", count=2)
+
     def test_program_pages(self):
         for lang in ("ar", "fr", "en"):
             overview = self.client.get(f"/{lang}/programs/")

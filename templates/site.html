@@ -122,9 +122,7 @@
 {% if not page or page == "programs/" %}<section class="dark"><div class="narrow"><h2>{{ t.trial }}</h2><strong>{{ t.duration }} Google Meet</strong><p>{{ t.rule }}</p><a class="btn" href="/{{ lang }}/register/">{{ t.register }}</a></div></section>{% endif %}
 {% if faq_groups %}{% include 'faq.html' %}{% endif %}
 {% if not page or page == "contact/" %}<section class="tint" id="contact"><div class="narrow">{% if not page %}<h2>{{ t.contact }}</h2>{% endif %}
-<div class="buttons">{% for label,url in contacts %}<a class="card"
-                                                       href="{{ url }}"
-                                                       dir="ltr">{{ label }} ↗</a>{% endfor %}</div>
+{% include "socials.html" %}
 {% if sent %}<h3 role="status">{{ t.sent }}</h3>{% else %}
     <form method="post" action="/{{ lang }}/contact/#contact" novalidate>
         {% csrf_token %}

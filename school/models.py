@@ -169,6 +169,7 @@ class Settings(Record):
     whatsapp = m.CharField(max_length=18, blank=True, validators=[phone])
     facebook = m.URLField(blank=True)
     instagram = m.URLField(blank=True)
+    tiktok = m.URLField(blank=True)
     youtube = m.URLField(blank=True)
     default_language = m.CharField(max_length=2, choices=LANG, default="ar")
     notify_email = m.BooleanField(default=True)
