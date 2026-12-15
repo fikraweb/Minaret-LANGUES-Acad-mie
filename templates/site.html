@@ -90,8 +90,21 @@
             </ul>
         {% endif %}
     </section>
-    <section class="wrap"><h2>{{ t.why }}</h2><div class="grid">{% for b in benefits %}<div class="card"><i class="check"></i>{{ b }}</div>{% endfor %}</div>
-        <h2>{{ t.method }}</h2><ol>{% for s in steps %}<li>{{ s }}</li>{% endfor %}</ol></section>
+    <section class="wrap">
+        <h2>{{ t.why }}</h2>
+        <div class="grid benefits">
+            {% for benefit in benefits %}
+                <div class="card">
+                    <span aria-hidden="true"><i></i></span>
+                    {{ benefit }}
+                </div>
+            {% endfor %}
+        </div>
+        <h2>{{ t.method }}</h2>
+        <ol class="journey">
+            {% for step in steps %}<li>{{ step }}</li>{% endfor %}
+        </ol>
+    </section>
 {% endif %}
 {% if not page or page == "team/" %}<section class="tint"><div class="narrow">{% if not page %}<h2>{{ t.team }}</h2>{% endif %}<p>{{ t.staff }}</p>
 {% if page %}<p>{{ t.staffMore }}</p>{% else %}<a class="link"

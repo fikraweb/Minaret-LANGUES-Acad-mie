@@ -55,14 +55,15 @@ if (
   });
   document
     .querySelectorAll(
-      "section:not(.wizard) h2, .grid > .card, main ol > li, .overview ~ p, .overview ~ h3",
+      "section:not(.wizard) h2, .grid > .card, main ol > li, .overview ~ p, .overview ~ h3, .study-info article, .curriculum li",
     )
     .forEach((element) => {
-      if (element.matches(".card, li")) {
+      if (element.matches(".card, li, article")) {
         const index = Array.from(element.parentElement.children).indexOf(
           element,
         );
-        element.style.setProperty("--delay", (index % 4) * 65 + "ms");
+        const delay = element.matches(".journey li") ? index * 125 : (index % 4) * 85;
+        element.style.setProperty("--delay", Math.min(delay, 625) + "ms");
       }
       reveals.observe(element);
     });

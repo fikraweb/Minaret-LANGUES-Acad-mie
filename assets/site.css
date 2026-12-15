@@ -183,12 +183,6 @@ i {
 .plus {
   --icon: url(icons/plus.svg);
 }
-.check {
-  --icon: url(icons/check.svg);
-  color: var(--gold);
-  vertical-align: middle;
-  margin-inline-end: 10px;
-}
 .btn {
   display: inline-flex;
   background: var(--navy);
@@ -612,22 +606,6 @@ h3 {
 .grid + h2 {
   margin-top: 65px;
 }
-ol {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
-  list-style: none;
-  padding: 0;
-}
-li {
-  border-inline-start: 2px solid #cea260;
-  padding-inline: 20px;
-}
-li:before {
-  content: counter(list-item, decimal-leading-zero);
-  color: var(--gold);
-  margin-inline-end: 12px;
-}
 .dark,
 footer {
   background: var(--navy);
@@ -779,8 +757,7 @@ progress {
   header .row {
     height: 72px;
   }
-  .grid,
-  ol {
+  .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .lead {
@@ -928,9 +905,7 @@ progress {
   fieldset {
     padding: 14px;
   }
-  ol {
-    grid-template-columns: 1fr;
-  }
+
 }
 @media (max-width: 360px) {
   header .actions,
@@ -1034,6 +1009,8 @@ summary {
   padding: 0;
 }
 .objectives li::before {
+  content: counter(list-item, decimal-leading-zero);
+  color: var(--gold);
   display: block;
   font-weight: 700;
   margin-bottom: 8px;
@@ -1348,5 +1325,126 @@ summary {
   .subject-panel {
     width: min(100%, 320px);
     margin: auto;
+  }
+}
+
+.benefits .card {
+  --icon: url(icons/video.svg);
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 14px;
+  padding: 26px 12px;
+  text-align: center;
+  font-weight: 650;
+  background: linear-gradient(160deg, #fffaf0, white 65%);
+  border-color: #eae1d0;
+  box-shadow: 0 6px 20px #112b4609;
+}
+.benefits .card:nth-child(2) { --icon: url(icons/graduation-cap.svg); }
+.benefits .card:nth-child(3) { --icon: url(icons/users.svg); }
+.benefits .card:nth-child(4) { --icon: url(icons/clock.svg); }
+.benefits span,
+.journey li::before {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--navy);
+  color: #ffda8a;
+  box-shadow: 0 0 0 4px white, 0 0 0 5px #dfbf82;
+}
+.benefits span {
+  width: 52px;
+  height: 52px;
+}
+.benefits i {
+  width: 26px;
+  height: 26px;
+}
+.journey {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  padding: 0;
+  margin: 44px 0 0;
+  list-style: none;
+  isolation: isolate;
+}
+.journey li {
+  position: relative;
+  text-align: center;
+  padding-inline: 8px;
+  font-weight: 600;
+}
+.journey li::before {
+  content: counter(list-item, decimal-leading-zero);
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 18px;
+  background: #fff9ed;
+  color: #885714;
+  font-weight: 750;
+}
+.journey li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-inline-start: calc(50% + 30px);
+  top: 22px;
+  width: calc(100% - 60px);
+  height: 2px;
+  background: #dfbf82;
+}
+@media (max-width: 960px) {
+  .journey {
+    grid-template-columns: 1fr;
+    max-width: 440px;
+    margin-inline: auto;
+  }
+  .journey li {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    text-align: start;
+  }
+  .journey li + li { margin-top: 26px; }
+  .journey li::before { margin: 0; flex: none; }
+  .journey li:not(:last-child)::after {
+    inset-inline-start: 30px;
+    top: calc(50% + 29px);
+    width: 2px;
+    height: calc(100% - 32px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .benefits .arrive span, .journey .arrive::before {
+    animation: emblem 560ms ease-out var(--delay, 0ms) backwards;
+  }
+  .journey .arrive:not(:last-child)::after {
+    animation: connect 400ms ease-out calc(var(--delay, 0ms) + 180ms) backwards;
+  }
+  @keyframes emblem {
+    from { scale: .7; rotate: -12deg; }
+    65% { scale: 1.09; rotate: 3deg; }
+  }
+  @keyframes connect {
+    from { scale: 0; opacity: 0; }
+  }
+  @media (hover: hover) {
+    .benefits span, .journey li::before {
+      transition: transform .3s, background-color .3s, color .3s;
+    }
+    .benefits .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 12px 32px #10294817;
+      border-color: #d9b66e;
+    }
+    .benefits .card:hover span {
+      transform: rotate(-8deg) scale(1.08);
+    }
+    .journey li:hover::before {
+      background: var(--navy);
+      color: #ffda8a;
+      transform: scale(1.08);
+    }
   }
 }
