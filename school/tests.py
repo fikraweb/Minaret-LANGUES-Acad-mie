@@ -80,6 +80,7 @@ class Platform(TestCase):
             response = self.client.get(f"/{lang}/faq/")
             self.assertContains(response, "<details>", count=33)
             self.assertContains(response, "id=\"topic-", count=9)
+            self.assertNotContains(response, 'href="#topic-')
             self.assertContains(response, "TapTap Send.")
             self.assertContains(self.client.get(f"/{lang}/"), "<details>", count=5)
         FAQ.objects.filter(position=26).update(active=False)

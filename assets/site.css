@@ -1152,23 +1152,6 @@ summary {
   }
 }
 
-.topic-index {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr));
-  gap: 10px;
-  margin-block: 32px;
-}
-.topic-index a {
-  padding: 12px;
-  background: var(--cream);
-  border-radius: 8px;
-  font-size: 14px;
-}
-.topic-index a:hover,
-.topic-index a:focus-visible {
-  background: var(--navy);
-  color: white;
-}
 .faq h3 {
   margin-block: 42px 6px;
   scroll-margin-block-start: 20px;

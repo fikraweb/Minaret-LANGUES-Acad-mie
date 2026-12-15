@@ -2,11 +2,6 @@
     {% if page %}
         <div class="academy-name"><bdi dir="ltr">{{ config.brand }}</bdi></div>
         <p>{{ t.faqIntro }}</p>
-        <div class="topic-index">
-            {% for key, group in faq_groups.items %}
-                <a href="#topic-{{ key }}">{{ group.title }}</a>
-            {% endfor %}
-        </div>
     {% else %}
         <h2>{{ t.faq }}</h2>
     {% endif %}
