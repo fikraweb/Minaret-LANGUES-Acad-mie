@@ -137,7 +137,8 @@ UNFOLD = {
     "SITE_TITLE": "Minaret",
     "SITE_HEADER": "Minaret LANGUES",
     "THEME": "light",
-    "SIDEBAR": {"show_all_applications": True, "show_search": True},
+    "SIDEBAR": {"show_all_applications": False, "show_search": False, "navigation": "school.navigation.sidebar"},
+    "STYLES": ["school.navigation.stylesheet"],
     "DASHBOARD_CALLBACK": "school.admin.dashboard",
 }
 
@@ -146,7 +147,7 @@ SECURE_HSTS_PRELOAD = os.getenv("HSTS_PRELOAD") == "1"
 SESSION_COOKIE_AGE = 8 * 3600
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SECURE_REFERRER_POLICY = "same-origin"
-UNFOLD["SITE_LOGO"] = "/static/logo.jpg"
+UNFOLD["SITE_LOGO"] = "school.navigation.logo"
 UNFOLD["COLORS"] = {
     "primary": {
         str(k): v

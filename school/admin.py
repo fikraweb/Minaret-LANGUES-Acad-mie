@@ -1,5 +1,6 @@
 import csv
 
+from django import forms
 from django.contrib import admin, messages
 from django.db.models import Count
 from django.http import HttpResponse
@@ -38,40 +39,43 @@ def link(obj):
 
 
 def dashboard(request, context):
-    cards = []
-    plots = []
-    for model, title in [(Registration, "Demandes"), (Trial, "Essais")]:
-        if not request.user.has_perm(f"school.view_{model._meta.model_name}"):
+    cards, plots = [], []
+    for model, title, icon in [
+        (Registration, "Demandes", "assignment"),
+        (Student, "Élèves", "school"),
+        (Trial, "Cours d’essai", "calendar_month"),
+        (Notification, "Non lues", "notifications"),
+    ]:
+        name = model._meta.model_name
+        if not request.user.has_perm(f"school.view_{name}"):
             continue
-        counts = dict(
-            model.objects.values_list("status").annotate(n=Count("id")).order_by()
-        )
-        total = sum(counts.values())
-        cards.append((title, total))
-        cards.extend(
-            (title + " · " + label, counts.get(key, 0))
-            for key, label in model.STATES.items()
-        )
-        plots.append(
-            (
-                title,
-                [
-                    (label, counts.get(key, 0), max(1, total))
-                    for key, label in model.STATES.items()
-                ],
+        url = reverse(f"admin:school_{name}_changelist")
+        if model in (Registration, Trial):
+            counts = dict(
+                model.objects.values_list("status").annotate(n=Count("id")).order_by()
             )
-        )
-    for model, label in [(Student, "Élèves"), (Notification, "Notifications non lues")]:
-        if request.user.has_perm(f"school.view_{model._meta.model_name}"):
-            cards.append(
+            total = sum(counts.values())
+            plots.append(
                 (
-                    label,
-                    model.objects.filter(
-                        **({"read": False} if model == Notification else {})
-                    ).count(),
+                    title,
+                    [
+                        (
+                            label,
+                            counts.get(key, 0),
+                            max(1, total),
+                            f"{url}?status__exact={key}",
+                        )
+                        for key, label in model.STATES.items()
+                    ],
                 )
             )
-    context.update(cards=cards, plots=plots)
+        elif model is Notification:
+            total = model.objects.filter(read=False).count()
+            url += "?read__exact=0"
+        else:
+            total = model.objects.count()
+        cards.append((title, total, icon, url))
+    context.update(title="Tableau de bord", cards=cards, plots=plots)
     return context
 
 
@@ -105,33 +109,69 @@ class Levels(StackedInline):
     extra = 0
 
 
+class NewProgramForm(forms.ModelForm):
+    standard_levels = forms.BooleanField(
+        label="Créer les niveaux Débutant, Intermédiaire et Avancé",
+        initial=True,
+        required=False,
+        help_text="Si vous ajoutez vos propres niveaux ci-dessous, seuls ceux-ci seront utilisés.",
+    )
+
+    class Meta:
+        model = Program
+        fields = "__all__"
+
+
 @admin.register(Program)
 class Programs(ModelAdmin):
     list_display = ("fr", "minimum_age", "active")
     list_filter = ("active",)
-    inlines = [Levels]
-    fieldsets = (
-        (
-            None,
-            {
-                "fields": ("active", "image", "icon", "minimum_age"),
-                "description": "Indiquez les publics, âges et contenus dans les trois descriptions. Ajoutez au moins un niveau actif pour ouvrir les inscriptions.",
-            },
-        ),
-        (
-            "Programme",
-            {
-                "fields": (
-                    "ar",
-                    "description_ar",
-                    "fr",
-                    "description_fr",
-                    "en",
-                    "description_en",
-                )
-            },
-        ),
-    )
+    search_fields = ("ar", "fr", "en")
+    inlines = (Levels,)
+
+    def get_changeform_initial_data(self, request):
+        return {
+            "minimum_age": 4,
+            "icon": "earth",
+            **super().get_changeform_initial_data(request),
+        }
+
+    def get_form(self, request, obj=None, **kwargs):
+        if obj is None and request.user.has_perm("school.add_level"):
+            kwargs["form"] = NewProgramForm
+        return super().get_form(request, obj, **kwargs)
+
+    def get_fieldsets(self, request, obj=None):
+        fields = ["active", "image", "icon", "minimum_age"]
+        if obj is None and request.user.has_perm("school.add_level"):
+            fields.append("standard_levels")
+        return [
+            (
+                "Matière",
+                {
+                    "fields": fields,
+                    "description": "Activez la matière pour la publier. Un niveau actif est nécessaire pour les inscriptions. "
+                    "Dans les descriptions, commencez chaque point du programme par « - » suivi d’une espace.",
+                },
+            ),
+            ("العربية", {"fields": ("ar", "description_ar")}),
+            ("Français", {"fields": ("fr", "description_fr")}),
+            ("English", {"fields": ("en", "description_en")}),
+        ]
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        if (
+            not change
+            and form.cleaned_data.get("standard_levels")
+            and not form.instance.levels.exists()
+        ):
+            for ar, fr, en in (
+                ("مبتدئ", "Débutant", "Beginner"),
+                ("متوسط", "Intermédiaire", "Intermediate"),
+                ("متقدم", "Avancé", "Advanced"),
+            ):
+                form.instance.levels.create(ar=ar, fr=fr, en=en)
 
 
 class Credentials(StackedInline):
@@ -141,7 +181,7 @@ class Credentials(StackedInline):
 
 @admin.register(Teacher)
 class Teachers(ModelAdmin):
-    inlines = [Credentials]
+    inlines = (Credentials,)
     list_display = ("fr", "active")
     list_filter = ("active", "specialties")
     fieldsets = (
@@ -232,7 +272,7 @@ class Choices(StackedInline):
 @admin.register(Enrollment)
 class Profiles(RequestChild):
     readonly_fields = ("request", "student")
-    inlines = [Choices]
+    inlines = (Choices,)
     list_display = ("student", "request", "language")
     search_fields = ("student__name", "request__parent__name")
 
@@ -274,7 +314,28 @@ def export(modeladmin, request, queryset):
     response.write("\ufeff")
     writer = csv.writer(response)
     writer.writerow(
-        "Référence Date Statut Parent Email WhatsApp Pays Zone Jours Heures Remarques Élève Naissance Genre Langue Informations Programme Niveau Expérience Objectifs".split()
+        [
+            "Référence",
+            "Date",
+            "Statut",
+            "Parent",
+            "Email",
+            "WhatsApp",
+            "Pays",
+            "Zone",
+            "Jours",
+            "Heures",
+            "Remarques",
+            "Élève",
+            "Naissance",
+            "Genre",
+            "Langue",
+            "Informations",
+            "Programme",
+            "Niveau",
+            "Expérience",
+            "Objectifs",
+        ]
     )
     for r in queryset.select_related("parent").prefetch_related(
         "pupils__student", "pupils__choices__level__program"
@@ -324,8 +385,8 @@ class Requests(ModelAdmin):
     )
     readonly_fields = ("reference", "family", "created", "consent_at")
     exclude = ("parent",)
-    actions = [export]
-    inlines = [Pupils]
+    actions = (export,)
+    inlines = (Pupils,)
 
     def has_add_permission(self, request):
         return False
@@ -439,8 +500,11 @@ class Trials(Existing):
     search_fields = ("student__name", "parent__name")
     readonly_fields = ("student", "recipient", "local")
     exclude = ("parent",)
-    actions = [send_meet, send_teacher]
-    inlines = [Log]
+    actions = (
+        send_meet,
+        send_teacher,
+    )
+    inlines = (Log,)
 
     def recipient(self, obj):
         return f"{obj.parent} · {obj.parent.email} · {obj.parent.timezone}"

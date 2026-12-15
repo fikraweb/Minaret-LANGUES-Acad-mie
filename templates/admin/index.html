@@ -1,9 +1,40 @@
 {% extends "admin/base.html" %}
 {% block content %}
-    <style>
-.stats,.plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:14px;margin-bottom:22px}.stats article,.plots article{border:1px solid #dfe6ee;padding:20px;border-radius:14px;color:#153456;background:white}.stats b{font-size:28px;display:block;margin-top:8px}.stats article:first-child{background:#102b4a;color:white}.plots h2{font-weight:bold;font-size:18px;margin-bottom:16px}.plots progress{display:block;width:100%;accent-color:#ae782a;height:12px;margin-bottom:8px}
-    </style>
-    <div class="stats">{% for title,count in cards %}<article>{{ title }}<b>{{ count }}</b></article>{% endfor %}</div>
-    <div class="plots">{% for title,rows in plots %}<article><h2>{{ title }}</h2>{% for name,count,total in rows %}{{ name }} · {{ count }}<progress value="{{ count }}" max="{{ total }}"></progress>{% endfor %}</article>{% endfor %}</div>
-    {% include "unfold/helpers/dashboard_default.html" %}
+<div class="office">
+    <div class="office-banner">
+        <div>
+            <span>Minaret LANGUES | Académie</span>
+            <h1>Bonjour, {{ request.user.first_name|default:request.user.get_username }}</h1>
+        </div>
+        <div class="office-actions">
+            {% if perms.school.add_program %}
+                <a href="{% url 'admin:school_program_add' %}"><span class="material-symbols-outlined" aria-hidden="true">add</span>Ajouter une matière</a>
+            {% endif %}
+            <a href="/" target="_blank" rel="noopener">Voir le site <span class="material-symbols-outlined" aria-hidden="true">north_east</span></a>
+        </div>
+    </div>
+    <div class="stats">
+        {% for label,count,icon,url in cards %}
+            <a href="{{ url }}">
+                <span class="material-symbols-outlined" aria-hidden="true">{{ icon }}</span>
+                <span>{{ label }}</span>
+                <strong>{{ count }}</strong>
+            </a>
+        {% endfor %}
+    </div>
+    <div class="plots">
+        {% for title,rows in plots %}
+            <article>
+                <h2>{{ title }}</h2>
+                {% for name,count,total,url in rows %}
+                    <a href="{{ url }}">
+                        <span>{{ name }}</span><strong>{{ count }}</strong>
+                        <progress aria-label="{{ name }}" value="{{ count }}" max="{{ total }}"></progress>
+                    </a>
+                {% endfor %}
+            </article>
+        {% endfor %}
+    </div>
+    {% if not cards %}<p>Utilisez le menu pour ouvrir les rubriques auxquelles vous avez accès.</p>{% endif %}
+</div>
 {% endblock %}

@@ -1,0 +1,190 @@
+/* Minaret staff area */
+#page {
+  --ink: #0c2848;
+  --gold: #f5d28b;
+  --line: #e5e4df;
+}
+#main { background: #faf9f5; }
+#nav-sidebar, #nav-sidebar-inner {
+  background: var(--ink);
+  color: white;
+  border: 0;
+}
+#nav-sidebar-inner {
+  min-height: 0;
+  height: 100%;
+  background: linear-gradient(160deg,#123659,#0c2848 45%,#081d36);
+}
+#nav-sidebar-inner > div:first-child {
+  border-color: #ffffff26;
+  height: 82px;
+  flex: none;
+}
+#nav-sidebar-inner > div:first-child a {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+#nav-sidebar-inner > div:first-child a::after {
+  content: "Minaret LANGUES";
+  font-weight: 700;
+  color: white;
+  line-height: 1.4;
+}
+#nav-sidebar-inner img {
+  background: white;
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  margin: 0;
+}
+#nav-sidebar-apps {
+  scrollbar-color: #48647c transparent;
+  padding-bottom: 20px;
+}
+#nav-sidebar-apps h2 {
+  font-weight: 650;
+  color: var(--gold);
+  font-size: 12px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  margin-top: 14px;
+}
+#nav-sidebar-apps a {
+  color: #e7eff7;
+  min-height: 42px;
+  height: auto;
+  padding-block: 7px;
+  margin-bottom: 3px;
+  border-radius: 9px;
+}
+#nav-sidebar-apps a:is(:hover,:focus-visible) { background: #ffffff14; }
+#nav-sidebar-apps a.active {
+  color: var(--ink);
+  background: var(--gold);
+}
+#nav-sidebar-inner > div:last-child { background: #fffaf0; color: var(--ink); }
+.office { color: var(--ink); padding-block: 10px 36px; }
+.office-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  color: white;
+  border-radius: 16px;
+  padding: 26px 32px;
+  background: linear-gradient(110deg,#0b2748 25%,#133859e0),url(pattern.svg) center/90px,var(--ink);
+}
+.office-banner div > span {
+  font-size: 13px;
+  color: var(--gold);
+  font-weight: 600;
+}
+.office-banner h1 {
+  font-size: clamp(21px,2vw,29px);
+  line-height: 1.35;
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+.office-banner a {
+  display: inline-flex;
+  padding: 10px 16px;
+  align-items: center;
+  gap: 10px;
+  border-radius: 30px;
+  color: var(--ink);
+  background: var(--gold);
+  font-weight: 650;
+}
+.office-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.office-actions a:last-child { background: transparent; border: 1px solid #ffffff55; color: white; }
+.office-banner a span { font-size: 18px; }
+.office .stats, .office .plots {
+  display: grid;
+  gap: 18px;
+  margin-top: 22px;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr));
+}
+.office .plots { grid-template-columns: repeat(auto-fit,minmax(min(100%,340px),1fr)); }
+.office .stats a, .office .plots article {
+  background: white;
+  box-shadow: 0 4px 16px #0c284805;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px;
+}
+.office .stats a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
+  color: #506277;
+  font-weight: 550;
+}
+.office .stats strong {
+  color: var(--ink);
+  font-size: 28px;
+  line-height: 1.2;
+}
+.office .stats .material-symbols-outlined {
+  grid-area: 1 / 2 / 3 / 3;
+  color: #98661d;
+  background: #fff6e4;
+  border-radius: 12px;
+  padding: 10px;
+}
+.office .plots h2 {
+  font-size: 18px;
+  font-weight: 700;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 6px;
+}
+.office .plots a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 9px 0;
+  gap: 7px;
+}
+.office .plots a:hover { color: #956019; }
+.office progress {
+  grid-column: 1/-1;
+  height: 6px;
+  width: 100%;
+  border: none;
+  background: #eef1f5;
+  border-radius: 10px;
+  overflow: hidden;
+  accent-color: var(--ink);
+}
+.office progress::-webkit-progress-bar { background: #eef1f5; }
+.office progress::-webkit-progress-value { background: var(--ink); border-radius: 10px; }
+.office article + article progress::-webkit-progress-value { background: #cf9c41; }
+#main :is(button[type="submit"],input[type="submit"],.object-tools a) { border-radius: 10px; }
+#result_list tbody tr:hover { background: #fffaef; }
+#main :is(input,textarea,select):focus-visible { outline: 2px solid #c79948; outline-offset: 1px; }
+@media(max-width: 900px) {
+  .office .stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .office .stats, .office .plots { gap: 10px; margin-top: 14px; }
+  .office .stats a, .office .plots article, .office-banner { padding: 15px; }
+}
+@media(max-width: 500px) {
+  .office .stats a { grid-template-columns: 1fr; }
+  .office .stats .material-symbols-outlined { grid-area: auto; width: fit-content; padding: 6px; font-size: 20px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  #nav-sidebar-apps a, #page :is(button,input[type=submit],.object-tools a), .office a {
+    transition: transform .18s, background-color .18s, color .18s, box-shadow .18s;
+  }
+  #nav-sidebar-apps a:hover { transform: translateX(3px); }
+  .office .stats a:hover, .office-banner a:hover, #main :is(button[type=submit],input[type=submit],.object-tools a):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px #15345720;
+  }
+  #page :is(button,input[type=submit],.office a):active { transform: scale(.98); }
+  .office-banner, .office .stats, .office .plots { animation: office-rise .32s ease-out backwards; }
+  .office .stats { animation-delay: .06s; }
+  .office .plots { animation-delay: .12s; }
+  @keyframes office-rise { from { opacity: .5; translate: 0 8px; } }
+}

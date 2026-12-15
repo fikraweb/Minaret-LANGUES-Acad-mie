@@ -36,24 +36,29 @@ class Platform(TestCase):
     def setUp(self):
         self.url = "/en/apply/"
         choices = [
-            dict(level=str(p.levels.first().pk), experience="Basic", goals="Read")
+            {"level": str(p.levels.first().pk), "experience": "Basic", "goals": "Read"}
             for p in Program.objects.all()[:2]
         ]
-        self.data = dict(
-            name="Parent Test",
-            whatsapp="+212600000000",
-            email="test@example.org",
-            country="MA",
-            timezone="Africa/Casablanca",
-            consent=True,
-            days=[0, 3],
-            hours=[8, 16],
-            token=str(uuid.uuid4()),
-            children=[
-                dict(name=n, birth="2016-01-01", language="English", courses=choices)
+        self.data = {
+            "name": "Parent Test",
+            "whatsapp": "+212600000000",
+            "email": "test@example.org",
+            "country": "MA",
+            "timezone": "Africa/Casablanca",
+            "consent": True,
+            "days": [0, 3],
+            "hours": [8, 16],
+            "token": str(uuid.uuid4()),
+            "children": [
+                {
+                    "name": n,
+                    "birth": "2016-01-01",
+                    "language": "English",
+                    "courses": choices,
+                }
                 for n in ("First", "Second")
             ],
-        )
+        }
 
     def post(self):
         return self.client.post(
@@ -83,7 +88,9 @@ class Platform(TestCase):
     def test_home_navigation_order(self):
         for lang in ("ar", "fr", "en"):
             page = self.client.get(f"/{lang}/")
-            self.assertEqual([slug for slug, label in page.context["nav"]][1:3], ["about/", "faq/"])
+            self.assertEqual(
+                [slug for slug, label in page.context["nav"]][1:3], ["about/", "faq/"]
+            )
             self.assertContains(page, f'class="story-card" href="/{lang}/about/"')
 
     def test_academy_contacts(self):
@@ -97,14 +104,18 @@ class Platform(TestCase):
                 self.assertContains(page, f'href="{url}"', count=2)
             self.assertNotContains(page, "mailto:")
         Settings.objects.filter(pk=1).update(email="office@example.org")
-        self.assertContains(self.client.get("/ar/contact/"), "mailto:office@example.org", count=2)
+        self.assertContains(
+            self.client.get("/ar/contact/"), "mailto:office@example.org", count=2
+        )
 
     def test_program_pages(self):
         for lang in ("ar", "fr", "en"):
             overview = self.client.get(f"/{lang}/programs/")
             for duration in ("60", "30"):
                 self.assertContains(overview, duration)
-            for program, count in zip(Program.objects.order_by("pk"), (5, 4, 5, 5), strict=True):
+            for program, count in zip(
+                Program.objects.order_by("pk"), (5, 4, 5, 5), strict=True
+            ):
                 detail = self.client.get(f"/{lang}/programs/{program.pk}/")
                 self.assertContains(detail, "<li>", count=count)
                 self.assertContains(detail, f"/{lang}/register/?program={program.pk}")
@@ -114,7 +125,7 @@ class Platform(TestCase):
         for lang in ("ar", "fr", "en"):
             response = self.client.get(f"/{lang}/faq/")
             self.assertContains(response, "<details>", count=33)
-            self.assertContains(response, "id=\"topic-", count=9)
+            self.assertContains(response, 'id="topic-', count=9)
             self.assertNotContains(response, 'href="#topic-')
             self.assertContains(response, "TapTap Send.")
             self.assertContains(self.client.get(f"/{lang}/"), "<details>", count=5)
@@ -215,6 +226,36 @@ class Platform(TestCase):
         self.client.force_login(u)
         self.assertEqual(self.client.get("/admin/school/student/").status_code, 403)
 
+        self.assertNotContains(self.client.get("/admin/"), "Ajouter une matière")
+
+    def test_add_subject(self):
+        self.client.force_login(get_user_model().objects.create_superuser("director"))
+        url = "/admin/school/program/add/"
+        self.assertContains(self.client.get("/admin/"), url)
+        self.assertContains(self.client.get(url), "standard_levels")
+        fields = {
+            "ar": "الإسبانية",
+            "fr": "Espagnol",
+            "en": "Spanish",
+            "active": "on",
+            "description_fr": "- Lire",
+            "description_ar": "- القراءة",
+            "description_en": "- Reading",
+            "icon": "earth",
+            "minimum_age": 4,
+            "standard_levels": "on",
+        }
+        fields.update({"levels-TOTAL_FORMS": 0, "levels-INITIAL_FORMS": 0})
+        self.assertEqual(self.client.post(url, fields).status_code, 302)
+        subject = Program.objects.get(fr="Espagnol")
+        self.assertContains(self.client.get("/ar/"), subject.ar)
+        self.assertContains(self.client.get(f"/en/programs/{subject.pk}/"), "Reading")
+        choices = self.client.get("/fr/register/").context["data"]["programs"]
+        item = next(p for p in choices if p["id"] == subject.pk)
+        self.assertEqual(
+            [l["name"] for l in item["levels"]], ["Débutant", "Intermédiaire", "Avancé"]
+        )
+
     def test_admin(self):
         self.register()
         self.client.force_login(get_user_model().objects.create_superuser("operator"))
@@ -249,7 +290,8 @@ class Platform(TestCase):
 
     def test_contact_and_rate(self):
         response = self.client.post(
-            "/ar/contact/", dict(name="Test", message="Hi", email="user@example.com")
+            "/ar/contact/",
+            {"name": "Test", "message": "Hi", "email": "user@example.com"},
         )
         self.assertEqual(response.status_code, 405)
         self.assertEqual(Contact.objects.count(), 0)
@@ -311,16 +353,16 @@ class Platform(TestCase):
         root = "/admin/school/"
         resp = self.client.post(
             root + "faq/add/",
-            dict(
-                fr="Question",
-                ar="سؤال",
-                en="Question",
-                description_ar="جواب",
-                description_fr="Réponse",
-                description_en="An answer",
-                active="on",
-                _save="1",
-            ),
+            {
+                "fr": "Question",
+                "ar": "سؤال",
+                "en": "Question",
+                "description_ar": "جواب",
+                "description_fr": "Réponse",
+                "description_en": "An answer",
+                "active": "on",
+                "_save": "1",
+            },
         )
         self.assertEqual(resp.status_code, 302)
         self.assertContains(self.client.get("/en/faq/"), "An answer")
