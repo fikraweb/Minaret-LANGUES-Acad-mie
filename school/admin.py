@@ -32,7 +32,7 @@ from .models import (
     Trial,
     ZoneInfo,
 )
-from .office_forms import PathForm, ScheduleForm
+from .office_forms import PathForm
 from .office_language import label as localize
 from .office_language import localize_models, translated
 
@@ -407,23 +407,6 @@ class Profiles(RequestChild):
     search_fields = ("student__name", "request__parent__name")
 
 
-class Pupils(StackedInline):
-    form = PathForm
-    model = Enrollment
-    readonly_fields = ("student", "programmes")
-    fields = ("student", "language", "programmes")
-    show_change_link = True
-    extra = 0
-    can_delete = False
-
-    def has_add_permission(self, request, obj=None):
-        return False
-
-    @admin.display(description=translated("programmes"))
-    def programmes(self, obj):
-        return ", ".join(str(x) for x in obj.choices.all())
-
-
 def safe(value):
     value = str(value)
     return (
@@ -532,29 +515,8 @@ class Requests(FamilyOverview, ModelAdmin):
         "pupils__choices__level__program",
         "created",
     )
-    readonly_fields = ("reference", "created", "consent_at")
-    form = ScheduleForm
-    fieldsets = (
-        (translated("Suivi de la demande"), {"fields": ("status", "notes")}),
-        (
-            translated("Disponibilités"),
-            {
-                "fields": ("days", "hours", "schedule_notes"),
-                "description": translated(
-                    "Sélectionnez les jours et les heures dans le fuseau horaire de la famille."
-                ),
-            },
-        ),
-        (
-            translated("Référence et dates"),
-            {
-                "fields": ("reference", "created", "consent_at"),
-                "classes": ("collapse",),
-            },
-        ),
-    )
+    fieldsets = ((translated("Suivi de la demande"), {"fields": ("status", "notes")}),)
     actions = (export,)
-    inlines = (Pupils,)
 
     def has_add_permission(self, request):
         return False

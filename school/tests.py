@@ -443,33 +443,26 @@ class Platform(TestCase):
             self.assertNotContains(response, "First")
             self.assertNotContains(response, 'class="family-summary"')
 
-    def test_staff_schedule(self):
+    def test_registration_summary(self):
         record = self.register()
         record.hours = "08:00, 11:30"
         record.save()
         self.client.force_login(get_user_model().objects.create_superuser("planner"))
         path = f"/admin/school/registration/{record.pk}/change/"
         page = self.client.get(path)
-        self.assertContains(page, "11:30")
+        self.assertContains(page, "11:30", count=1)
         self.assertContains(page, "Lundi")
-        self.assertContains(page, str(record.reference), count=1)
-        data = {
-            "status": "review",
-            "days": ["Mar", "Jeu"],
-            "hours": ["08:00", "11:30"],
-            "notes": "Test",
-            "pupils-TOTAL_FORMS": 2,
-            "pupils-INITIAL_FORMS": 2,
-        }
-        for i, entry in enumerate(record.pupils.order_by("pk")):
-            data[f"pupils-{i}-id"] = entry.pk
-            data[f"pupils-{i}-language"] = "French"
-        response = self.client.post(path, data)
+        self.assertNotContains(page, str(record.reference))
+        self.assertNotContains(page, "Disponibilités")
+        self.assertNotContains(page, 'id="id_days"')
+        self.assertContains(page, 'class="family-course"', count=4)
+        response = self.client.post(path, {"status": "review", "notes": "Test"})
         self.assertEqual(response.status_code, 302)
         record.refresh_from_db()
+        self.assertEqual(record.status, "review")
         self.assertEqual(record.hours, "08:00, 11:30")
-        self.assertEqual(record.days, "Mar, Jeu")
-        self.assertEqual(record.pupils.filter(language="French").count(), 2)
+        self.assertEqual(record.days, "Lun, Jeu")
+        self.assertEqual(record.pupils.count(), 2)
 
     def test_family_cards(self):
         record = self.register()

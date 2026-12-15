@@ -178,7 +178,7 @@ class Browser(StaticLiveServerTestCase):
                         return el.scrollWidth <= el.clientWidth && bounds.left >= 0 && bounds.right <= innerWidth;
                     }"""
                 )
-                for selector in ("#id_days", "#id_hours", "#id_pupils-0-language"):
+                for selector in (".family-days", ".family-hours", ".family-course"):
                     page.wait_for_function(
                         """selector => {
                             const el = document.querySelector(selector);

@@ -1,7 +1,7 @@
 {% load i18n %}
 {% get_current_language as lang %}
 {% for record in family_cards %}
-{% with parent=record.parent %}
+{% with parent=record.visible_parent %}
 <section class="family-summary">
     <header>
         <h2>{% if lang == 'ar' %}ملف الأسرة{% else %}Dossier familial{% endif %}</h2>
@@ -9,31 +9,36 @@
         {% if current_model != 'registration' %}<a href="{% url 'admin:school_registration_change' record.pk %}">{% if lang == 'ar' %}طلب التسجيل{% else %}Inscription{% endif %} · {{ record.created|date:"d/m/Y" }}</a>{% endif %}
     </header>
     <div class="family-grid">
+        {% if parent %}
         <article>
             <h3><span class="material-symbols-outlined" aria-hidden="true">family_restroom</span>{% if lang == 'ar' %}ولي الأمر{% else %}Parent{% endif %}</h3>
             <a class="family-name" href="{% url 'admin:school_parent_change' parent.pk %}"><bdi>{{ parent.name }}</bdi></a>
+            <p>{{ parent.place }} · {{ parent.get_language_display }}</p>
             <a class="family-contact" href="https://wa.me/{{ parent.whatsapp|cut:'+' }}" target="_blank" rel="noopener noreferrer"><span>WhatsApp</span><bdi dir="ltr">{{ parent.whatsapp }}</bdi></a>
             <a class="family-contact" href="mailto:{{ parent.email|urlencode }}"><span class="material-symbols-outlined" aria-hidden="true">mail</span><bdi dir="ltr">{{ parent.email }}</bdi></a>
-            <p>{{ parent.place }} · {{ parent.get_language_display }}</p>
         </article>
-        <article>
-            <h3><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>{% if lang == 'ar' %}المواعيد المفضلة{% else %}Disponibilités{% endif %}</h3>
-            <p>{{ record.days }}</p>
-            <p><bdi dir="ltr">{{ record.hours }}</bdi></p>
-            <p><bdi>{{ parent.timezone }}</bdi></p>
-            {% if record.schedule_notes %}<p>{{ record.schedule_notes|linebreaksbr }}</p>{% endif %}
-        </article>
+        {% endif %}
         {% for entry in record.children %}
         <article>
-            <h3><span class="material-symbols-outlined" aria-hidden="true">school</span>{% if lang == 'ar' %}الطفل{% else %}Enfant{% endif %} {{ forloop.counter }}</h3>
+            <h3><span class="material-symbols-outlined" aria-hidden="true">school</span>{% if lang == 'ar' %}الطفل{% else %}Enfant{% endif %}{% if record.children|length > 1 %} {{ forloop.counter }}{% endif %}</h3>
             <a class="family-name" href="{% url 'admin:school_student_change' entry.student.pk %}"><bdi>{{ entry.student.name }}</bdi></a>
-            <p>{% if lang == 'ar' %}العمر{% else %}Âge{% endif %} {{ entry.student.age }} · {{ entry.student.birth|date:"d/m/Y" }}{% if entry.gender %} · {{ entry.gender }}{% endif %}</p>
+            <p>{% if lang == 'ar' %}العمر{% else %}Âge{% endif %} {{ entry.student.age }} · <bdi>{{ entry.student.birth|date:"d/m/Y" }}</bdi>{% if entry.gender %} · {{ entry.gender }}{% endif %}</p>
             <p>{% if lang == 'ar' %}لغة التواصل{% else %}Langue de communication{% endif %} · {{ entry.communication }}</p>
-            {% for choice in entry.choices.all %}<span class="family-course">{{ choice.level }}</span>{% endfor %}
+            <div class="family-subjects">
+                <strong>{% if lang == 'ar' %}المواد والمستويات{% else %}Matières et niveaux{% endif %}</strong>
+                {% for choice in entry.choices.all %}<span class="family-course">{{ choice.level }}</span>{% empty %}—{% endfor %}
+            </div>
             {% if entry.information %}<p>{{ entry.information|linebreaksbr }}</p>{% endif %}
             <a class="family-more" href="{% url 'admin:school_enrollment_change' entry.pk %}">{% if lang == 'ar' %}تفاصيل المسار والأهداف{% else %}Parcours et objectifs{% endif %}</a>
         </article>
         {% endfor %}
+    </div>
+    <div class="family-time">
+        <strong><span class="material-symbols-outlined" aria-hidden="true">schedule</span>{% if lang == 'ar' %}التوقيت المختار{% else %}Horaires choisis{% endif %}</strong>
+        <div class="family-days">{% for day in record.selected_days %}<span>{{ day }}</span>{% endfor %}</div>
+        <div class="family-hours">{% for hour in record.selected_hours %}<bdi dir="ltr">{{ hour }}</bdi>{% endfor %}</div>
+        {% if parent %}<bdi>{{ parent.timezone }}</bdi>{% endif %}
+        {% if record.schedule_notes %}<p>{{ record.schedule_notes|linebreaksbr }}</p>{% endif %}
     </div>
 </section>
 {% endwith %}

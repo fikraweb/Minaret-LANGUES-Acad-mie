@@ -20,7 +20,10 @@ def show_children(request):
 
 
 def family_cards(request, obj):
-    if not obj or not allowed(request, Registration) or not allowed(request, Parent):
+    if not obj or not allowed(request, Registration):
+        return []
+    can_view_parent = allowed(request, Parent)
+    if not can_view_parent and not isinstance(obj, Registration):
         return []
     pupils = (
         Enrollment.objects.select_related("student")
@@ -41,7 +44,17 @@ def family_cards(request, obj):
     days = dict(
         zip(
             ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"],
-            ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"],
+            ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"]
+            if lang == "ar"
+            else [
+                "Lundi",
+                "Mardi",
+                "Mercredi",
+                "Jeudi",
+                "Vendredi",
+                "Samedi",
+                "Dimanche",
+            ],
             strict=True,
         )
     )
@@ -52,10 +65,13 @@ def family_cards(request, obj):
         parent = record.parent
         country = COUNTRIES.get(parent.country)
         parent.place = country[lang][0] if country else parent.country
-        if lang == "ar":
-            record.days = "، ".join(
-                days.get(d.strip(), d.strip()) for d in record.days.split(",")
-            )
+        record.visible_parent = parent if can_view_parent else None
+        record.selected_days = [
+            days.get(d.strip(), d.strip()) for d in record.days.split(",") if d.strip()
+        ]
+        record.selected_hours = [
+            h.strip() for h in record.hours.split(",") if h.strip()
+        ]
         if not show_children(request):
             record.children = []
         for entry in record.children:
