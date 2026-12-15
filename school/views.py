@@ -145,7 +145,10 @@ def site(request, lang, page="", pk=None):
     }
     language = LANG[lang]
     languages = LANG
-    hero = config.hero.url if config.hero else "/static/hero.webp"
+    hero = config.hero.url if config.hero else "/static/academy-hero.webp"
+    headline_prefix, _, headline_gold = (
+        t["accent"].rpartition(" ") if lang == "ar" else ("", "", t["accent"])
+    )
     logo = config.logo.url if config.logo else "/static/logo.jpg"
     goals, benefits, steps = [t[k].split("؛") for k in ("goals", "benefits", "steps")]
     teachers = translated(Teacher)

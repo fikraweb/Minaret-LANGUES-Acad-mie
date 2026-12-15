@@ -5,20 +5,28 @@
             <div class="wrap split">
                 <div class="lead">
                     <div class="kicker">{{ t.eyebrow }}</div>
-                    <h1>
-                        {{ t.title }}
-                        <br>
-                        <em>{{ t.accent }}</em>
-                    </h1>
+                    <h1><span>{{ t.title }}</span><br>{% if headline_prefix %}{{ headline_prefix }} {% endif %}<em>{{ headline_gold }}</em></h1>
                     <p>{{ t.intro }}</p>
-                    <div class="buttons"><a class="btn" href="/{{ lang }}/programs/">{{ t.discover }} <i class="arrow"></i></a><a class="btn outline" href="/{{ lang }}/register/"><i class="cap"></i>{{ t.register }}</a></div>
+                    <div class="buttons">
+                        <a class="btn" href="/{{ lang }}/programs/">{{ t.discover }} <i class="arrow"></i></a>
+                        <a class="btn outline" href="/{{ lang }}/register/"><i class="cap"></i>{{ t.register }}</a>
+                    </div>
+                    <div class="highlights">
+                        <div class="audience"><i class="world"></i>{{ t.heroAudience }}</div>
+                        <div class="perks">
+                            <span><i class="books"></i>{{ t.heroLessons }}</span>
+                            <span><i class="cap"></i>{{ t.heroTeachers }}</span>
+                            <span><i class="video"></i>{{ t.heroRemote }}</span>
+                        </div>
+                    </div>
                 </div>
-                <div class="photo">
+                <div class="photo{% if config.hero %} custom-photo{% endif %}">
                     <img src="{{ hero }}" alt="" fetchpriority="high">
-                    <div class="badge">
+                    <a class="badge" href="/{{ lang }}/register/">
+                        <span class="reserve">{{ t.reserve }} <span aria-hidden="true">🚀</span></span>
                         <i class="calendar"></i>
                         <div>{{ t.trial }}<small>{{ t.duration }} <bdi>Google Meet</bdi></small></div>
-                    </div>
+                    </a>
                 </div>
             </div>
         </div>
