@@ -227,8 +227,7 @@ header .btn {
   overflow: clip;
   position: relative;
 }
-.hero:before,
-.course:after {
+.hero:before {
   content: "";
   position: absolute;
   inset: 0;
@@ -560,31 +559,33 @@ fieldset,
 .course {
   position: relative;
   isolation: isolate;
-  overflow: clip;
-  padding: 26px;
-  background: var(--bg, #edf4fa);
-  color: var(--fg, #285981);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: clamp(232px, 21vw, 320px);
+  background: var(--navy);
+  color: #ffe4a9;
+  border: 0;
 }
-.course:nth-child(4n + 2) {
-  --bg: #ecf6ef;
-  --fg: #287357;
+.card.course img,
+.course::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  z-index: -2;
 }
-.course:nth-child(4n + 3) {
-  --bg: #fff5e4;
-  --fg: #99621c;
-}
-.course:nth-child(4n + 4) {
-  --bg: #f3f0fb;
-  --fg: #625096;
-}
-.course:after {
-  mask-image: linear-gradient(110deg, black, transparent 63%);
+.course::after {
+  content: "";
   z-index: -1;
-  opacity: 0.4;
+  background: linear-gradient(transparent 30%, #04172c33 47%, #04172ce6 78%, #04172c);
 }
-.course > i {
-  width: 43px;
-  height: 43px;
+.course h3 {
+  color: white;
+  margin: 0 0 6px;
+  text-shadow: 0 1px 5px #04172c;
 }
 .course span {
   font-size: 14px;
@@ -914,10 +915,6 @@ progress {
   .course span {
     font-size: 12px;
   }
-  .course > i {
-    width: 34px;
-    height: 34px;
-  }
   footer .row {
     flex-direction: column;
   }
@@ -954,6 +951,13 @@ progress {
   }
   .language .globe {
     display: none;
+  }
+  .card.course img {
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .course::after {
+    background: linear-gradient(transparent 32%, var(--navy) 65%);
   }
   .course h3 {
     font-size: 16px;
@@ -1070,7 +1074,7 @@ summary {
       backwards;
   }
   .arrow,
-  .course > i,
+  .course img,
   .faq .plus,
   .language .down {
     transition:
@@ -1095,9 +1099,8 @@ summary {
     [dir="ltr"] :is(.btn, .link, .course):hover .arrow {
       translate: 4px 0;
     }
-    .course:hover > i {
-      rotate: -6deg;
-      scale: 1.09;
+    .course:hover img {
+      scale: 1.04;
     }
     .objectives .card:hover,
     article.card:hover {
