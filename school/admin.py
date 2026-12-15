@@ -6,6 +6,7 @@ from django.db.models import Count
 from django.http import HttpResponse
 from django.urls import reverse
 from django.utils.html import format_html, format_html_join
+from django.utils.translation import get_language
 from unfold.admin import ModelAdmin, StackedInline, TabularInline
 
 from .delivery import configured, meeting
@@ -28,6 +29,10 @@ from .models import (
     Trial,
     ZoneInfo,
 )
+from .office_language import label as localize
+from .office_language import localize_models, translated
+
+localize_models(Program._meta.app_config)
 
 
 def link(obj):
@@ -46,6 +51,7 @@ def dashboard(request, context):
         (Trial, "Cours d’essai", "calendar_month"),
         (Notification, "Non lues", "notifications"),
     ]:
+        title = localize(title)
         name = model._meta.model_name
         if not request.user.has_perm(f"school.view_{name}"):
             continue
@@ -60,7 +66,7 @@ def dashboard(request, context):
                     title,
                     [
                         (
-                            label,
+                            localize(label),
                             counts.get(key, 0),
                             max(1, total),
                             f"{url}?status__exact={key}",
@@ -75,7 +81,7 @@ def dashboard(request, context):
         else:
             total = model.objects.count()
         cards.append((title, total, icon, url))
-    context.update(title="Tableau de bord", cards=cards, plots=plots)
+    context.update(title=localize("Tableau de bord"), cards=cards, plots=plots)
     return context
 
 
@@ -104,6 +110,14 @@ class RequestChild(Existing):
         )
 
 
+class LocalizedList:
+    def get_list_display(self, request):
+        columns = super().get_list_display(request)
+        if get_language() == "ar":
+            return tuple("ar" if field == "fr" else field for field in columns)
+        return columns
+
+
 class Levels(StackedInline):
     model = Level
     extra = 0
@@ -111,10 +125,12 @@ class Levels(StackedInline):
 
 class NewProgramForm(forms.ModelForm):
     standard_levels = forms.BooleanField(
-        label="Créer les niveaux Débutant, Intermédiaire et Avancé",
+        label=translated("Créer les niveaux Débutant, Intermédiaire et Avancé"),
         initial=True,
         required=False,
-        help_text="Si vous ajoutez vos propres niveaux ci-dessous, seuls ceux-ci seront utilisés.",
+        help_text=translated(
+            "Si vous ajoutez vos propres niveaux ci-dessous, seuls ceux-ci seront utilisés."
+        ),
     )
 
     class Meta:
@@ -123,7 +139,7 @@ class NewProgramForm(forms.ModelForm):
 
 
 @admin.register(Program)
-class Programs(ModelAdmin):
+class Programs(LocalizedList, ModelAdmin):
     list_display = ("fr", "minimum_age", "active")
     list_filter = ("active",)
     search_fields = ("ar", "fr", "en")
@@ -147,11 +163,13 @@ class Programs(ModelAdmin):
             fields.append("standard_levels")
         return [
             (
-                "Matière",
+                translated("Matière"),
                 {
                     "fields": fields,
-                    "description": "Activez la matière pour la publier. Un niveau actif est nécessaire pour les inscriptions. "
-                    "Dans les descriptions, commencez chaque point du programme par « - » suivi d’une espace.",
+                    "description": translated(
+                        "Activez la matière pour la publier. Un niveau actif est nécessaire pour les inscriptions. "
+                        "Dans les descriptions, commencez chaque point du programme par « - » suivi d’une espace."
+                    ),
                 },
             ),
             ("العربية", {"fields": ("ar", "description_ar")}),
@@ -180,7 +198,7 @@ class Credentials(StackedInline):
 
 
 @admin.register(Teacher)
-class Teachers(ModelAdmin):
+class Teachers(LocalizedList, ModelAdmin):
     inlines = (Credentials,)
     list_display = ("fr", "active")
     list_filter = ("active", "specialties")
@@ -189,11 +207,13 @@ class Teachers(ModelAdmin):
             None,
             {
                 "fields": ("active", "image", "specialties", "private_email"),
-                "description": "Saisissez le nom et la biographie dans chaque langue. Ajoutez les diplômes, spécialités, langues et expériences ci-dessous.",
+                "description": translated(
+                    "Saisissez le nom et la biographie dans chaque langue. Ajoutez les diplômes, spécialités, langues et expériences ci-dessous."
+                ),
             },
         ),
         (
-            "Profil",
+            translated("Profil"),
             {
                 "fields": (
                     "ar",
@@ -209,7 +229,7 @@ class Teachers(ModelAdmin):
 
 
 @admin.register(FAQ)
-class Questions(ModelAdmin):
+class Questions(LocalizedList, ModelAdmin):
     list_display = ("position", "fr", "topic", "active")
     search_fields = ("ar", "fr", "en")
     list_filter = ("topic", "active")
@@ -228,7 +248,7 @@ class Questions(ModelAdmin):
 
 
 @admin.register(Content)
-class Copy(Existing):
+class Copy(LocalizedList, Existing):
     list_display = ("key", "fr")
     search_fields = ("key", "fr", "ar", "en")
     readonly_fields = ("key",)
@@ -238,6 +258,7 @@ class Copy(Existing):
 class Config(Existing):
     readonly_fields = ("integrations",)
 
+    @admin.display(description=translated("integrations"))
     def integrations(self, obj):
         return " · ".join(
             channel
@@ -288,6 +309,7 @@ class Pupils(TabularInline):
     def has_add_permission(self, request, obj=None):
         return False
 
+    @admin.display(description=translated("programmes"))
     def programmes(self, obj):
         return ", ".join(str(x) for x in obj.choices.all())
 
@@ -302,7 +324,9 @@ def safe(value):
     )
 
 
-@admin.action(description="Exporter la sélection (CSV)", permissions=["export"])
+@admin.action(
+    description=translated("Exporter la sélection (CSV)"), permissions=["export"]
+)
 def export(modeladmin, request, queryset):
     response = HttpResponse(
         content_type="text/csv; charset=utf-8",
@@ -394,9 +418,11 @@ class Requests(ModelAdmin):
     def has_export_permission(self, request):
         return request.user.is_superuser
 
+    @admin.display(description=translated("country"))
     def country(self, obj):
         return obj.parent.country
 
+    @admin.display(description=translated("family"))
     def family(self, obj):
         p = obj.parent
         return format_html(
@@ -415,15 +441,18 @@ class Students(IdentityEditor):
     search_fields = ("name", "applications__request__parent__name")
     readonly_fields = ("age", "families", "eligibility", "dossiers")
 
+    @admin.display(description=translated("families"))
     def families(self, obj):
         return ", ".join(
             f"{e.request.parent} ({e.request.parent.country})"
             for e in obj.applications.all()
         )
 
+    @admin.display(description=translated("eligibility"))
     def eligibility(self, obj):
         return link_trial(obj.trial)
 
+    @admin.display(description=translated("dossiers"))
     def dossiers(self, obj):
         return format_html_join(
             "",
@@ -456,7 +485,7 @@ class Log(TabularInline):
 
 
 @admin.action(
-    description="Envoyer le lien aux parents vérifiés par e-mail",
+    description=translated("Envoyer le lien aux parents vérifiés par e-mail"),
     permissions=["change"],
 )
 def send_meet(modeladmin, request, queryset):
@@ -473,7 +502,8 @@ def send_meet(modeladmin, request, queryset):
 
 
 @admin.action(
-    description="Envoyer le lien à l’enseignant affecté", permissions=["change"]
+    description=translated("Envoyer le lien à l’enseignant affecté"),
+    permissions=["change"],
 )
 def send_teacher(modeladmin, request, queryset):
     for trial in queryset:
@@ -506,9 +536,11 @@ class Trials(Existing):
     )
     inlines = (Log,)
 
+    @admin.display(description=translated("recipient"))
     def recipient(self, obj):
         return f"{obj.parent} · {obj.parent.email} · {obj.parent.timezone}"
 
+    @admin.display(description=translated("local"))
     def local(self, obj):
         return (
             obj.start.astimezone(ZoneInfo(obj.parent.timezone)).strftime(
@@ -532,6 +564,7 @@ class Notifications(RequestChild):
     readonly_fields = ("created", "channel", "state", "source")
     fields = readonly_fields + ("read",)
 
+    @admin.display(description=translated("source"))
     def source(self, obj):
         return link(obj.request or obj.trial or obj.contact)
 

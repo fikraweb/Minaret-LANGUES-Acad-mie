@@ -188,3 +188,19 @@
   .office .plots { animation-delay: .12s; }
   @keyframes office-rise { from { opacity: .5; translate: 0 8px; } }
 }
+.office-language { margin-inline-start: auto; padding: 6px; }
+.office-language button {
+  background: #fff7e5;
+  color: #0c2848;
+  border: 1px solid #e7c382;
+  padding: 6px 14px;
+  border-radius: 22px;
+  cursor: pointer;
+  font-weight: 650;
+}
+.office-language button:hover { background: #f5d28b; }
+html[dir=rtl] #page { font-family: Tahoma, Arial, sans-serif; line-height: 1.65; }
+html[dir=rtl] #nav-sidebar-apps h2 { letter-spacing: normal; font-size: 14px; }
+html[dir=rtl] #nav-sidebar-inner > div:first-child a { direction: ltr; }
+html[dir=rtl] :is(input[type=email],input[type=url],input[type=tel],textarea[name$=fr],textarea[name$=en]) { direction: ltr; }
+textarea[name$=ar] { direction: rtl; }

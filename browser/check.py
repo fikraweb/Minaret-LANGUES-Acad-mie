@@ -158,7 +158,7 @@ class Browser(StaticLiveServerTestCase):
             page.goto(self.live_server_url + "/admin/")
             page.locator("#id_username").fill("operator")
             page.locator("#id_password").fill(password)
-            page.locator("form [type=submit]").first.click()
+            page.locator("#login-form [type=submit]").click()
             page.locator(".stats").wait_for()
             page.goto(self.live_server_url + "/admin/school/registration/")
             page.locator("#changelist-search input[name=q]").fill("Child")

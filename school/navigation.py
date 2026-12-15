@@ -2,6 +2,8 @@ from django.contrib import admin
 from django.templatetags.static import static
 from django.urls import reverse
 
+from .office_language import label as localize
+
 
 def stylesheet(request):
     return static("office.css")
@@ -58,7 +60,7 @@ def sidebar(request):
         {
             "items": [
                 {
-                    "title": "Tableau de bord",
+                    "title": localize("Tableau de bord"),
                     "icon": "dashboard",
                     "link": home,
                     "active": request.path == home,
@@ -75,7 +77,7 @@ def sidebar(request):
     for title, entries in SECTIONS:
         items = [
             {
-                "title": label,
+                "title": localize(label),
                 "icon": icon,
                 "link": available[key],
                 "active": request.path.startswith(available[key]),
@@ -85,6 +87,10 @@ def sidebar(request):
         ]
         if items:
             groups.append(
-                {"title": title, "items": items, "collapsible": title != "Gestion"}
+                {
+                    "title": localize(title),
+                    "items": items,
+                    "collapsible": title != "Gestion",
+                }
             )
     return groups

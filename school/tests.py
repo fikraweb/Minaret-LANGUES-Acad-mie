@@ -228,6 +228,27 @@ class Platform(TestCase):
 
         self.assertNotContains(self.client.get("/admin/"), "Ajouter une matière")
 
+    def test_admin_language(self):
+        self.assertContains(self.client.get("/admin/login/"), "العربية")
+        self.client.force_login(get_user_model().objects.create_superuser("manager"))
+        for lang, direction, heading, field in [
+            ("ar", "rtl", "لوحة التحكم", "السن الأدنى"),
+            ("fr", "ltr", "Tableau de bord", "minimum age"),
+        ]:
+            self.assertRedirects(
+                self.client.post(
+                    "/admin/language/", {"language": lang, "next": "/admin/"}
+                ),
+                "/admin/",
+            )
+            response = self.client.get("/admin/")
+            self.assertContains(response, f'dir="{direction}"')
+            self.assertContains(response, heading)
+            self.assertIn(
+                field,
+                self.client.get("/admin/school/program/add/").content.decode().lower(),
+            )
+
     def test_add_subject(self):
         self.client.force_login(get_user_model().objects.create_superuser("director"))
         url = "/admin/school/program/add/"

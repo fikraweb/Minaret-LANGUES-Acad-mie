@@ -1,16 +1,18 @@
 {% extends "admin/base.html" %}
+{% load i18n %}
 {% block content %}
+{% get_current_language as lang %}
 <div class="office">
     <div class="office-banner">
         <div>
             <span>Minaret LANGUES | Académie</span>
-            <h1>Bonjour, {{ request.user.first_name|default:request.user.get_username }}</h1>
+            <h1>{% if lang == "ar" %}مرحباً،{% else %}Bonjour,{% endif %} {{ request.user.first_name|default:request.user.get_username }}</h1>
         </div>
         <div class="office-actions">
             {% if perms.school.add_program %}
-                <a href="{% url 'admin:school_program_add' %}"><span class="material-symbols-outlined" aria-hidden="true">add</span>Ajouter une matière</a>
+                <a href="{% url 'admin:school_program_add' %}"><span class="material-symbols-outlined" aria-hidden="true">add</span>{% if lang == "ar" %}إضافة مادة{% else %}Ajouter une matière{% endif %}</a>
             {% endif %}
-            <a href="/" target="_blank" rel="noopener">Voir le site <span class="material-symbols-outlined" aria-hidden="true">north_east</span></a>
+            <a href="/" target="_blank" rel="noopener">{% if lang == "ar" %}عرض الموقع{% else %}Voir le site{% endif %} <span class="material-symbols-outlined" aria-hidden="true">north_east</span></a>
         </div>
     </div>
     <div class="stats">
@@ -35,6 +37,6 @@
             </article>
         {% endfor %}
     </div>
-    {% if not cards %}<p>Utilisez le menu pour ouvrir les rubriques auxquelles vous avez accès.</p>{% endif %}
+    {% if not cards %}<p>{% if lang == "ar" %}اختر من القائمة أحد الأقسام المتاحة لك.{% else %}Utilisez le menu pour ouvrir les rubriques auxquelles vous avez accès.{% endif %}</p>{% endif %}
 </div>
 {% endblock %}

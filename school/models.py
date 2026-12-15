@@ -9,6 +9,7 @@ from django.core.files.base import ContentFile
 from django.core.validators import RegexValidator
 from django.db import models as m
 from django.utils import timezone
+from django.utils.translation import get_language
 from PIL import Image, ImageOps
 
 LANG = {"ar": "العربية", "fr": "Français", "en": "English"}
@@ -76,7 +77,7 @@ class Translation(Record):
     en = m.TextField("English")
 
     def __str__(self):
-        return self.fr[:80]
+        return (self.ar if get_language() == "ar" else self.fr)[:80]
 
     class Meta:
         abstract = True
@@ -149,7 +150,7 @@ class Level(Translation):
         verbose_name = "niveau"
 
     def __str__(self):
-        return f"{self.program} · {self.fr}"
+        return f"{self.program} · {self.ar if get_language() == 'ar' else self.fr}"
 
 
 class Teacher(Publication):

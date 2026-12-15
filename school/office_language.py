@@ -1,0 +1,193 @@
+from django.conf import settings
+from django.utils.functional import lazy
+from django.utils.translation import get_language, override
+
+
+def admin_language(get_response):
+    def middleware(request):
+        if not request.path_info.startswith("/admin/"):
+            return get_response(request)
+        lang = request.COOKIES.get(settings.LANGUAGE_COOKIE_NAME)
+        request.LANGUAGE_CODE = "ar" if lang == "ar" else "fr"
+        with override(request.LANGUAGE_CODE):
+            response = get_response(request)
+            response.setdefault("Content-Language", request.LANGUAGE_CODE)
+            return response
+
+    return middleware
+
+
+def label(text):
+    if get_language() == "ar":
+        return AR.get(text, text)
+    return text
+
+
+translated = lazy(label, str)
+
+AR = {
+    "integrations": "خدمات الإرسال",
+    "family": "الأسرة",
+    "families": "الأسر",
+    "eligibility": "الحصة التجريبية",
+    "dossiers": "الملفات",
+    "recipient": "المستلم",
+    "local": "التوقيت المحلي",
+    "source": "المصدر",
+    "programmes": "المواد",
+
+    "Tableau de bord": "لوحة التحكم",
+    "Gestion": "الإدارة",
+    "Inscriptions": "التسجيلات",
+    "Élèves": "الأطفال",
+    "Cours d’essai": "الحصص التجريبية",
+    "Notifications": "الإشعارات",
+    "Familles": "الأسر",
+    "Parents": "أولياء الأمور",
+    "Parcours": "المسارات الدراسية",
+    "Messages archivés": "الرسائل المؤرشفة",
+    "Académie": "الأكاديمية",
+    "Programmes": "المواد الدراسية",
+    "Enseignants": "الأساتذة",
+    "Contenu du site": "محتوى الموقع",
+    "Questions fréquentes": "الأسئلة الشائعة",
+    "Paramètres": "الإعدادات",
+    "Accès et sécurité": "الحسابات والأمان",
+    "Utilisateurs": "المستخدمون",
+    "Groupes": "المجموعات",
+    "Tentatives": "محاولات الدخول",
+    "Connexions": "سجل الدخول",
+    "Échecs de connexion": "محاولات الدخول الفاشلة",
+    "Demandes": "طلبات التسجيل",
+    "Non lues": "إشعارات غير مقروءة",
+    "Nouvelle": "جديدة",
+    "En attente": "قيد الانتظار",
+    "Contactée": "تم التواصل",
+    "Acceptée": "مقبولة",
+    "Refusée": "مرفوضة",
+    "Terminée": "مكتملة",
+    "Non planifié": "غير مبرمجة",
+    "À confirmer": "بانتظار التأكيد",
+    "Confirmé": "مؤكدة",
+    "Effectué": "تمت",
+    "Annulé": "ملغاة",
+    "Matière": "المادة الدراسية",
+    "Profil": "الملف الشخصي",
+    "Créer les niveaux Débutant, Intermédiaire et Avancé": "إنشاء مستويات مبتدئ ومتوسط ومتقدم تلقائياً",
+    "Si vous ajoutez vos propres niveaux ci-dessous, seuls ceux-ci seront utilisés.": "إذا أضفت مستويات خاصة أدناه، فسيتم اعتمادها وحدها.",
+    "Activez la matière pour la publier. Un niveau actif est nécessaire pour les inscriptions. Dans les descriptions, commencez chaque point du programme par « - » suivi d’une espace.": "فعّل المادة لنشرها. يتطلب التسجيل مستوى مفعّلاً واحداً على الأقل. في الوصف، ابدأ كل نقطة بشرطة ثم مسافة.",
+    "Saisissez le nom et la biographie dans chaque langue. Ajoutez les diplômes, spécialités, langues et expériences ci-dessous.": "أدخل الاسم والنبذة بكل لغة، ثم أضف الشهادات والتخصصات واللغات والخبرات أدناه.",
+    "Exporter la sélection (CSV)": "تصدير العناصر المحددة (CSV)",
+    "Envoyer le lien aux parents vérifiés par e-mail": "إرسال الرابط بالبريد إلى أولياء الأمور المؤكدة هويتهم",
+    "Envoyer le lien à l’enseignant affecté": "إرسال الرابط إلى الأستاذ المعيّن",
+    "created": "تاريخ الإنشاء",
+    "updated": "آخر تحديث",
+    "key": "المعرّف",
+    "active": "مفعّل",
+    "Rubrique": "القسم",
+    "Ordre": "الترتيب",
+    "icon": "الرمز",
+    "image": "الصورة",
+    "minimum age": "السن الأدنى",
+    "program": "المادة",
+    "specialties": "التخصصات",
+    "E-mail professionnel vérifié (privé)": "البريد المهني المؤكد (خاص)",
+    "brand": "اسم الأكاديمية",
+    "logo": "الشعار",
+    "hero": "الصورة الرئيسية",
+    "email": "البريد الإلكتروني",
+    "default language": "اللغة الافتراضية",
+    "notify email": "إشعارات البريد الإلكتروني",
+    "notify whatsapp": "إشعارات واتساب",
+    "confirm parents": "تأكيد أولياء الأمور",
+    "name": "الاسم",
+    "message": "الرسالة",
+    "country": "البلد",
+    "timezone": "المنطقة الزمنية",
+    "language": "اللغة",
+    "reference": "المرجع",
+    "parent": "ولي الأمر",
+    "days": "الأيام",
+    "hours": "الساعات",
+    "schedule notes": "ملاحظات المواعيد",
+    "consent at": "تاريخ الموافقة",
+    "status": "الحالة",
+    "notes": "ملاحظات",
+    "birth": "تاريخ الميلاد",
+    "student": "الطفل",
+    "request": "طلب التسجيل",
+    "gender": "الجنس",
+    "information": "معلومات",
+    "enrollment": "التسجيل",
+    "level": "المستوى",
+    "experience": "الخبرة",
+    "goals": "الأهداف",
+    "Identité et e-mail du parent vérifiés": "تم التحقق من هوية ولي الأمر وبريده الإلكتروني",
+    "teacher": "الأستاذ",
+    "Début UTC": "البداية UTC",
+    "Fin UTC": "النهاية UTC",
+    "meet": "رابط Google Meet",
+    "trial": "الحصة التجريبية",
+    "start": "البداية",
+    "end": "النهاية",
+    "contact": "رسالة",
+    "channel": "قناة التواصل",
+    "state": "الحالة",
+    "read": "مقروء",
+    "category": "الفئة",
+    "Déroulement des cours": "طريقة الدراسة",
+    "Enseignants et langues": "الأساتذة واللغات",
+    "Horaires": "المواعيد",
+    "Tarifs et formules": "الأسعار والعروض",
+    "Essai et inscription": "التجربة والتسجيل",
+    "Paiement": "الدفع",
+    "Absences": "الغياب",
+    "Suivi": "المتابعة",
+    "Diplômes": "الشهادات",
+    "Expérience": "الخبرة",
+    "Langues": "اللغات",
+    "Spécialité": "التخصص",
+}
+
+NAMES = {
+    "program": ("مادة دراسية", "المواد الدراسية"),
+    "level": ("مستوى", "المستويات"),
+    "content": ("محتوى", "محتوى الموقع"),
+    "faq": ("سؤال", "الأسئلة الشائعة"),
+    "teacher": ("أستاذ", "الأساتذة"),
+    "settings": ("إعداد", "الإعدادات"),
+    "parent": ("ولي أمر", "أولياء الأمور"),
+    "student": ("طفل", "الأطفال"),
+    "contact": ("رسالة", "الرسائل المؤرشفة"),
+    "registration": ("طلب تسجيل", "طلبات التسجيل"),
+    "enrollment": ("مسار", "المسارات الدراسية"),
+    "choice": ("مادة مختارة", "المواد المختارة"),
+    "trial": ("حصة تجريبية", "الحصص التجريبية"),
+    "history": ("تغيير", "سجل التغييرات"),
+    "notification": ("إشعار", "الإشعارات"),
+    "credential": ("بيان", "بيانات الأستاذ"),
+}
+
+
+def bilingual(fr, ar):
+    return ar if get_language() == "ar" else fr
+
+
+def localize_models(app):
+    # Lazy labels are evaluated in the current request, never frozen to a user's locale.
+    local_name = lazy(bilingual, str)
+    for model in app.get_models():
+        meta = model._meta
+        if meta.model_name not in NAMES:
+            continue
+        singular, plural = NAMES[meta.model_name]
+        meta.verbose_name = local_name(str(meta.verbose_name), singular)
+        meta.verbose_name_plural = local_name(str(meta.verbose_name_plural), plural)
+        for field in (*meta.fields, *meta.many_to_many):
+            if field.verbose_name in AR:
+                field.verbose_name = translated(field.verbose_name)
+            if field.choices:
+                field.choices = [
+                    (key, translated(value) if value in AR else value)
+                    for key, value in field.choices
+                ]

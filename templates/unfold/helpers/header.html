@@ -1,0 +1,5 @@
+{% extends "unfold/helpers/header.html" %}
+{% block userlinks %}
+    {{ block.super }}
+    {% if not is_popup %}{% include "admin/language.html" %}{% endif %}
+{% endblock %}
