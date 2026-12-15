@@ -11,6 +11,7 @@ from django.utils.translation import get_language
 from unfold.admin import ModelAdmin, StackedInline, TabularInline
 from unfold.widgets import UnfoldAdminTextInputWidget
 
+from .countries import country_name
 from .delivery import configured, meeting
 from .family import FamilyOverview
 from .models import (
@@ -372,7 +373,16 @@ class Parents(FamilyOverview, Existing):
     def has_change_permission(self, request, obj=None):
         return False
 
-    list_display = ("name", "email", "whatsapp", "country", "timezone")
+    list_display = ("name", "email", "whatsapp", "residence", "gmt")
+
+    @admin.display(description=translated("Pays"), ordering="country")
+    def residence(self, obj):
+        return obj.place
+
+    @admin.display(description="GMT")
+    def gmt(self, obj):
+        return format_html('<bdi dir="ltr">{}</bdi>', obj.gmt_offset())
+
     search_fields = ("name", "email", "whatsapp")
 
     def get_queryset(self, request):
@@ -437,7 +447,7 @@ def export(modeladmin, request, queryset):
             "Email",
             "WhatsApp",
             "Pays",
-            "Zone",
+            "GMT",
             "Jours",
             "Heures",
             "Remarques",
@@ -468,8 +478,8 @@ def export(modeladmin, request, queryset):
                             p.name,
                             p.email,
                             p.whatsapp,
-                            p.country,
-                            p.timezone,
+                            p.place,
+                            p.gmt_offset(),
                             r.days,
                             r.hours,
                             r.schedule_notes,
@@ -486,6 +496,27 @@ def export(modeladmin, request, queryset):
                     )
                 )
     return response
+
+
+class ResidenceFilter(admin.SimpleListFilter):
+    title = translated("Pays")
+    parameter_name = "parent__country"
+
+    def lookups(self, request, model_admin):
+        codes = (
+            model_admin.get_queryset(request)
+            .order_by()
+            .values_list("parent__country", flat=True)
+            .distinct()
+        )
+        return sorted(
+            ((code, country_name(code)) for code in codes), key=lambda pair: pair[1]
+        )
+
+    def queryset(self, request, queryset):
+        if self.value():
+            return queryset.filter(parent__country=self.value())
+        return queryset
 
 
 @admin.register(Registration)
@@ -509,7 +540,7 @@ class Requests(FamilyOverview, ModelAdmin):
     )
     list_filter = (
         "status",
-        "parent__country",
+        ResidenceFilter,
         "pupils__choices__level__program",
         "created",
     )
@@ -522,9 +553,9 @@ class Requests(FamilyOverview, ModelAdmin):
     def has_export_permission(self, request):
         return request.user.is_superuser
 
-    @admin.display(description=translated("country"))
+    @admin.display(description=translated("Pays"))
     def country(self, obj):
-        return obj.parent.country
+        return obj.parent.place
 
 
 @admin.register(Student)
@@ -548,7 +579,7 @@ class Students(IdentityEditor):
     @admin.display(description=translated("families"))
     def families(self, obj):
         return ", ".join(
-            f"{e.request.parent} ({e.request.parent.country})"
+            f"{e.request.parent} ({e.request.parent.place})"
             for e in obj.applications.all()
         )
 
@@ -629,7 +660,7 @@ class Trials(Existing):
 
     @admin.display(description=translated("recipient"))
     def recipient(self, obj):
-        return f"{obj.parent} · {obj.parent.email} · {obj.parent.timezone}"
+        return f"{obj.parent} · {obj.parent.email} · {obj.parent.gmt_offset(obj.start)}"
 
     @admin.display(description=translated("local"))
     def local(self, obj):

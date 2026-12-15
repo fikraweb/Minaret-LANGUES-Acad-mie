@@ -4,8 +4,16 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from django.utils import timezone
+from django.utils.translation import get_language
 
 COUNTRIES = json.loads(Path(__file__).with_name("countries.json").read_text())
+
+
+def country_name(code):
+    country = COUNTRIES.get(code.strip().upper())
+    if not country:
+        return code
+    return country.get(get_language(), country["fr"])[0]
 
 
 def residence_options(lang):

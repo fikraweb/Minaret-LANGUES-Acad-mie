@@ -443,6 +443,33 @@ class Platform(TestCase):
             self.assertNotContains(response, "First")
             self.assertNotContains(response, 'class="family-summary"')
 
+    def test_country_and_gmt(self):
+        record = self.register()
+        self.client.force_login(get_user_model().objects.create_superuser("locations"))
+        for lang, country in [("fr", "Maroc"), ("ar", "المغرب")]:
+            self.client.post("/admin/language/", {"language": lang, "next": "/admin/"})
+            for page in ("parent/", f"registration/{record.pk}/change/"):
+                response = self.client.get("/admin/school/" + page)
+                self.assertContains(response, country)
+                self.assertContains(response, record.parent.gmt_offset())
+                self.assertNotContains(response, "Africa/Casablanca")
+        parent = record.parent
+        parent.timezone = "Asia/Kathmandu"
+        self.assertEqual(parent.gmt_offset(), "GMT+05:45")
+        parent.timezone = "America/New_York"
+        self.assertEqual(
+            parent.gmt_offset(
+                timezone.datetime.fromisoformat("2025-01-01T12:00:00+00:00")
+            ),
+            "GMT-05:00",
+        )
+        self.assertEqual(
+            parent.gmt_offset(
+                timezone.datetime.fromisoformat("2025-07-01T12:00:00+00:00")
+            ),
+            "GMT-04:00",
+        )
+
     def test_parent_summary_only(self):
         record = self.register()
         self.client.force_login(get_user_model().objects.create_superuser("reader"))

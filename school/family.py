@@ -2,7 +2,6 @@ from django.contrib import admin
 from django.db.models import Prefetch
 from django.utils.translation import get_language
 
-from .countries import COUNTRIES
 from .models import Enrollment, Parent, Registration, Student
 from .office_language import translated
 from .registration import COMMUNICATION_LANGUAGES
@@ -63,8 +62,6 @@ def family_cards(request, obj):
         Prefetch("pupils", queryset=pupils, to_attr="children")
     ):
         parent = record.parent
-        country = COUNTRIES.get(parent.country)
-        parent.place = country[lang][0] if country else parent.country
         record.visible_parent = parent if can_view_parent else None
         record.selected_days = [
             days.get(d.strip(), d.strip()) for d in record.days.split(",") if d.strip()

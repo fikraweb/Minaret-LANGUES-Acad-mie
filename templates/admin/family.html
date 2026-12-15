@@ -30,7 +30,7 @@
         <strong><span class="material-symbols-outlined" aria-hidden="true">schedule</span>{% if lang == 'ar' %}التوقيت المختار{% else %}Horaires choisis{% endif %}</strong>
         <div class="family-days">{% for day in record.selected_days %}<span>{{ day }}</span>{% endfor %}</div>
         <div class="family-hours">{% for hour in record.selected_hours %}<bdi dir="ltr">{{ hour }}</bdi>{% endfor %}</div>
-        {% if parent %}<bdi>{{ parent.timezone }}</bdi>{% endif %}
+        {% if parent %}<bdi dir="ltr">{{ parent.gmt_offset }}</bdi>{% endif %}
         {% if record.schedule_notes %}<p>{{ record.schedule_notes|linebreaksbr }}</p>{% endif %}
     </div>
 </section>

@@ -12,6 +12,8 @@ from django.utils import timezone
 from django.utils.translation import get_language
 from PIL import Image, ImageOps
 
+from .countries import country_name
+
 LANG = {"ar": "العربية", "fr": "Français", "en": "English"}
 phone = RegexValidator(r"^\+[1-9]\d{6,14}$", "Format international +212…")
 
@@ -194,6 +196,18 @@ class Contact(Record):
 
 
 class Parent(Record):
+    @property
+    def place(self):
+        return country_name(self.country)
+
+    def gmt_offset(self, at=None):
+        try:
+            local = (at or timezone.now()).astimezone(ZoneInfo(self.timezone))
+        except (ValueError, ZoneInfoNotFoundError):
+            return "—"
+        offset = local.strftime("%z")
+        return f"GMT{offset[:3]}:{offset[3:5]}"
+
     def clean(self):
         from .identity import aliases
 

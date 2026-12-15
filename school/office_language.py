@@ -115,6 +115,7 @@ AR = {
     "name": "الاسم",
     "message": "الرسالة",
     "country": "البلد",
+    "Pays": "البلد",
     "timezone": "المنطقة الزمنية",
     "language": "اللغة",
     "reference": "المرجع",
