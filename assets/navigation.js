@@ -55,7 +55,7 @@ if (
   });
   document
     .querySelectorAll(
-      "section:not(.wizard) h2, .grid > .card, main ol > li, .overview ~ p, .overview ~ h3, .study-info article, .curriculum li",
+      "section:not(.wizard) h2, .grid > .card, main ol > li, .overview ~ p, .overview ~ h3, .study-info article, .faq h3, .curriculum li",
     )
     .forEach((element) => {
       if (element.matches(".card, li, article")) {

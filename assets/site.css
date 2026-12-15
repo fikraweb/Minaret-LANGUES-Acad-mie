@@ -626,9 +626,11 @@ footer {
 }
 .faq details {
   border-bottom: 1px solid var(--line);
-  padding: 18px 0;
+  background: white;
 }
 .faq summary {
+  padding-block: 18px;
+  text-align: start;
   font-weight: 700;
 }
 .faq details[open] i {
@@ -1038,8 +1040,7 @@ summary {
   .wizard fieldset,
   .wizard form > .panel,
   .language[open] > div,
-  nav.open,
-  .faq details[open] p {
+  nav.open {
     animation: rise 360ms ease-out backwards;
   }
   .overview::after,
@@ -1583,5 +1584,53 @@ summary {
   }
   @keyframes gold-sweep {
     to { background-position: 100% 0; }
+  }
+}
+
+.faq .plus {
+  color: #99651b;
+}
+.faq summary:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.faq details[open] {
+  border-color: #d7ab5b;
+}
+.faq details[open] summary,
+.faq summary:hover {
+  color: #875817;
+}
+.faq .answer {
+  padding-bottom: 8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .faq summary {
+    transition: color .22s ease;
+  }
+  .faq h3.arrive {
+    animation: rise .4s ease-out backwards;
+  }
+  .faq details[open] .answer {
+    animation: rise .32s ease-out backwards;
+  }
+  .faq details[open] summary {
+    background: linear-gradient(90deg, transparent, #edc36e, transparent)
+      center bottom / 100% 1px no-repeat;
+    animation: faq-accent .45s ease-out;
+  }
+  @keyframes faq-accent {
+    from { background-size: 0 1px; }
+  }
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    .faq details::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      block-size: 0;
+      transition: block-size .32s ease, content-visibility .32s allow-discrete;
+    }
+    .faq details[open]::details-content {
+      block-size: auto;
+    }
   }
 }

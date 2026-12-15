@@ -1,40 +1,44 @@
-<section class="faq narrow">
-    {% if page %}
-        <div class="academy-name"><bdi dir="ltr">{{ config.brand }}</bdi></div>
-        <p>{{ t.faqIntro }}</p>
-    {% else %}
-        <h2>{{ t.faq }}</h2>
-    {% endif %}
-    {% for key, group in faq_groups.items %}
-        {% if page %}<h3 id="topic-{{ key }}">{{ group.title }}</h3>{% endif %}
-        {% for q in group.questions %}
-            {% if page or q.number <= 5 %}
-                <details>
-                    <summary>
-                        <span class="question-number">{{ q.number|stringformat:"02d" }}</span>
-                        <span>{{ q.label }}</span>
-                        <i class="plus"></i>
-                    </summary>
-                    <div class="answer">
-                        {% for block in q.blocks %}
-                            {% if block.bullets %}
-                                <ul>{% for line in block.bullets %}<li><bdi>{{ line }}</bdi></li>{% endfor %}</ul>
-                            {% else %}
-                                <p>{{ block.text|linebreaksbr }}</p>
-                            {% endif %}
-                        {% endfor %}
-                    </div>
-                </details>
-            {% endif %}
-        {% endfor %}
-    {% endfor %}
-    {% if page %}
-        <div class="faq-end">
-            <a class="btn" href="/{{ lang }}/contact/">{{ t.contact }} <i class="arrow"></i></a>
+<section class="gold-story">
+    {% include "gold-margins.html" %}
+    <div class="faq narrow">
+        {% if page %}
             <div class="academy-name"><bdi dir="ltr">{{ config.brand }}</bdi></div>
-            <p>{{ t.faqSlogan }}</p>
-        </div>
-    {% elif questions|length > 5 %}
-        <a class="link" href="/{{ lang }}/faq/">{{ t.faqAll }} <i class="arrow"></i></a>
-    {% endif %}
+            <h1 class="overview">{{ title }}</h1>
+            <p>{{ t.faqIntro }}</p>
+        {% else %}
+            <h2>{{ t.faq }}</h2>
+        {% endif %}
+        {% for key, group in faq_groups.items %}
+            {% if page %}<h3 id="topic-{{ key }}">{{ group.title }}</h3>{% endif %}
+            {% for q in group.questions %}
+                {% if page or q.number <= 5 %}
+                    <details>
+                        <summary>
+                            <span class="question-number">{{ q.number|stringformat:"02d" }}</span>
+                            <span>{{ q.label }}</span>
+                            <i class="plus"></i>
+                        </summary>
+                        <div class="answer">
+                            {% for block in q.blocks %}
+                                {% if block.bullets %}
+                                    <ul>{% for line in block.bullets %}<li><bdi>{{ line }}</bdi></li>{% endfor %}</ul>
+                                {% else %}
+                                    <p>{{ block.text|linebreaksbr }}</p>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </details>
+                {% endif %}
+            {% endfor %}
+        {% endfor %}
+        {% if page %}
+            <div class="faq-end">
+                <a class="btn" href="/{{ lang }}/contact/">{{ t.contact }} <i class="arrow"></i></a>
+                <div class="academy-name"><bdi dir="ltr">{{ config.brand }}</bdi></div>
+                <p>{{ t.faqSlogan }}</p>
+            </div>
+        {% elif questions|length > 5 %}
+            <a class="link" href="/{{ lang }}/faq/">{{ t.faqAll }} <i class="arrow"></i></a>
+        {% endif %}
+    </div>
 </section>
