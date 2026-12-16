@@ -406,6 +406,7 @@ class History(Record):
 
 
 class Notification(Record):
+    candidate = m.ForeignKey("Candidate", on_delete=m.CASCADE, null=True, blank=True)
     request = m.ForeignKey(Registration, on_delete=m.CASCADE, null=True, blank=True)
     contact = m.ForeignKey(Contact, on_delete=m.CASCADE, null=True, blank=True)
     trial = m.ForeignKey(Trial, on_delete=m.CASCADE, null=True, blank=True)
@@ -440,3 +441,20 @@ class RateWindow(m.Model):
     bucket = m.CharField(max_length=80, primary_key=True)
     expires = m.DateTimeField(db_index=True)
     count = m.PositiveIntegerField(default=0)
+
+
+class Candidate(Record):
+    token = m.UUIDField(unique=True, editable=False)
+    name = m.CharField("Nom", max_length=150)
+    email = m.EmailField()
+    subject = m.CharField("Matière", max_length=120)
+    experience = m.TextField("Expérience", max_length=2500)
+    cv = m.BinaryField()
+
+    class Meta:
+        verbose_name = "Candidature"
+        verbose_name_plural = "Candidatures"
+        ordering = ["-created"]
+
+    def __str__(self):
+        return self.name

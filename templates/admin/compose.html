@@ -1,0 +1,24 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block content %}
+{% get_current_language as lang %}
+<section class="compose-mail">
+    <p dir="ltr">Minaret Langues Academy &lt;{{ sender }}&gt;</p>
+    {% if not ready %}<p role="alert">{% if lang == "ar" %}المعاينة متاحة. الإرسال يتطلب إعداد Resend.{% else %}Aperçu disponible. Configurez Resend pour envoyer les messages.{% endif %}</p>{% endif %}
+    <form method="post">
+        {% csrf_token %}
+        <label>{% if lang == "ar" %}إلى{% else %}Destinataire{% endif %}{{ form.recipient }}</label>{{ form.recipient.errors }}
+        <label>{% if lang == "ar" %}لغة الرسالة{% else %}Langue du message{% endif %}{{ form.language }}</label>
+        <label>{% if lang == "ar" %}الموضوع{% else %}Objet{% endif %}{{ form.subject }}</label>{{ form.subject.errors }}
+        <label>{% if lang == "ar" %}نص الرسالة{% else %}Message{% endif %}{{ form.body }}</label>{{ form.body.errors }}
+        <button name="action" value="preview">{% if lang == "ar" %}معاينة الرسالة{% else %}Aperçu{% endif %}</button>
+        {% if preview %}
+            <iframe sandbox title="Email" srcdoc="{{ preview }}"></iframe>
+            {% if ready %}
+                <input type="hidden" name="ticket" value="{{ ticket }}">
+                <button name="action" value="send">{% if lang == "ar" %}إرسال إلى{% else %}Envoyer à{% endif %} <bdi>{{ form.recipient.value }}</bdi></button>
+            {% endif %}
+        {% endif %}
+    </form>
+</section>
+{% endblock %}

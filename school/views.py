@@ -11,13 +11,19 @@ from django.templatetags.static import static
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_POST, require_safe
+from django.views.decorators.http import (
+    require_http_methods,
+    require_POST,
+    require_safe,
+)
 
+from .careers import COPY, CandidateForm
 from .countries import residence_options
-from .delivery import notify
+from .delivery import deliver, notify
 from .models import (
     FAQ,
     LANG,
+    Candidate,
     Content,
     Level,
     Program,
@@ -76,17 +82,23 @@ def index(request):
 
 @require_safe
 def site(request, lang, page="", pk=None):
+    return render_site(request, lang, page, pk)
+
+
+def render_site(request, lang, page="", pk=None, application=None, received=False):
     if lang not in LANG:
         raise Http404
     config = Settings.objects.get(pk=1)
     t = dict(Content.objects.values_list("key", lang))
+    career = COPY[lang]
+    t["careers"] = career[0]
     nav = [
         (k + "/" if k != "home" else "", t[k])
         for k in ("home", "about", "faq", "programs", "team", "contact")
     ]
     if pk is not None:
         page = f"programs/{pk}/"
-    elif page not in dict(nav) and page not in ("register/", "privacy/"):
+    elif page not in dict(nav) and page not in ("register/", "privacy/", "careers/"):
         raise Http404
 
     def translated(model):
@@ -212,3 +224,43 @@ def site(request, lang, page="", pk=None):
             )
             group["questions"].append(q)
     return render(request, "site.html", locals())
+
+
+@never_cache
+@require_http_methods(["GET", "HEAD", "POST"])
+def careers(request, lang):
+    if lang not in LANG:
+        raise Http404
+    if request.method == "POST":
+        if limited(request):
+            return JsonResponse({"error": "limit"}, status=429)
+        application = CandidateForm(request.POST, request.FILES)
+        if application.is_valid():
+            data = application.cleaned_data
+            candidate, created = Candidate.objects.get_or_create(
+                token=data["token"],
+                defaults={
+                    **{key: data[key] for key in CandidateForm.Meta.fields},
+                    "cv": data["resume"],
+                },
+            )
+            if created:
+                if Settings.objects.get(pk=1).notify_email:
+                    deliver(
+                        "Recruitment", "careers@minaretclass.com", candidate=candidate
+                    )
+                deliver("Candidate", candidate.email, candidate=candidate)
+            request.session["candidate_received"] = True
+            return redirect(request.path)
+    else:
+        application = CandidateForm()
+    for field, label in zip(application.visible_fields(), COPY[lang][1:7], strict=True):
+        field.label = label
+    return render_site(
+        request,
+        lang,
+        "careers/",
+        application=application,
+        received=request.method == "GET"
+        and request.session.pop("candidate_received", False),
+    )

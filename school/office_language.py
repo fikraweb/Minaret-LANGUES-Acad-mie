@@ -26,6 +26,7 @@ def label(text):
 translated = lazy(label, str)
 
 AR = {
+    "Nouveau message": "رسالة جديدة",
     "Nom, e-mail ou WhatsApp": "الاسم أو البريد الإلكتروني أو واتساب",
     "Programmée": "مبرمجة",
     "Âge": "العمر",
@@ -77,6 +78,7 @@ AR = {
     "Académie": "الأكاديمية",
     "Programmes": "المواد الدراسية",
     "Enseignants": "الأساتذة",
+    "Candidatures": "طلبات الترشيح",
     "Contenu du site": "محتوى الموقع",
     "Questions fréquentes": "الأسئلة الشائعة",
     "Paramètres": "الإعدادات",
@@ -179,6 +181,7 @@ AR = {
 }
 
 NAMES = {
+    "candidate": ("طلب ترشيح", "طلبات الترشيح"),
     "program": ("مادة دراسية", "المواد الدراسية"),
     "level": ("مستوى", "المستويات"),
     "content": ("محتوى", "محتوى الموقع"),

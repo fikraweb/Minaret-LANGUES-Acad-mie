@@ -5,11 +5,14 @@ from django.urls import path
 from django.views.i18n import set_language
 
 from school import views
+from school.compose import compose
 
 urlpatterns = [
     path("admin/language/", set_language, name="set_language"),
+    path("admin/compose/", admin.site.admin_view(compose), name="compose"),
     path("admin/", admin.site.urls),
     path("", views.index),
+    path("<str:lang>/careers/", views.careers),
     path("<str:lang>/apply/", views.register),
     path("<str:lang>/programs/<int:pk>/", views.site),
     path("<str:lang>/", views.site),

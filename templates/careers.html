@@ -1,0 +1,20 @@
+<section class="careers narrow">
+    <h1 class="overview">{{ title }}</h1>
+    {% if received %}
+        <p role="status">{{ career.8 }}</p>
+        <a class="btn" href="/{{ lang }}/">{{ t.home }}</a>
+    {% else %}
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            {{ application.token }}
+            {% if application.errors %}<p role="alert">{{ career.9 }}</p>{% endif %}
+            {% for field in application.visible_fields %}
+                <label{% if field.errors %} class="invalid"{% endif %}>
+                    {% if field.name == 'consent' %}{{ field }} {{ field.label }}
+                    {% else %}{{ field.label }}{{ field }}{% endif %}
+                </label>
+            {% endfor %}
+            <button class="btn" type="submit">{{ career.7 }} <i class="arrow"></i></button>
+        </form>
+    {% endif %}
+</section>

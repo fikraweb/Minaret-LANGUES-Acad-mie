@@ -5,7 +5,6 @@ const optional = [
   "ADMIN_USERNAME",
   "ADMIN_PASSWORD",
   "ADMIN_EMAIL",
-  "MAIL_FROM",
   "RESEND_API_KEY",
   "WA_TOKEN",
   "WA_PHONE_ID",

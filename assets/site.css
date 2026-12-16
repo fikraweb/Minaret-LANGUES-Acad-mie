@@ -2306,3 +2306,34 @@ footer .socials i { color: #ffda8a; }
 @media (prefers-reduced-motion: no-preference) {
   html:has(:target) { scroll-behavior: smooth; }
 }
+
+.careers {
+  max-width: 680px;
+  padding-block: 3rem;
+  text-align: center;
+}
+.careers form {
+  text-align: start;
+  background: var(--cream);
+  border-top: 4px solid var(--gold);
+  padding: clamp(16px, 4vw, 38px);
+  border-radius: 20px;
+}
+.careers label {
+  display: block;
+  margin-bottom: 18px;
+  font-weight: 600;
+}
+.careers input:not([type="checkbox"]), .careers textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+}
+.careers .invalid, .careers [role="alert"] {
+  color: #932524;
+}

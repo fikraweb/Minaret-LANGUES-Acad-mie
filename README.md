@@ -83,7 +83,7 @@ Les valeurs sont injectées dans l’environnement du processus. Aucun fichier .
 | PGSSLMODE, PGSSLROOTCERT | verify-full et chemin du certificat de confiance pour un serveur PostgreSQL distant |
 | TRUST_PROXY | 1 exclusivement si le proxy de confiance remplace X-Forwarded-Proto et bloque l’accès direct |
 | HSTS_SUBDOMAINS, HSTS_PRELOAD | Options à 1 après vérification HTTPS de tous les sous-domaines et décision explicite de préchargement. Par défaut, HSTS vise uniquement le domaine courant |
-| RESEND_API_KEY, MAIL_FROM | Clé Resend et adresse d’expédition vérifiée |
+| RESEND_API_KEY | Clé Resend pour le domaine vérifié minaretclass.com. Expéditeur unique administration@minaretclass.com |
 | WA_PHONE_ID, WA_TOKEN, WA_TEMPLATE, WA_VERSION | Identifiant de numéro Meta, jeton serveur, nom de modèle approuvé et version Graph prise en charge avec préfixe v |
 
 ### Intégrations

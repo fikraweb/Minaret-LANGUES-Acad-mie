@@ -343,6 +343,131 @@ class Platform(TestCase):
             t = Teacher.objects.create(image=SimpleUploadedFile("a.png", b.getvalue()))
             self.assertTrue(t.image.name.endswith(".webp"))
 
+    def test_careers_submission(self):
+        from .models import Candidate
+
+        url = "/ar/careers/"
+        self.assertContains(self.client.get(url), "المادة أو اللغة")
+        for lang in ("ar", "fr", "en"):
+            self.assertContains(self.client.get(f"/{lang}/careers/"), 'name="resume"')
+        data = dict(
+            token=str(uuid.uuid4()),
+            name="Test",
+            email="candidate@example.org",
+            subject="English",
+            experience="Teaching",
+            consent="on",
+        )
+        pdf = b"%PDF-1.4\n%%EOF"
+        with (
+            patch.dict(
+                "os.environ",
+                {
+                    "RESEND_API_KEY": "test",
+                    "MAIL_FROM": "administration@minaretclass.com",
+                },
+            ),
+            patch("school.delivery.requests.post") as send,
+        ):
+            data["resume"] = SimpleUploadedFile("cv.pdf", b"wrong")
+            self.assertContains(self.client.post(url, data), 'role="alert"')
+            send.assert_not_called()
+            for _ in range(2):
+                data["resume"] = SimpleUploadedFile("cv.pdf", pdf)
+                self.assertContains(
+                    self.client.post(url, data, follow=True),
+                    "تم استلام طلب ترشيحكم بنجاح",
+                )
+            self.assertEqual(send.call_count, 2)
+            self.assertEqual(
+                send.call_args_list[0].kwargs["json"]["to"],
+                ["careers@minaretclass.com"],
+            )
+            payload = send.call_args.kwargs["json"]
+            self.assertEqual(payload["to"], [data["email"]])
+            self.assertEqual(payload["reply_to"], "administration@minaretclass.com")
+            self.assertIn("طلب الترشيح", payload["subject"])
+        candidate = Candidate.objects.get()
+        self.assertTrue(candidate.notification_set.filter(channel="Candidate").exists())
+        path = f"/admin/school/candidate/{candidate.pk}/"
+        self.assertEqual(self.client.get(path + "cv/").status_code, 302)
+        self.client.force_login(
+            get_user_model().objects.create_user("clerk", is_staff=True)
+        )
+        self.assertEqual(self.client.get(path + "cv/").status_code, 403)
+        self.client.force_login(get_user_model().objects.create_superuser("hr"))
+        self.assertContains(self.client.get(path + "change/"), "CV (PDF)")
+        self.assertEqual(self.client.get(path + "cv/").content, pdf)
+
+    def test_manual_message(self):
+        url = "/admin/compose/"
+        self.client.force_login(
+            get_user_model().objects.create_user("helper", is_staff=True)
+        )
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_login(get_user_model().objects.create_superuser("writer"))
+        data = dict(
+            recipient="reader@example.org",
+            subject="سلام",
+            body="مرحبا\n<script>test</script>",
+            language="ar",
+        )
+        with (
+            patch.dict("os.environ", {"RESEND_API_KEY": "test"}),
+            patch("school.delivery.requests.post") as send,
+        ):
+            page = self.client.post(url, data)
+            self.assertContains(page, "iframe")
+            data.update(action="send", ticket=page.context["ticket"])
+            self.client.post(url, {**data, "recipient": "other@example.org"})
+            send.assert_not_called()
+            self.assertEqual(self.client.post(url, data).status_code, 302)
+            send.assert_called_once()
+            payload = send.call_args.kwargs["json"]
+            self.assertEqual(payload["to"], [data["recipient"]])
+            self.assertIn("administration@minaretclass.com", payload["from"])
+            self.assertIn("&lt;script&gt;", payload["html"])
+            self.assertEqual(payload["html"], page.context["preview"])
+
+    def test_candidate_receipt(self):
+        from .mail_content import message
+
+        subject, plain, html = message("Candidate")
+        self.assertIn("تأكيد استلام طلب الترشيح", subject)
+        self.assertIn("في حال توافق مؤهلاتكم وخبراتكم", plain)
+        self.assertIn("mailto:administration@minaretclass.com", html)
+        self.assertNotIn("ولي الأمر", html)
+        for paragraph in plain.split("\n\n"):
+            self.assertIn(paragraph, html)
+
+    def test_registration_receipt(self):
+        with (
+            patch.dict(
+                "os.environ",
+                {
+                    "RESEND_API_KEY": "test",
+                    "MAIL_FROM": "administration@minaretclass.com",
+                },
+            ),
+            patch("school.delivery.requests.post") as send,
+        ):
+            record = self.register()
+            self.post()  # replay the same submission
+        receipts = [
+            call.kwargs["json"]
+            for call in send.call_args_list
+            if call.kwargs["json"]["to"] == [record.parent.email]
+        ]
+        self.assertEqual(len(receipts), 1)
+        mail = receipts[0]
+        self.assertIn("administration@minaretclass.com", mail["from"])
+        self.assertIn("تأكيد استلام طلب التسجيل", mail["subject"])
+        self.assertIn('dir="rtl"', mail["html"])
+        for line in mail["text"].splitlines():
+            self.assertIn(line, mail["html"])
+        self.assertIn("ولي الأمر الكريم،", mail["text"])
+        self.assertTrue(mail["text"].endswith("فريق Minaret Langues Academy"))
+
     def test_delivery_failure_does_not_rollback(self):
         import requests
 

@@ -33,6 +33,7 @@ SECTIONS = [
         [
             ("school.program", "Programmes", "auto_stories"),
             ("school.teacher", "Enseignants", "co_present"),
+            ("school.candidate", "Candidatures", "work"),
             ("school.settings", "Paramètres", "settings"),
         ],
     ),
@@ -53,6 +54,16 @@ def sidebar(request):
             ]
         }
     ]
+    if request.user.is_superuser:
+        compose_url = reverse("compose")
+        groups[0]["items"].append(
+            {
+                "title": localize("Nouveau message"),
+                "icon": "mail",
+                "link": compose_url,
+                "active": request.path == compose_url,
+            }
+        )
     available = {
         item["model"]._meta.label_lower: item["admin_url"]
         for app in admin.site.get_app_list(request)

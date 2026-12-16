@@ -25,6 +25,7 @@ from .delivery import meeting
 from .family import FamilyOverview
 from .models import (
     FAQ,
+    Candidate,
     Choice,
     Contact,
     Content,
@@ -924,7 +925,7 @@ class Notifications(RequestChild):
 
     @admin.display(description=translated("source"))
     def source(self, obj):
-        return link(obj.request or obj.trial or obj.contact)
+        return link(obj.request or obj.trial or obj.contact or obj.candidate)
 
 
 @admin.register(Contact)
@@ -934,3 +935,39 @@ class Contacts(ModelAdmin):
 
     def has_add_permission(self, request):
         return False
+
+
+@admin.register(Candidate)
+class Candidates(ModelAdmin):
+    list_display = ("name", "subject", "email", "created", "download")
+    readonly_fields = ("name", "email", "subject", "experience", "created", "download")
+    fields = readonly_fields
+    search_fields = ("name", "email", "subject")
+
+    def has_add_permission(self, request):
+        return False
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).defer("cv")
+
+    def get_urls(self):
+        return [
+            path(
+                "<int:pk>/cv/", self.admin_site.admin_view(self.cv), name="candidate_cv"
+            )
+        ] + super().get_urls()
+
+    @admin.display(description="CV")
+    def download(self, obj):
+        return format_html(
+            '<a href="{}">CV (PDF)</a>', reverse("admin:candidate_cv", args=[obj.pk])
+        )
+
+    def cv(self, request, pk):
+        obj = get_object_or_404(Candidate, pk=pk)
+        if not self.has_view_permission(request, obj):
+            raise PermissionDenied
+        response = HttpResponse(bytes(obj.cv), content_type="application/pdf")
+        response["Content-Disposition"] = f'attachment; filename="CV-{pk}.pdf"'
+        response["Cache-Control"] = "private, no-store"
+        return response

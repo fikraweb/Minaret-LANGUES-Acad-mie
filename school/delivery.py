@@ -1,8 +1,9 @@
 import os
-from zoneinfo import ZoneInfo
+from email.utils import formataddr
 
 import requests
 
+from .mail_content import ADMIN_EMAIL, message
 from .models import Notification, Settings
 
 
@@ -10,12 +11,38 @@ def configured(channel):
     keys = (
         ("WA_TOKEN", "WA_PHONE_ID", "WA_TEMPLATE", "WA_VERSION")
         if channel == "WhatsApp"
-        else ("RESEND_API_KEY", "MAIL_FROM")
+        else ("RESEND_API_KEY",)
     )
     return all(os.getenv(k) for k in keys)
 
 
-def deliver(channel, recipient, subject, text, **links):
+def send_email(recipient, content, *, key=None):
+    subject, text, html = content
+    headers = {"Authorization": "Bearer " + os.environ["RESEND_API_KEY"]}
+    if key:
+        headers["Idempotency-Key"] = key
+    response = requests.post(
+        "https://api.resend.com/emails",
+        json={
+            "from": formataddr(
+                ("Administration | Minaret Langues Academy", ADMIN_EMAIL)
+            ),
+            "reply_to": ADMIN_EMAIL,
+            "to": [recipient],
+            "subject": subject,
+            "text": text,
+            "html": html,
+        },
+        headers=headers,
+        timeout=5,
+        allow_redirects=False,
+    )
+    response.raise_for_status()
+    if not response.json().get("id"):
+        raise ValueError()
+
+
+def deliver(channel, recipient, text="", **links):
     event = Notification.objects.create(channel=channel, state="Envoi", **links)
     if not configured(channel) or not recipient:
         event.state = "Non configuré"
@@ -39,25 +66,18 @@ def deliver(channel, recipient, subject, text, **links):
                         ],
                     },
                 }
+                response = requests.post(
+                    url,
+                    json=payload,
+                    headers={"Authorization": "Bearer " + token},
+                    timeout=5,
+                    allow_redirects=False,
+                )
+                response.raise_for_status()
+                if not response.json().get("messages"):
+                    raise ValueError()
             else:
-                url = "https://api.resend.com/emails"
-                token = os.environ["RESEND_API_KEY"]
-                payload = {
-                    "from": os.environ["MAIL_FROM"],
-                    "to": [recipient],
-                    "subject": subject,
-                    "text": text,
-                }
-            response = requests.post(
-                url,
-                json=payload,
-                headers={"Authorization": "Bearer " + token},
-                timeout=5,
-                allow_redirects=False,
-            )
-            response.raise_for_status()
-            if not response.json().get("messages" if channel == "WhatsApp" else "id"):
-                raise ValueError()
+                send_email(recipient, message(channel, **links))
             event.state = "Accepté par le fournisseur"
         except (requests.RequestException, ValueError, AttributeError):
             event.state = "Échec"
@@ -67,37 +87,16 @@ def deliver(channel, recipient, subject, text, **links):
 def notify(r):
     config = Settings.objects.get(pk=1)
     if config.notify_email:
-        deliver(
-            "Administration",
-            config.email,
-            "Nouvelle inscription",
-            str(r.reference),
-            request=r,
-        )
+        deliver("Administration", "admissions@minaretclass.com", request=r)
     if config.notify_whatsapp:
-        deliver("WhatsApp", config.whatsapp, "", str(r.reference), request=r)
+        deliver("WhatsApp", config.whatsapp, str(r.reference), request=r)
     if config.confirm_parents:
-        title = {
-            "ar": "استلمنا طلب التسجيل",
-            "en": "Registration received",
-            "fr": "Inscription reçue",
-        }[r.parent.language]
-        deliver(
-            "Parent", r.parent.email, title, title + " · " + str(r.reference), request=r
-        )
+        deliver("Parent", r.parent.email, request=r)
 
 
 def meeting(trial, teacher=False):
-    p = trial.parent
-    zone = ZoneInfo("UTC" if teacher else p.timezone)
-    title = {"ar": "الحصة التجريبية", "en": "Trial lesson", "fr": "Cours d’essai"}[
-        "fr" if teacher else p.language
-    ]
-    details = f"{title} · {trial.start.astimezone(zone):%Y-%m-%d %H:%M} – {trial.end.astimezone(zone):%H:%M} ({zone})\n{trial.meet}"
     deliver(
         "Meet enseignant" if teacher else "Meet",
-        trial.teacher.private_email if teacher else p.email,
-        title,
-        details,
+        trial.teacher.private_email if teacher else trial.parent.email,
         trial=trial,
     )
