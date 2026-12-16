@@ -245,10 +245,7 @@ def careers(request, lang):
                 },
             )
             if created:
-                if Settings.objects.get(pk=1).notify_email:
-                    deliver(
-                        "Recruitment", "careers@minaretclass.com", candidate=candidate
-                    )
+                deliver("Recruitment", "careers@minaretclass.com", candidate=candidate)
                 deliver("Candidate", candidate.email, candidate=candidate)
             request.session["candidate_received"] = True
             return redirect(request.path)

@@ -56,7 +56,7 @@ def message(channel, request=None, trial=None, candidate=None):
     if channel == "Recruitment":
         section, title = "Recrutement", "Nouvelle candidature"
         intro = f"{candidate.name} · {candidate.email}"
-        label, detail = "Matière", candidate.subject
+        label, detail = candidate.subject, candidate.experience
         action = "Consulter la candidature"
         url = f"{SITE}/admin/school/candidate/{candidate.pk}/change/"
     elif channel == "Administration":

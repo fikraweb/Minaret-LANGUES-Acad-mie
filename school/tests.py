@@ -349,6 +349,7 @@ class Platform(TestCase):
         url = "/ar/careers/"
         self.assertContains(self.client.get(url), "المادة أو اللغة")
         for lang in ("ar", "fr", "en"):
+            self.assertContains(self.client.get(f"/{lang}/"), 'id="careers"')
             self.assertContains(self.client.get(f"/{lang}/careers/"), 'name="resume"')
         data = dict(
             token=str(uuid.uuid4()),
@@ -383,6 +384,9 @@ class Platform(TestCase):
                 send.call_args_list[0].kwargs["json"]["to"],
                 ["careers@minaretclass.com"],
             )
+            notice = send.call_args_list[0].kwargs["json"]["html"]
+            self.assertIn(data["experience"], notice)
+            self.assertIn("/admin/school/candidate/", notice)
             payload = send.call_args.kwargs["json"]
             self.assertEqual(payload["to"], [data["email"]])
             self.assertEqual(payload["reply_to"], "administration@minaretclass.com")
@@ -482,11 +486,16 @@ class Platform(TestCase):
             self.assertContains(page, 'value="send"')
             self.assertContains(page, ">إرسال</button>")
             self.assertNotContains(page, "iframe")
+            self.assertNotContains(page, "مفتاح الإرسال")
+            self.assertNotContains(page, "administration@minaretclass.com")
+            self.assertNotContains(page, "تم إرسال الرسالة بنجاح.")
             self.client.post(url, {**data, "action": "preview"})
             data.update(action="send", ticket=page.context["ticket"])
             self.client.post(url, {**data, "recipient": "invalid"})
             send.assert_not_called()
-            self.assertEqual(self.client.post(url, data).status_code, 302)
+            sent = self.client.post(url, data, follow=True)
+            self.assertContains(sent, "تم إرسال الرسالة بنجاح.", count=1)
+            self.assertNotContains(self.client.get(url), "تم إرسال الرسالة بنجاح.")
             send.assert_called_once()
             payload = send.call_args.kwargs["json"]
             self.assertEqual(payload["to"], [data["recipient"]])

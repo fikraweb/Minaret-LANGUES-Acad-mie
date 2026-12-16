@@ -18,6 +18,7 @@ SECTIONS = [
         "Gestion",
         [
             ("school.registration", "Inscriptions", "assignment"),
+            ("school.candidate", "Candidatures", "work"),
             ("school.student", "Élèves", "school"),
             ("school.trial", "Cours d’essai", "calendar_month"),
         ],
@@ -33,7 +34,6 @@ SECTIONS = [
         [
             ("school.program", "Programmes", "auto_stories"),
             ("school.teacher", "Enseignants", "co_present"),
-            ("school.candidate", "Candidatures", "work"),
             ("school.settings", "Paramètres", "settings"),
         ],
     ),

@@ -21,7 +21,7 @@
 {% else %}
 <p style="margin:0 0 18px">{{ intro }}</p>
 <div style="background:#fcf7eb;padding:16px;border-{{ align }}:4px solid #ce902e;border-radius:8px">
-<strong style="color:#83500b;font-size:14px">{{ label }}</strong><br>{{ detail }}
+<strong style="color:#83500b;font-size:14px">{{ label }}</strong><br>{{ detail|linebreaksbr }}
 {% if time %}<div dir="ltr" style="font-size:22px;font-weight:bold">{{ time }}</div><span dir="ltr" style="font-size:14px">{{ zone }}</span>{% endif %}
 </div>
 <div align="center" style="margin:24px 0 16px"><a href="{{ url }}" style="display:inline-block;padding:11px 23px;color:white;background:#0c2848;text-decoration:none;border-radius:24px;font-weight:bold">{{ action }}</a></div>

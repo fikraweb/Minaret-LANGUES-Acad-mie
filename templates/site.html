@@ -126,10 +126,15 @@
 {% endif %}
 {% if not page or page == "team/" %}<section class="gold-story">
         {% include "gold-margins.html" %}<div class="narrow">{% if page %}<h1 class="overview">{{ title }}</h1>{% else %}<h2>{{ t.team }}</h2>{% endif %}<p>{{ t.staff }}</p>
-        {% if page %}<a class="btn" href="/{{ lang }}/careers/">{{ career.0 }}</a>{% endif %}
 {% if page %}<p>{{ t.staffMore }}</p>{% else %}<a class="link"
                                                   href="/{{ lang }}/team/">{{ t.team }} <i class="arrow"></i></a>{% endif %}</div>
 <div class="wrap grid">{% for x in teachers %}<article class="card">{% if x.image %}<img src="{{ x.image.url }}" alt="" loading="lazy" decoding="async">{% endif %}<h3>{{ x.label }}</h3><p>{{ x.specialisms|join:" · " }}<br>{{ x.description|linebreaksbr }}{% for q in x.qualifications %}<br>{{ q }}{% endfor %}</p></article>{% empty %}<p class="all">{{ t.empty }}</p>{% endfor %}</div></section>{% endif %}
+{% if not page or page == "team/" %}
+<section class="wrap teacher-call" id="careers">
+    <div><h2>{{ career.0 }}</h2><p>{{ career.10 }}</p></div>
+    <a class="btn" href="/{{ lang }}/careers/">{{ career.11 }} <i class="arrow"></i></a>
+</section>
+{% endif %}
 {% if not page or page == "programs/" %}<section class="dark"><div class="narrow"><h2>{{ t.trial }}</h2><strong>{{ t.duration }} Google Meet</strong><p>{{ t.rule }}</p><a class="btn" href="/{{ lang }}/register/">{{ t.register }}</a></div></section>{% endif %}
 {% if not page or page == "contact/" %}
     <section class="gold-story" id="contact">

@@ -1,5 +1,9 @@
 <section class="careers narrow">
-    <h1 class="overview">{{ title }}</h1>
+    <div class="career-heading">
+        <img src="{{ logo }}" width="72" height="72" alt="">
+        <h1>{{ title }}</h1>
+        {% if not received %}<p>{{ career.10 }}</p>{% endif %}
+    </div>
     {% if received %}
         <p role="status">{{ career.8 }}</p>
         <a class="btn" href="/{{ lang }}/">{{ t.home }}</a>
@@ -9,6 +13,8 @@
             {{ application.token }}
             {% if application.errors %}<p role="alert">{{ career.9 }}</p>{% endif %}
             {% for field in application.visible_fields %}
+                {% if forloop.first %}<h2>{{ career.12 }}</h2>
+                {% elif forloop.counter == 3 %}<h2>{{ career.13 }}</h2>{% endif %}
                 <label{% if field.errors %} class="invalid"{% endif %}>
                     {% if field.name == 'consent' %}{{ field }} {{ field.label }}
                     {% else %}{{ field.label }}{{ field }}{% endif %}

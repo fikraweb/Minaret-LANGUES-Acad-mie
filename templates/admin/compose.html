@@ -3,13 +3,8 @@
 {% block content %}
 {% get_current_language as lang %}
 <section class="compose-mail">
-    <p dir="ltr">Minaret Langues Academy &lt;{{ sender }}&gt;</p>
-    {% if status == "missing" %}
-        <p role="alert">{% if lang == "ar" %}المعاينة متاحة. مفتاح RESEND_API_KEY غير متاح في نسخة Worker النشطة. راجع نشر إعدادات Production.{% else %}Aperçu disponible. RESEND_API_KEY est absent de la version active du Worker. Vérifiez le déploiement en production.{% endif %}</p>
-    {% elif status == "invalid" %}
-        <p role="alert">{% if lang == "ar" %}تعذر التحقق من بيانات الإرسال المشفرة. أعد فتح صفحة الرسالة.{% else %}Échec de vérification des données chiffrées. Rouvrez la page.{% endif %}</p>
-    {% else %}
-        <p class="mail-connected">{% if lang == "ar" %}مفتاح الإرسال متاح للتطبيق.{% else %}Clé disponible.{% endif %}</p>
+    {% if not ready %}
+        <p role="alert">{% if lang == "ar" %}الإرسال غير متاح حالياً. حاول لاحقاً.{% else %}Envoi temporairement indisponible. Réessayez plus tard.{% endif %}</p>
     {% endif %}
     <form method="post">
         {% csrf_token %}

@@ -17,6 +17,10 @@ COPY = {
         "إرسال طلب الترشيح",
         "تم استلام طلب ترشيحكم بنجاح.",
         "راجعوا الحقول المحددة وأرفقوا السيرة الذاتية بصيغة PDF.",
+        "عرّفنا بخبرتك في التدريس وأرفق سيرتك الذاتية. سنتواصل معك إذا وافق ملفك متطلبات المنصب.",
+        "تقديم طلب الترشيح",
+        "البيانات الشخصية",
+        "المسار المهني",
     ),
     "fr": (
         "Rejoindre l’équipe enseignante",
@@ -29,6 +33,10 @@ COPY = {
         "Envoyer ma candidature",
         "Votre candidature a bien été reçue.",
         "Vérifiez les champs indiqués et joignez votre CV au format PDF.",
+        "Présentez votre expérience et joignez votre CV. Nous vous contacterons si votre profil correspond au poste.",
+        "Postuler",
+        "Coordonnées",
+        "Parcours professionnel",
     ),
     "en": (
         "Join our teaching team",
@@ -41,6 +49,10 @@ COPY = {
         "Submit application",
         "Your application has been received.",
         "Check the marked fields and attach your CV as a PDF.",
+        "Tell us about your teaching experience and attach your CV. We’ll contact you if your profile matches the position.",
+        "Apply to teach",
+        "Contact details",
+        "Teaching experience",
     ),
 }
 

@@ -9,7 +9,7 @@ from django.utils.crypto import salted_hmac
 from django.views.decorators.http import require_http_methods
 
 from .delivery import mail_status, send_email
-from .mail_content import ADMIN_EMAIL, letter
+from .mail_content import letter
 from .office_language import bilingual
 
 
@@ -51,8 +51,7 @@ def compose(request):
         request.POST if request.method == "POST" else None, initial=initial
     )
     ticket = uuid.uuid4().hex
-    status = mail_status()
-    ready = status == "ready"
+    ready = mail_status() == "ready"
     if ready and request.POST.get("action") == "send" and form.is_valid():
         data = form.cleaned_data
         recipient = data["recipient"]
@@ -83,11 +82,7 @@ def compose(request):
         else:
             messages.success(
                 request,
-                bilingual(
-                    "Envoi accepté pour ",
-                    "قبل مزود البريد الرسالة الموجهة إلى ",
-                )
-                + recipient,
+                bilingual("Message envoyé avec succès.", "تم إرسال الرسالة بنجاح."),
             )
             return redirect("compose")
     return render(
@@ -97,9 +92,7 @@ def compose(request):
             **admin.site.each_context(request),
             "title": bilingual("Nouveau message", "رسالة جديدة"),
             "form": form,
-            "sender": ADMIN_EMAIL,
             "ticket": ticket,
             "ready": ready,
-            "status": status,
         },
     )
