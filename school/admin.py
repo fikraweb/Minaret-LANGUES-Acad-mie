@@ -10,6 +10,7 @@ from django.db.models import Count
 from django.forms.utils import from_current_timezone
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect
+from django.template.loader import render_to_string
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils import timezone
@@ -78,7 +79,7 @@ def dashboard(request, context):
                     title,
                     [
                         (
-                            localize(label),
+                            localize("Programmée" if key == "pending" else label),
                             counts.get(key, 0),
                             max(1, total),
                             f"{url}?status__exact={key}",
@@ -343,14 +344,6 @@ class Config(Existing):
     )
 
 
-class IdentityEditor(FamilyOverview, Existing):
-    def save_model(self, request, obj, form, change):
-        from .identity import aliases
-
-        super().save_model(request, obj, form, change)
-        aliases(obj, save=True)
-
-
 @admin.register(Parent)
 class Parents(FamilyOverview, Existing):
     change_form_template = "admin/parent_detail.html"
@@ -544,14 +537,14 @@ class Requests(FamilyOverview, ModelAdmin):
 
 
 @admin.register(Student)
-class Students(IdentityEditor):
-    fieldsets = (
-        (translated("Identité de l’enfant"), {"fields": ("name", "birth", "age")}),
-        (translated("Suivi pédagogique"), {"fields": ("eligibility", "notes")}),
-    )
+class Students(FamilyOverview, Existing):
+    change_form_template = "admin/student_detail.html"
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
     list_display = ("name", "age_years", "families", "eligibility")
     search_fields = ("name", "applications__request__parent__name")
-    readonly_fields = ("age", "eligibility")
 
     def get_queryset(self, request):
         return (
@@ -577,27 +570,7 @@ class Students(IdentityEditor):
         trial = getattr(obj, "trial", None)
         if not trial:
             return "—"
-        appointment = ""
-        if trial.start and trial.status in ("pending", "scheduled", "completed"):
-            local = trial.start.astimezone(ZoneInfo(trial.parent.timezone))
-            appointment = format_html(
-                '<time datetime="{}" dir="ltr">{} · <strong>{}</strong></time><small dir="ltr">{}</small>',
-                local.isoformat(),
-                local.strftime("%d/%m/%Y"),
-                local.strftime("%H:%M"),
-                trial.parent.gmt_offset(trial.start),
-            )
-        return format_html(
-            '<a class="trial-state" href="{}"><span>{}</span>{}</a>',
-            reverse(
-                "admin:school_trial_plan"
-                if trial.status == "none"
-                else "admin:school_trial_change",
-                args=[trial.pk],
-            ),
-            trial.get_status_display(),
-            appointment,
-        )
+        return render_to_string("admin/trial_slot.html", {"trial": trial})
 
 
 class Log(TabularInline):
@@ -656,7 +629,10 @@ class TrialStatus(admin.SimpleListFilter):
     def lookups(self, request, model_admin):
         return [
             ("planned", localize("Essais programmés")),
-            *((key, localize(label)) for key, label in Trial.STATES.items()),
+            *(
+                (key, localize("Programmée" if key == "pending" else label))
+                for key, label in Trial.STATES.items()
+            ),
         ]
 
     def queryset(self, request, queryset):
@@ -718,6 +694,15 @@ class PlanForm(forms.Form):
 
 @admin.register(Trial)
 class Trials(Existing):
+    def formfield_for_choice_field(self, db_field, request, **kwargs):
+        field = super().formfield_for_choice_field(db_field, request, **kwargs)
+        if db_field.name == "status":
+            field.choices = [
+                (key, localize("Programmée") if key == "pending" else label)
+                for key, label in field.choices
+            ]
+        return field
+
     def get_urls(self):
         return [
             path(
@@ -736,10 +721,24 @@ class Trials(Existing):
         trial = get_object_or_404(trials, pk=pk)
         if not self.has_change_permission(request, trial):
             raise PermissionDenied
-        if trial.status != "none":
+        if trial.status not in ("none", "pending"):
             return redirect("admin:school_trial_change", trial.pk)
         with timezone.override(ZoneInfo(trial.parent.timezone)):
-            form = PlanForm(request.POST if request.method == "POST" else None)
+            initial = {}
+            if trial.start:
+                local = timezone.localtime(trial.start)
+                initial = {"date": local.date(), "time": local.time()}
+                if (
+                    request.method == "POST"
+                    and request.POST.get("previous") != trial.start.isoformat()
+                ):
+                    self.message_user(
+                        request, localize("Horaire déjà modifié."), messages.WARNING
+                    )
+                    return redirect("admin:school_trial_changelist")
+            form = PlanForm(
+                request.POST if request.method == "POST" else None, initial=initial
+            )
             form.fields["date"].widget.attrs["min"] = timezone.localdate().isoformat()
             if form.is_valid():
                 trial.start = form.cleaned_data["start"]
@@ -747,15 +746,14 @@ class Trials(Existing):
                 trial.status = "pending"
                 trial.save()
                 self.log_change(request, trial, "Date et heure du cours programmées")
-                self.message_user(
-                    request, localize("Cours programmé en attente de confirmation.")
-                )
+                self.message_user(request, localize("Cours programmé."))
                 return redirect("admin:school_trial_changelist")
             context = {
                 **self.admin_site.each_context(request),
                 "title": localize("Programmer le cours d’essai"),
                 "opts": self.model._meta,
                 "trial": trial,
+                "previous": trial.start.isoformat() if trial.start else "",
                 "form": form,
             }
         return TemplateResponse(request, "admin/trial_plan.html", context)
@@ -785,7 +783,6 @@ class Trials(Existing):
         "communication",
         "lesson_date",
         "lesson_time",
-        "status",
     )
     list_filter = (TrialStatus, "teacher", "start")
     ordering = ("start", "pk")
@@ -846,9 +843,8 @@ class Trials(Existing):
     def lesson_time(self, obj):
         if obj.start:
             return format_html(
-                '<bdi class="trial-hour" dir="ltr">{}</bdi><br><bdi dir="ltr">{}</bdi>',
+                '<bdi class="trial-hour" dir="ltr">{}</bdi>',
                 obj.start.astimezone(ZoneInfo(obj.parent.timezone)).strftime("%H:%M"),
-                obj.parent.gmt_offset(obj.start),
             )
         return None
 
@@ -862,7 +858,7 @@ class Trials(Existing):
 
     @admin.display(description=translated("recipient"))
     def recipient(self, obj):
-        return f"{obj.parent} · {obj.parent.email} · {obj.parent.gmt_offset(obj.start)}"
+        return f"{obj.parent} · {obj.parent.email}"
 
     @admin.display(description=translated("local"))
     def local(self, obj):

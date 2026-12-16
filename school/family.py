@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.db.models import Prefetch
 from django.utils.translation import get_language
 
-from .models import Enrollment, Parent, Registration, Student
+from .models import Enrollment, Parent, Registration, Student, Trial
 from .office_language import translated
 from .registration import COMMUNICATION_LANGUAGES
 
@@ -25,7 +25,7 @@ def family_cards(request, obj):
     if not can_view_parent and not isinstance(obj, Registration):
         return []
     pupils = (
-        Enrollment.objects.select_related("student")
+        Enrollment.objects.select_related("student__trial__parent")
         .prefetch_related("choices__level__program")
         .order_by("pk")
     )
@@ -72,6 +72,13 @@ def family_cards(request, obj):
         if not show_children(request):
             record.children = []
         for entry in record.children:
+            trial = getattr(entry.student, "trial", None)
+            if (
+                trial
+                and allowed(request, Trial)
+                and trial.parent_id == record.parent_id
+            ):
+                entry.lesson = trial
             languages = COMMUNICATION_LANGUAGES.get(entry.language)
             entry.communication = (
                 languages[0 if lang == "ar" else 1] if languages else entry.language

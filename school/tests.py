@@ -379,11 +379,40 @@ class Platform(TestCase):
         self.assertEqual(trial.end - trial.start, timedelta(hours=1))
         self.assertContains(self.client.get("/admin/school/trial/"), "10:15")
         children = self.client.get("/admin/school/student/")
-        for text in ("01/01/2090", "10:15", "GMT+05:45"):
+        self.assertNotContains(children, "GMT")
+        self.assertNotContains(children, "À confirmer")
+        for text in ("01/01/2090", "10:15"):
             self.assertContains(children, text)
         self.client.post(url, {"date": "2090-01-01", "time": "11:00"})
         trial.refresh_from_db()
         self.assertEqual(trial.start.strftime("%H:%M"), "04:30")
+
+    def test_child_summary_and_reschedule(self):
+        self.register()
+        self.client.force_login(
+            get_user_model().objects.create_superuser("coordinator")
+        )
+        trial = Trial.objects.first()
+        page_url = f"/admin/school/student/{trial.student_id}/change/"
+        plan = f"/admin/school/trial/{trial.pk}/plan/"
+        page = self.client.get(page_url)
+        self.assertContains(page, plan)
+        self.assertNotContains(page, 'id="student_form"')
+        self.client.post(plan, {"date": "2090-01-01", "time": "12:00"})
+        trial.refresh_from_db()
+        self.client.post(
+            plan,
+            {
+                "date": "2090-01-02",
+                "time": "15:00",
+                "previous": trial.start.isoformat(),
+            },
+        )
+        page = self.client.get(page_url)
+        self.assertContains(page, "02/01/2090")
+        self.assertContains(page, "15:00")
+        self.assertNotContains(page, "GMT")
+        self.assertNotContains(page, "À confirmer")
 
     def test_trial_agenda(self):
         self.register()
@@ -408,7 +437,6 @@ class Platform(TestCase):
             "Anglais",
             "02/01/2027",
             "03:45",
-            "GMT+05:45",
             Program.objects.first().fr,
         ]:
             self.assertContains(page, text)
@@ -518,7 +546,10 @@ class Platform(TestCase):
             for page in ("parent/", f"registration/{record.pk}/change/"):
                 response = self.client.get("/admin/school/" + page)
                 self.assertContains(response, country)
-                self.assertContains(response, record.parent.gmt_offset())
+                if page == "parent/":
+                    self.assertContains(response, record.parent.gmt_offset())
+                else:
+                    self.assertNotContains(response, "GMT")
                 self.assertNotContains(response, "Africa/Casablanca")
         parent = record.parent
         parent.timezone = "Asia/Kathmandu"

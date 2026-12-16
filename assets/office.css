@@ -635,3 +635,83 @@ textarea[name$=ar] { direction: rtl; }
   [dir=rtl] .model-student .field-age_years::before { content: "العمر · "; }
   .model-student .trial-state { padding-inline: 9px; }
 }
+
+/* Family directory */
+.family-summary .family-grid {
+  gap: 16px;
+  padding: 16px;
+  background: #faf8f3;
+}
+.family-grid :is(.parent-card,.child-card) {
+  border: 1px solid #e6e1d8;
+  border-radius: 16px;
+  background: white;
+  padding: 18px;
+  box-shadow: 0 3px 12px #0c284807;
+  min-width: 0;
+}
+.family-summary .family-grid h3 {
+  display: flex;
+  color: #0c2848;
+  font-size: 16px;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.family-grid h3 .material-symbols-outlined {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: #fff2d4;
+  color: #936014;
+  font-size: 23px;
+}
+.child-card h3 .material-symbols-outlined { background: #e9f1f9; color: #154369; }
+.family-grid .family-name { font-size: 19px; letter-spacing: .01em; }
+.family-grid .family-contact {
+  margin-top: 12px;
+  padding: 11px 12px;
+  background: #f1f6fb;
+  border: 1px solid #dce6f0;
+  border-radius: 11px;
+}
+.family-grid .family-contact[target] { background: #effaf5; border-color: #d2eddf; color: #136b48; }
+.family-summary .card-trial {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-top: 1px solid #e8e5dc;
+  padding-top: 12px;
+  font-size: 13px;
+}
+.family-summary .card-trial .trial-state {
+  background: #0d3052;
+  color: white;
+  border: 1px solid #d7b36c;
+  padding: 9px 13px;
+  border-radius: 12px;
+}
+.card-trial .trial-state time strong { color: #ffda90; }
+.family-summary .card-trial .trial-state:hover { background: #19486e; text-decoration: none; }
+@media(max-width:600px) {
+  .family-summary .family-grid { padding: 10px; gap: 10px; }
+  .family-grid :is(.parent-card,.child-card) { padding: 15px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .family-grid :is(.parent-card,.child-card) {
+    animation: office-rise .32s ease-out backwards;
+    transition: transform .22s, box-shadow .22s, border-color .22s;
+  }
+  .family-grid .child-card { animation-delay: .08s; }
+  .family-grid .child-card:nth-child(3) { animation-delay: .16s; }
+  .family-grid :is(.parent-card,.child-card):is(:hover,:focus-within) {
+    border-color: #d8b577;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px #12345612;
+  }
+  .family-contact, .card-trial .trial-state { transition: transform .2s, box-shadow .2s; }
+  .family-contact:hover, .card-trial .trial-state:hover { transform: translateY(-2px); box-shadow: 0 4px 10px #10355715; }
+}

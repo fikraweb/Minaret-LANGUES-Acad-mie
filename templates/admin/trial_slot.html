@@ -1,0 +1,18 @@
+{% load tz i18n %}
+{% get_current_language as lang %}
+{% if trial.status == "none" or trial.status == "pending" %}
+    {% url 'admin:school_trial_plan' trial.pk as target %}
+{% else %}
+    {% url 'admin:school_trial_change' trial.pk as target %}
+{% endif %}
+{% if not readonly %}<a class="trial-state" href="{{ target }}">{% endif %}
+{% if trial.start and trial.status != "cancelled" and trial.status != "none" %}
+    {% timezone trial.parent.timezone %}
+    <time dir="ltr" datetime="{{ trial.start|date:'c' }}">{{ trial.start|date:"d/m/Y" }} · <strong>{{ trial.start|date:"H:i" }}</strong></time>
+    {% endtimezone %}
+{% elif trial.status == "none" %}
+    {% if lang == 'ar' %}برمجة الحصة{% else %}Programmer{% endif %}
+{% else %}
+    {{ trial.get_status_display }}
+{% endif %}
+{% if not readonly %}</a>{% endif %}

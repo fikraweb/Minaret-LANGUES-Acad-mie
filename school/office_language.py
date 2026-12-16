@@ -26,6 +26,7 @@ def label(text):
 translated = lazy(label, str)
 
 AR = {
+    "Programmée": "مبرمجة",
     "Âge": "العمر",
     "Matières choisies": "المواد المختارة",
     "Langue de communication": "لغة التواصل",
@@ -34,7 +35,8 @@ AR = {
     "Essais programmés": "الحصص المبرمجة",
     "Programmer le cours d’essai": "برمجة الحصة التجريبية",
     "Choisissez un horaire futur.": "اختر موعداً في المستقبل.",
-    "Cours programmé en attente de confirmation.": "تمت برمجة الحصة وهي بانتظار التأكيد.",
+    "Cours programmé.": "تمت برمجة الحصة.",
+    "Horaire déjà modifié.": "تغيّر الموعد من قبل. راجع اللائحة.",
     "Demande d’envoi traitée.": "تمت معالجة طلب الإرسال.",
     "Toutes les séances": "جميع الحصص",
     "Classement": "تصنيف السؤال",
@@ -90,7 +92,7 @@ AR = {
     "Refusée": "مرفوضة",
     "Terminée": "مكتملة",
     "Non planifié": "غير مبرمجة",
-    "À confirmer": "بانتظار التأكيد",
+    "À confirmer": "مبرمجة",
     "Confirmé": "مؤكدة",
     "Effectué": "تمت",
     "Annulé": "ملغاة",

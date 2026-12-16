@@ -4,6 +4,7 @@
 {% get_current_language as lang %}
 <form action="{% url 'admin:school_trial_plan' trial.pk %}" method="post" class="plan-lesson">
     {% csrf_token %}
+    <input type="hidden" name="previous" value="{{ previous }}">
     <header>
         <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
         <h1>{{ title }}</h1>
@@ -11,7 +12,7 @@
     </header>
     <div>
         <p>{% if lang == 'ar' %}اختَر التاريخ والساعة بتوقيت الأسرة. مدة الحصة 60 دقيقة.{% else %}Choisissez la date et l’heure locale de la famille. Durée du cours : 60 minutes.{% endif %}</p>
-        <strong>{{ trial.parent.place }} · {% if lang == "ar" %}حالياً{% else %}Actuellement{% endif %} <bdi>{{ trial.parent.gmt_offset }}</bdi></strong>
+        <strong>{{ trial.parent.place }}</strong>
         {{ form.non_field_errors }}
         <div class="plan-fields">
             {% for field in form %}
