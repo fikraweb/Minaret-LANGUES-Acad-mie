@@ -48,9 +48,11 @@ def compose(request):
                 "مع خالص التقدير والاحترام،"
             ),
         }
-    form = LetterForm(request.POST if request.method == "POST" else None, initial=initial)
+    form = LetterForm(
+        request.POST if request.method == "POST" else None, initial=initial
+    )
     preview = ticket = None
-    status = mail_status()
+    status = mail_status(request)
     ready = status == "ready"
     if form.is_valid():
         data = form.cleaned_data
@@ -79,6 +81,16 @@ def compose(request):
             else:
                 try:
                     send_email(recipient, content, key=key)
+                except requests.HTTPError as exc:
+                    ticket = request.POST["ticket"]
+                    code = exc.response.status_code
+                    messages.error(
+                        request,
+                        bilingual(
+                            f"Envoi refusé par Resend (HTTP {code}).",
+                            f"رفضت خدمة Resend طلب الإرسال (HTTP {code}).",
+                        ),
+                    )
                 except (requests.RequestException, ValueError, AttributeError):
                     ticket = request.POST["ticket"]
                     messages.error(

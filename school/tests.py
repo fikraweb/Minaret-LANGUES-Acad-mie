@@ -399,24 +399,33 @@ class Platform(TestCase):
         self.assertContains(self.client.get(path + "change/"), "CV (PDF)")
         self.assertEqual(self.client.get(path + "cv/").content, pdf)
 
-    def test_cloud_mail_relay(self):
+    def test_cloud_mail_direct(self):
+        from django.test import RequestFactory
         from .delivery import mail_status, send_email
 
+        request = RequestFactory().get(
+            "/admin/compose/", HTTP_X_ACADEMY_MAIL_CONFIGURED="1"
+        )
         with (
-            patch.dict("os.environ", {"CF_ACADEMY": "1", "RESEND_API_KEY": ""}),
-            patch("school.delivery.requests.get") as status,
+            patch.dict("os.environ", {"CF_ACADEMY": "1", "ACADEMY_MAIL_TOKEN": ""}),
             patch("school.delivery.requests.post") as send,
         ):
-            for code, expected in [(503, "missing"), (502, "offline"), (204, "ready")]:
-                status.return_value.status_code = code
-                self.assertEqual(mail_status(), expected)
-            send_email(
-                "reader@example.org", ("Test", "Body", "<p>Body</p>"), key="sample"
-            )
-            self.assertEqual(send.call_args.args[0], "http://mail.internal/emails")
+            self.assertEqual(mail_status(request), "restart")
+            request.META["HTTP_X_ACADEMY_MAIL_CONFIGURED"] = "0"
+            self.assertEqual(mail_status(request), "missing")
+            with self.assertRaises(ValueError):
+                send_email("reader@example.org", ("Test", "Body", "Body"))
+            send.assert_not_called()
+            request.META["HTTP_X_ACADEMY_MAIL_CONFIGURED"] = "1"
+            with patch.dict("os.environ", {"ACADEMY_MAIL_TOKEN": " sample "}):
+                self.assertEqual(mail_status(request), "ready")
+                send_email("reader@example.org", ("Test", "Body", "Body"), key="sample")
+            self.assertEqual(send.call_args.args[0], "https://api.resend.com/emails")
             self.assertEqual(
-                send.call_args.kwargs["headers"], {"Idempotency-Key": "sample"}
+                send.call_args.kwargs["headers"],
+                {"Authorization": "Bearer sample", "Idempotency-Key": "sample"},
             )
+            self.assertFalse(send.call_args.kwargs["allow_redirects"])
 
     def test_manual_message(self):
         url = "/admin/compose/"

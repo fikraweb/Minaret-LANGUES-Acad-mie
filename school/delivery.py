@@ -7,19 +7,19 @@ from .mail_content import ADMIN_EMAIL, message
 from .models import Notification, Settings
 
 
-MAIL_RELAY = "http://mail.internal"
+def mail_token():
+    name = "ACADEMY_MAIL_TOKEN" if os.getenv("CF_ACADEMY") == "1" else "RESEND_API_KEY"
+    return os.getenv(name, "").strip()
 
 
-def mail_status():
-    if os.getenv("CF_ACADEMY") != "1":
-        return "ready" if os.getenv("RESEND_API_KEY") else "missing"
-    try:
-        response = requests.get(
-            MAIL_RELAY + "/status", timeout=3, allow_redirects=False
-        )
-    except requests.RequestException:
-        return "offline"
-    return {204: "ready", 503: "missing"}.get(response.status_code, "offline")
+def mail_status(request=None):
+    if os.getenv("CF_ACADEMY") == "1" and request is not None:
+        presence = request.META.get("HTTP_X_ACADEMY_MAIL_CONFIGURED")
+        if presence == "0":
+            return "missing"
+        if presence == "1" and not mail_token():
+            return "restart"
+    return "ready" if mail_token() else "missing"
 
 
 def configured(channel):
@@ -31,16 +31,14 @@ def configured(channel):
 
 def send_email(recipient, content, *, key=None):
     subject, text, html = content
-    headers = {}
-    if os.getenv("CF_ACADEMY") == "1":
-        url = MAIL_RELAY + "/emails"
-    else:
-        url = "https://api.resend.com/emails"
-        headers["Authorization"] = "Bearer " + os.environ["RESEND_API_KEY"]
+    token = mail_token()
+    if not token:
+        raise ValueError("Missing mail configuration")
+    headers = {"Authorization": "Bearer " + token}
     if key:
         headers["Idempotency-Key"] = key
     response = requests.post(
-        url,
+        "https://api.resend.com/emails",
         json={
             "from": formataddr(
                 ("Administration | Minaret Langues Academy", ADMIN_EMAIL)

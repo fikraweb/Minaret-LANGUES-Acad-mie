@@ -5,7 +5,6 @@ const optional = [
   "ADMIN_USERNAME",
   "ADMIN_PASSWORD",
   "ADMIN_EMAIL",
-
   "WA_TOKEN",
   "WA_PHONE_ID",
   "WA_TEMPLATE",
@@ -30,6 +29,7 @@ export class Academy extends Container<Env> {
   envVars = {
     SECRET_KEY: this.env.SECRET_KEY,
     DATABASE_URL: this.env.DATABASE_URL,
+    ACADEMY_MAIL_TOKEN: this.env.RESEND_API_KEY?.trim() || "",
     TRUST_PROXY: "1",
     HOSTS: this.env.HOSTS || ".workers.dev",
     CF_ACADEMY: "1",
@@ -40,28 +40,6 @@ export class Academy extends Container<Env> {
 
   // These handlers are only reachable through container egress.
   static outboundByHost = {
-    "mail.internal": async (req: Request, env: Env) => {
-      const path = new URL(req.url).pathname;
-      const token = env.RESEND_API_KEY?.trim();
-      if (path === "/status" && req.method === "GET")
-        return new Response(null, { status: token ? 204 : 503 });
-      if (path !== "/emails" || req.method !== "POST")
-        return new Response(null, { status: 403 });
-      if (!token) return new Response(null, { status: 503 });
-
-      const headers = new Headers({
-        Authorization: "Bearer " + token,
-        "Content-Type": "application/json",
-      });
-      const key = req.headers.get("Idempotency-Key");
-      if (key) headers.set("Idempotency-Key", key);
-      return fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers,
-        body: await req.arrayBuffer(),
-        redirect: "error",
-      });
-    },
     "images.internal": async (req: Request, env: Env) => {
       const path = new URL(req.url).pathname;
       if (req.method !== "PUT" || !imagePath.test(path))
@@ -109,6 +87,8 @@ export default {
       return new Response("Service unavailable", { status: 503 });
     const proxy = new Request(request);
     proxy.headers.set("X-Academy-Host", url.host);
+    // Only expose presence to the private app, never the secret in a header.
+    proxy.headers.set("X-Academy-Mail-Configured", env.RESEND_API_KEY?.trim() ? "1" : "0");
     proxy.headers.set(
       "X-Academy-IP",
       request.headers.get("CF-Connecting-IP") || "unknown",
