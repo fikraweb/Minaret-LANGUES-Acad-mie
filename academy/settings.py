@@ -175,6 +175,8 @@ UNFOLD["COLORS"] = {
 }
 
 if os.getenv("CF_ACADEMY") == "1":
+    if "www.minaretclass.com" not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append("www.minaretclass.com")
     from .cloud import database
 
     DATABASES = {"default": database(os.environ["DATABASE_URL"])}

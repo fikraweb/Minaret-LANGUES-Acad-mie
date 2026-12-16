@@ -58,6 +58,12 @@ export class Academy extends Container<Env> {
 export default {
   async fetch(request: Request, env: Env) {
     const url = new URL(request.url);
+    if (url.hostname === "minaretclass.com") {
+      url.protocol = "https:";
+      url.host = "www.minaretclass.com";
+      url.port = "";
+      return Response.redirect(url.href, ["GET", "HEAD"].includes(request.method) ? 301 : 308);
+    }
     if (url.protocol !== "https:") {
       url.protocol = "https:";
       return Response.redirect(url.toString(), 308);
