@@ -7,22 +7,40 @@ from .mail_content import ADMIN_EMAIL, message
 from .models import Notification, Settings
 
 
+MAIL_RELAY = "http://mail.internal"
+
+
+def mail_status():
+    if os.getenv("CF_ACADEMY") != "1":
+        return "ready" if os.getenv("RESEND_API_KEY") else "missing"
+    try:
+        response = requests.get(
+            MAIL_RELAY + "/status", timeout=3, allow_redirects=False
+        )
+    except requests.RequestException:
+        return "offline"
+    return {204: "ready", 503: "missing"}.get(response.status_code, "offline")
+
+
 def configured(channel):
-    keys = (
-        ("WA_TOKEN", "WA_PHONE_ID", "WA_TEMPLATE", "WA_VERSION")
-        if channel == "WhatsApp"
-        else ("RESEND_API_KEY",)
-    )
+    if channel != "WhatsApp":
+        return mail_status() == "ready"
+    keys = ("WA_TOKEN", "WA_PHONE_ID", "WA_TEMPLATE", "WA_VERSION")
     return all(os.getenv(k) for k in keys)
 
 
 def send_email(recipient, content, *, key=None):
     subject, text, html = content
-    headers = {"Authorization": "Bearer " + os.environ["RESEND_API_KEY"]}
+    headers = {}
+    if os.getenv("CF_ACADEMY") == "1":
+        url = MAIL_RELAY + "/emails"
+    else:
+        url = "https://api.resend.com/emails"
+        headers["Authorization"] = "Bearer " + os.environ["RESEND_API_KEY"]
     if key:
         headers["Idempotency-Key"] = key
     response = requests.post(
-        "https://api.resend.com/emails",
+        url,
         json={
             "from": formataddr(
                 ("Administration | Minaret Langues Academy", ADMIN_EMAIL)

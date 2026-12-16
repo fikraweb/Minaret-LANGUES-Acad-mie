@@ -862,3 +862,9 @@ textarea[name$=ar] { direction: rtl; }
   color: #83500b;
   padding: 12px;
 }
+.compose-mail .mail-ready {
+  color: #085b49;
+  background: #e6f6ef;
+  padding: 12px;
+  border-radius: 8px;
+}

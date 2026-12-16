@@ -5,7 +5,7 @@ const optional = [
   "ADMIN_USERNAME",
   "ADMIN_PASSWORD",
   "ADMIN_EMAIL",
-  "RESEND_API_KEY",
+
   "WA_TOKEN",
   "WA_PHONE_ID",
   "WA_TEMPLATE",
@@ -16,6 +16,7 @@ type Env = {
   ACADEMY: DurableObjectNamespace<Academy>;
   IMAGES: R2Bucket;
   HOSTS?: string;
+  RESEND_API_KEY?: string;
   SECRET_KEY: string;
   DATABASE_URL: string;
 } & Partial<Record<(typeof optional)[number], string>>;
@@ -37,8 +38,30 @@ export class Academy extends Container<Env> {
     ),
   };
 
-  // Only the container can reach this upload handler. No public PUT route.
+  // These handlers are only reachable through container egress.
   static outboundByHost = {
+    "mail.internal": async (req: Request, env: Env) => {
+      const path = new URL(req.url).pathname;
+      const token = env.RESEND_API_KEY?.trim();
+      if (path === "/status" && req.method === "GET")
+        return new Response(null, { status: token ? 204 : 503 });
+      if (path !== "/emails" || req.method !== "POST")
+        return new Response(null, { status: 403 });
+      if (!token) return new Response(null, { status: 503 });
+
+      const headers = new Headers({
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json",
+      });
+      const key = req.headers.get("Idempotency-Key");
+      if (key) headers.set("Idempotency-Key", key);
+      return fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers,
+        body: await req.arrayBuffer(),
+        redirect: "error",
+      });
+    },
     "images.internal": async (req: Request, env: Env) => {
       const path = new URL(req.url).pathname;
       if (req.method !== "PUT" || !imagePath.test(path))

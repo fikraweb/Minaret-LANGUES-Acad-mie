@@ -9,7 +9,7 @@ from django.shortcuts import redirect, render
 from django.utils.crypto import salted_hmac
 from django.views.decorators.http import require_http_methods
 
-from .delivery import configured, send_email
+from .delivery import mail_status, send_email
 from .mail_content import ADMIN_EMAIL, letter
 from .office_language import bilingual
 
@@ -50,7 +50,8 @@ def compose(request):
         }
     form = LetterForm(request.POST if request.method == "POST" else None, initial=initial)
     preview = ticket = None
-    ready = configured("Manual")
+    status = mail_status()
+    ready = status == "ready"
     if form.is_valid():
         data = form.cleaned_data
         recipient = data["recipient"]
@@ -108,5 +109,6 @@ def compose(request):
             "preview": preview,
             "ticket": ticket,
             "ready": ready,
+            "status": status,
         },
     )

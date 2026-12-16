@@ -399,6 +399,25 @@ class Platform(TestCase):
         self.assertContains(self.client.get(path + "change/"), "CV (PDF)")
         self.assertEqual(self.client.get(path + "cv/").content, pdf)
 
+    def test_cloud_mail_relay(self):
+        from .delivery import mail_status, send_email
+
+        with (
+            patch.dict("os.environ", {"CF_ACADEMY": "1", "RESEND_API_KEY": ""}),
+            patch("school.delivery.requests.get") as status,
+            patch("school.delivery.requests.post") as send,
+        ):
+            for code, expected in [(503, "missing"), (502, "offline"), (204, "ready")]:
+                status.return_value.status_code = code
+                self.assertEqual(mail_status(), expected)
+            send_email(
+                "reader@example.org", ("Test", "Body", "<p>Body</p>"), key="sample"
+            )
+            self.assertEqual(send.call_args.args[0], "http://mail.internal/emails")
+            self.assertEqual(
+                send.call_args.kwargs["headers"], {"Idempotency-Key": "sample"}
+            )
+
     def test_manual_message(self):
         url = "/admin/compose/"
         self.client.force_login(
