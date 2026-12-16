@@ -26,7 +26,6 @@ SECTIONS = [
         "Familles",
         [
             ("school.parent", "Parents", "family_restroom"),
-            ("school.contact", "Messages archivés", "inbox"),
         ],
     ),
     (
@@ -34,7 +33,6 @@ SECTIONS = [
         [
             ("school.program", "Programmes", "auto_stories"),
             ("school.teacher", "Enseignants", "co_present"),
-            ("school.content", "Contenu du site", "edit_note"),
             ("school.settings", "Paramètres", "settings"),
         ],
     ),

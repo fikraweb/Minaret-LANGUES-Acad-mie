@@ -245,6 +245,9 @@ class Platform(TestCase):
             response = self.client.get("/admin/")
             self.assertContains(response, f'dir="{direction}"')
             self.assertContains(response, heading)
+            self.assertNotContains(response, "/admin/school/contact/")
+            self.assertNotContains(response, "/admin/school/content/")
+            self.assertContains(response, "/admin/school/parent/")
             self.assertIn(
                 field,
                 self.client.get("/admin/school/program/add/").content.decode().lower(),
