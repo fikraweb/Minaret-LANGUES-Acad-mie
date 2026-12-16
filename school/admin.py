@@ -192,7 +192,7 @@ class NewProgramForm(forms.ModelForm):
 
 @admin.register(Program)
 class Programs(LocalizedList, ModelAdmin):
-    list_display = ("fr", "minimum_age", "active")
+    list_display = ("fr", "active")
     list_filter = ("active",)
     search_fields = ("ar", "fr", "en")
     inlines = (Levels,)
@@ -223,11 +223,13 @@ class Programs(LocalizedList, ModelAdmin):
         preset = self.languages.get(initial.pop("preset", ""))
         if preset:
             initial.update(zip(("ar", "fr", "en"), preset, strict=True))
-        return {
-            "minimum_age": 4,
-            "icon": "earth",
-            **initial,
-        }
+        return initial
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.minimum_age = 4
+            obj.icon = "earth"
+        super().save_model(request, obj, form, change)
 
     def get_form(self, request, obj=None, **kwargs):
         if obj is None and request.user.has_perm("school.add_level"):
@@ -235,7 +237,7 @@ class Programs(LocalizedList, ModelAdmin):
         return super().get_form(request, obj, **kwargs)
 
     def get_fieldsets(self, request, obj=None):
-        fields = ["active", "image", "icon", "minimum_age"]
+        fields = ["active", "image"]
         if obj is None and request.user.has_perm("school.add_level"):
             fields.append("standard_levels")
         return [
@@ -547,7 +549,7 @@ class Students(IdentityEditor):
         (translated("Identité de l’enfant"), {"fields": ("name", "birth", "age")}),
         (translated("Suivi pédagogique"), {"fields": ("eligibility", "notes")}),
     )
-    list_display = ("name", "age", "families", "eligibility")
+    list_display = ("name", "age_years", "families", "eligibility")
     search_fields = ("name", "applications__request__parent__name")
     readonly_fields = ("age", "eligibility")
 
@@ -555,9 +557,13 @@ class Students(IdentityEditor):
         return (
             super()
             .get_queryset(request)
-            .select_related("trial")
+            .select_related("trial__parent")
             .prefetch_related("applications__request__parent")
         )
+
+    @admin.display(description=translated("Âge"), ordering="-birth")
+    def age_years(self, obj):
+        return obj.age
 
     @admin.display(description=translated("families"))
     def families(self, obj):
@@ -571,8 +577,18 @@ class Students(IdentityEditor):
         trial = getattr(obj, "trial", None)
         if not trial:
             return "—"
+        appointment = ""
+        if trial.start and trial.status in ("pending", "scheduled", "completed"):
+            local = trial.start.astimezone(ZoneInfo(trial.parent.timezone))
+            appointment = format_html(
+                '<time datetime="{}" dir="ltr">{} · <strong>{}</strong></time><small dir="ltr">{}</small>',
+                local.isoformat(),
+                local.strftime("%d/%m/%Y"),
+                local.strftime("%H:%M"),
+                trial.parent.gmt_offset(trial.start),
+            )
         return format_html(
-            '<a class="trial-state" href="{}">{}</a>',
+            '<a class="trial-state" href="{}"><span>{}</span>{}</a>',
             reverse(
                 "admin:school_trial_plan"
                 if trial.status == "none"
@@ -580,6 +596,7 @@ class Students(IdentityEditor):
                 args=[trial.pk],
             ),
             trial.get_status_display(),
+            appointment,
         )
 
 

@@ -230,29 +230,90 @@ textarea[name$=ar] { direction: rtl; }
 }
 .subject-picker select { background: white; min-width: min(100%,240px); }
 .subject-picker button { background: var(--gold); font-weight: 700; justify-content: center; }
-.change-form #content-main fieldset.module:not(.tab) > h2 {
-  border-inline-start: 4px solid #d69e42;
-  background: #edf3f9;
-  color: #102f50;
-  font-size: 16px;
-  padding-inline: 16px;
-  height: 44px;
-  border-radius: 10px;
-  margin-bottom: 10px;
-}
-.change-form #content-main fieldset.module > div:last-child {
+/* Academy form panels */
+.change-form #content-main fieldset.module:not(.tab):not(.ml-3) {
+  border: 1px solid #e4dbc9;
+  border-radius: 16px;
   background: white;
-  border-radius: 14px;
-  box-shadow: 0 5px 18px #102f5007;
+  box-shadow: 0 5px 18px #0c284808;
+}
+.change-form #content-main fieldset.module:not(.tab) > h2,
+.change-form #content-main .inline-group > h2 {
+  background: linear-gradient(110deg,#0c2848,#173f61e8),url(pattern.svg) center/85px;
+  color: white;
+  font-size: 16px;
+  padding: 10px 18px;
+  height: auto;
+  min-height: 46px;
+  gap: 10px;
+  border-radius: 15px 15px 0 0;
+  margin: 0;
+}
+.change-form #content-main fieldset.module > h2::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background: #f2ca78;
+  transform: rotate(45deg);
+  border-radius: 2px;
+}
+.change-form #content-main fieldset.module > h2 + .leading-relaxed {
+  max-width: none;
+  background: #fff9ee;
+  color: #674b20;
+  margin: 0;
+  padding: 12px 18px;
+  line-height: 1.8;
+}
+.change-form #content-main fieldset.module > .form-rows {
+  background: white;
+  border: 0;
+  border-radius: 15px;
+  box-shadow: none;
+}
+.change-form #content-main .form-rows > .form-row {
+  padding: 15px 18px;
+  border-color: #e8edf1;
+  border-bottom-style: solid;
+}
+.change-form #content-main .form-rows > .form-row:focus-within {
+  background: #fffcf5;
+  box-shadow: inset 0 -1px #eaca8f;
 }
 .change-form #content-main fieldset label { color: #153958; font-weight: 600; }
-.change-form #content-main fieldset :is(textarea,input[type=text],input[type=email],input[type=number],select) {
-  border-radius: 10px;
-  background-color: #fbfcfe;
-  border-color: #d4deea;
+.change-form #content-main fieldset :is(textarea,input[type=text],input[type=email],input[type=number],input[type=url],select),
+.plan-fields input, #login-form :is(input[type=text],input[type=password]) {
+  border-radius: 11px;
+  background-color: #fcfcfa;
+  border: 1px solid #ccd7df;
+  color: #123352;
+  box-shadow: 0 2px 4px #0c284805;
+}
+.change-form #content-main fieldset input[type=checkbox] { accent-color: #103456; }
+.change-form #content-main fieldset input[type=checkbox]:checked:not(.hidden) { background-color: #12395b; }
+.change-form #content-main fieldset .errorlist { color: #a3202b; }
+.change-form #page :is(button,input)[name="_save"], #login-form button[type=submit] {
+  background: #0c2848;
+  color: white;
+  border: 1px solid #d5a34a;
+  border-radius: 24px;
+  padding-inline: 24px;
+}
+.change-form #page :is(button,input)[name="_save"]:hover, #login-form button[type=submit]:hover {
+  background: #19466a;
+}
+@media(max-width: 640px) {
+  .change-form #content-main .form-rows > .form-row { padding: 12px; }
+  .change-form #content-main fieldset.module > h2 + .leading-relaxed { padding: 10px 12px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .change-form #content-main .form-rows > .form-row, .trial-state {
+    transition: background-color .2s, box-shadow .2s, border-color .2s;
+  }
+  .change-form #content-main fieldset.module:not(.ml-3) { animation: office-rise .26s ease-out; }
 }
 .change-form #content-main input[lang] { width: 100%; max-width: 30rem; min-height: 42px; }
-.change-form #content-main input[name=minimum_age] { width: 7rem; }
+
 .change-form #content-main input[type=email] { max-width: 27rem; direction: ltr; }
 .change-form #content-main textarea[lang] {
   line-height: 1.8;
@@ -530,3 +591,47 @@ textarea[name$=ar] { direction: rtl; }
 .plan-lesson footer { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
 .plan-lesson button { background: var(--ink); color: white; padding: 10px 20px; border-radius: 24px; cursor: pointer; }
 .plan-lesson button:hover { background: #184975; }
+
+.trial-state:has(time) {
+  display: inline-grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 7px 14px;
+  border-radius: 12px;
+  background: #fffaf0;
+  border-color: #e6c88f;
+  line-height: 1.45;
+  text-decoration: none;
+}
+.trial-state time { white-space: nowrap; font-size: 14px; font-variant-numeric: tabular-nums; }
+.trial-state time strong { color: #885610; }
+.trial-state small { font-weight: 500; color: #47637e; }
+.trial-state:focus-visible, .trial-state:hover { box-shadow: 0 4px 12px #0c284815; }
+@media(max-width: 680px) {
+  .model-student #result_list :is(thead,tbody) { display: block; }
+  .model-student #result_list thead th:not(.action-checkbox-column) { display: none; }
+  .model-student #result_list .data-row {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    padding: 12px;
+    gap: 6px;
+    border-top: 2px solid #e5cd9a;
+  }
+  .model-student #main #result_list .data-row > :is(td,th) {
+    display: block;
+    width: auto;
+    height: auto;
+    white-space: normal;
+    border: none;
+    padding: 4px;
+    text-align: start;
+  }
+  .model-student #result_list .data-row > :has(input.action-select) { justify-self: end; grid-area: 1/2; }
+  .model-student #result_list .field-name { grid-area: 1/1; font-weight: 700; }
+  .model-student #result_list .field-age_years { grid-area: 2/1; }
+  .model-student #result_list .field-families { grid-area: 3/1; unicode-bidi: plaintext; }
+  .model-student #result_list .field-eligibility { grid-area: 2/2/4/3; align-self: center; }
+  .model-student .field-age_years::before { content: "Âge · "; }
+  [dir=rtl] .model-student .field-age_years::before { content: "العمر · "; }
+  .model-student .trial-state { padding-inline: 9px; }
+}

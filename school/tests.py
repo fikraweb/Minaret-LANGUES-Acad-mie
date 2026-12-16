@@ -233,8 +233,8 @@ class Platform(TestCase):
         self.assertContains(self.client.get("/admin/login/"), "العربية")
         self.client.force_login(get_user_model().objects.create_superuser("manager"))
         for lang, direction, heading, field in [
-            ("ar", "rtl", "لوحة التحكم", "السن الأدنى"),
-            ("fr", "ltr", "Tableau de bord", "minimum age"),
+            ("ar", "rtl", "لوحة التحكم", "اسم المادة"),
+            ("fr", "ltr", "Tableau de bord", "nom de la matière"),
         ]:
             self.assertRedirects(
                 self.client.post(
@@ -272,13 +272,16 @@ class Platform(TestCase):
             "description_fr": "- Lire",
             "description_ar": "- القراءة",
             "description_en": "- Reading",
-            "icon": "earth",
-            "minimum_age": 4,
             "standard_levels": "on",
         }
         fields.update({"levels-TOTAL_FORMS": 0, "levels-INITIAL_FORMS": 0})
         self.assertEqual(self.client.post(url, fields).status_code, 302)
         subject = Program.objects.get(fr="Espagnol")
+        self.assertEqual((subject.minimum_age, subject.icon), (4, "earth"))
+        for path in [url, f"/admin/school/program/{subject.pk}/change/"]:
+            page = self.client.get(path)
+            self.assertNotContains(page, 'name="minimum_age"')
+            self.assertNotContains(page, 'name="icon"')
         self.assertContains(self.client.get("/ar/"), subject.ar)
         self.assertContains(self.client.get(f"/en/programs/{subject.pk}/"), "Reading")
         choices = self.client.get("/fr/register/").context["data"]["programs"]
@@ -375,6 +378,9 @@ class Platform(TestCase):
         self.assertEqual(trial.start.strftime("%H:%M"), "04:30")
         self.assertEqual(trial.end - trial.start, timedelta(hours=1))
         self.assertContains(self.client.get("/admin/school/trial/"), "10:15")
+        children = self.client.get("/admin/school/student/")
+        for text in ("01/01/2090", "10:15", "GMT+05:45"):
+            self.assertContains(children, text)
         self.client.post(url, {"date": "2090-01-01", "time": "11:00"})
         trial.refresh_from_db()
         self.assertEqual(trial.start.strftime("%H:%M"), "04:30")
