@@ -20,7 +20,6 @@ SECTIONS = [
             ("school.registration", "Inscriptions", "assignment"),
             ("school.student", "Élèves", "school"),
             ("school.trial", "Cours d’essai", "calendar_month"),
-            ("school.notification", "Notifications", "notifications"),
         ],
     ),
     (
@@ -37,18 +36,7 @@ SECTIONS = [
             ("school.program", "Programmes", "auto_stories"),
             ("school.teacher", "Enseignants", "co_present"),
             ("school.content", "Contenu du site", "edit_note"),
-            ("school.faq", "Questions fréquentes", "help"),
             ("school.settings", "Paramètres", "settings"),
-        ],
-    ),
-    (
-        "Accès et sécurité",
-        [
-            ("auth.user", "Utilisateurs", "manage_accounts"),
-            ("auth.group", "Groupes", "groups"),
-            ("axes.accessattempt", "Tentatives", "shield"),
-            ("axes.accesslog", "Connexions", "history"),
-            ("axes.accessfailurelog", "Échecs de connexion", "lock"),
         ],
     ),
 ]

@@ -1,18 +1,25 @@
 import csv
+from datetime import UTC, datetime, timedelta
 from typing import ClassVar
 
 from django import forms
 from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Count
+from django.forms.utils import from_current_timezone
 from django.http import HttpResponse
-from django.urls import reverse
+from django.shortcuts import get_object_or_404, redirect
+from django.template.response import TemplateResponse
+from django.urls import path, reverse
+from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.translation import get_language
 from unfold.admin import ModelAdmin, StackedInline, TabularInline
 from unfold.widgets import UnfoldAdminTextInputWidget
 
 from .countries import country_name
-from .delivery import configured, meeting
+from .delivery import meeting
 from .family import FamilyOverview
 from .models import (
     FAQ,
@@ -55,7 +62,6 @@ def dashboard(request, context):
         (Registration, "Demandes", "assignment"),
         (Student, "Élèves", "school"),
         (Trial, "Cours d’essai", "calendar_month"),
-        (Notification, "Non lues", "notifications"),
     ]:
         title = localize(title)
         name = model._meta.model_name
@@ -81,14 +87,11 @@ def dashboard(request, context):
                     ],
                 )
             )
-        elif model is Notification:
-            total = model.objects.filter(read=False).count()
-            url += "?read__exact=0"
         else:
             total = model.objects.count()
         if model is Trial:
-            title = localize("Essais confirmés")
-            total = counts.get("scheduled", 0)
+            title = localize("Essais programmés")
+            total = counts.get("scheduled", 0) + counts.get("pending", 0)
         cards.append((title, total, icon, url))
     context.update(title=localize("Tableau de bord"), cards=cards, plots=plots)
     return context
@@ -335,31 +338,7 @@ class Config(Existing):
             translated("Réseaux sociaux"),
             {"fields": ("instagram", "tiktok", "facebook", "youtube")},
         ),
-        (
-            translated("Notifications"),
-            {
-                "fields": (
-                    "notify_email",
-                    "notify_whatsapp",
-                    "confirm_parents",
-                    "integrations",
-                )
-            },
-        ),
     )
-    readonly_fields = ("integrations",)
-
-    @admin.display(description=translated("integrations"))
-    def integrations(self, obj):
-        return " · ".join(
-            channel
-            + (
-                " : clés présentes"
-                if configured(channel)
-                else " : non configuré (voir README)"
-            )
-            for channel in ["Resend", "WhatsApp"]
-        )
 
 
 class IdentityEditor(FamilyOverview, Existing):
@@ -594,7 +573,12 @@ class Students(IdentityEditor):
             return "—"
         return format_html(
             '<a class="trial-state" href="{}">{}</a>',
-            reverse("admin:school_trial_change", args=[trial.pk]),
+            reverse(
+                "admin:school_trial_plan"
+                if trial.status == "none"
+                else "admin:school_trial_change",
+                args=[trial.pk],
+            ),
             trial.get_status_display(),
         )
 
@@ -623,7 +607,7 @@ def send_meet(modeladmin, request, queryset):
             )
             continue
         meeting(trial)
-        modeladmin.message_user(request, "Consultez le résultat dans Notifications.")
+        modeladmin.message_user(request, localize("Demande d’envoi traitée."))
 
 
 @admin.action(
@@ -645,7 +629,7 @@ def send_teacher(modeladmin, request, queryset):
             )
             continue
         meeting(trial, teacher=True)
-        modeladmin.message_user(request, "Consultez le résultat dans Notifications.")
+        modeladmin.message_user(request, localize("Demande d’envoi traitée."))
 
 
 class TrialStatus(admin.SimpleListFilter):
@@ -653,10 +637,15 @@ class TrialStatus(admin.SimpleListFilter):
     parameter_name = "status__exact"
 
     def lookups(self, request, model_admin):
-        return [(key, localize(label)) for key, label in Trial.STATES.items()]
+        return [
+            ("planned", localize("Essais programmés")),
+            *((key, localize(label)) for key, label in Trial.STATES.items()),
+        ]
 
     def queryset(self, request, queryset):
-        state = self.value() or "scheduled"
+        state = self.value() or "planned"
+        if state == "planned":
+            return queryset.filter(status__in=("pending", "scheduled"))
         return queryset if state == "all" else queryset.filter(status=state)
 
     def choices(self, changelist):
@@ -665,7 +654,7 @@ class TrialStatus(admin.SimpleListFilter):
             ("all", localize("Toutes les séances")),
         ]:
             yield {
-                "selected": (self.value() or "scheduled") == value,
+                "selected": (self.value() or "planned") == value,
                 "query_string": changelist.get_query_string(
                     {self.parameter_name: value}
                 ),
@@ -688,13 +677,88 @@ def trial_profile(obj):
     return None
 
 
+class PlanForm(forms.Form):
+    date = forms.DateField(
+        label=translated("Date"),
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+    )
+    time = forms.TimeField(
+        label=translated("Heure locale"),
+        widget=forms.TimeInput(format="%H:%M", attrs={"type": "time"}),
+    )
+
+    def clean(self):
+        values = super().clean()
+        if "date" in values and "time" in values:
+            start = from_current_timezone(
+                datetime.combine(values["date"], values["time"])
+            ).astimezone(UTC)
+            if start <= timezone.now():
+                raise forms.ValidationError(localize("Choisissez un horaire futur."))
+            values["start"] = start
+        return values
+
+
 @admin.register(Trial)
 class Trials(Existing):
+    def get_urls(self):
+        return [
+            path(
+                "<int:pk>/plan/",
+                self.admin_site.admin_view(self.plan),
+                name="school_trial_plan",
+            ),
+            *super().get_urls(),
+        ]
+
+    @transaction.atomic
+    def plan(self, request, pk):
+        trials = Trial.objects.select_related("parent", "student")
+        if request.method == "POST":
+            trials = trials.select_for_update()
+        trial = get_object_or_404(trials, pk=pk)
+        if not self.has_change_permission(request, trial):
+            raise PermissionDenied
+        if trial.status != "none":
+            return redirect("admin:school_trial_change", trial.pk)
+        with timezone.override(ZoneInfo(trial.parent.timezone)):
+            form = PlanForm(request.POST if request.method == "POST" else None)
+            form.fields["date"].widget.attrs["min"] = timezone.localdate().isoformat()
+            if form.is_valid():
+                trial.start = form.cleaned_data["start"]
+                trial.end = trial.start + timedelta(hours=1)
+                trial.status = "pending"
+                trial.save()
+                self.log_change(request, trial, "Date et heure du cours programmées")
+                self.message_user(
+                    request, localize("Cours programmé en attente de confirmation.")
+                )
+                return redirect("admin:school_trial_changelist")
+            context = {
+                **self.admin_site.each_context(request),
+                "title": localize("Programmer le cours d’essai"),
+                "opts": self.model._meta,
+                "trial": trial,
+                "form": form,
+            }
+        return TemplateResponse(request, "admin/trial_plan.html", context)
+
     fieldsets = (
         (translated("Participants"), {"fields": ("student", "recipient", "teacher")}),
         (translated("Rendez-vous"), {"fields": ("status", "start", "end", "local")}),
         (translated("Accès au cours"), {"fields": ("meet", "verified")}),
     )
+
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        if (
+            request.method == "GET"
+            and object_id.isdecimal()
+            and self.has_change_permission(request)
+            and Trial.objects.filter(pk=object_id, status="none").exists()
+        ):
+            return self.plan(request, int(object_id))
+        return super().change_view(request, object_id, form_url, extra_context)
+
     list_before_template = "admin/trial_tabs.html"
     list_display = (
         "child_name",

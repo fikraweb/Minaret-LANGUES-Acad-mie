@@ -510,3 +510,23 @@ textarea[name$=ar] { direction: rtl; }
   [dir=rtl] .model-trial .field-lesson_time::before { content: "توقيت الأسرة"; }
   [dir=rtl] .model-trial .field-status::before { content: "الحالة"; }
 }
+.plan-lesson {
+  max-width: 600px;
+  margin: 3vh auto;
+  border: 1px solid #dce4ed;
+  background: white;
+  border-radius: 18px;
+  box-shadow: 0 12px 38px #0c284810;
+  color: var(--ink);
+  overflow: hidden;
+}
+.plan-lesson header { background: var(--ink); color: white; padding: 24px; }
+.plan-lesson header span, .plan-lesson header bdi { color: var(--gold); }
+.plan-lesson h1 { font-size: 21px; margin: 6px 0; font-weight: 700; }
+.plan-lesson > div { padding: 24px; line-height: 1.8; }
+.plan-fields { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr)); margin: 20px 0; }
+.plan-fields input { display: block; width: 100%; min-width: 0; padding: 10px; border-radius: 10px; border: 1px solid #bacada; background: #f7fafc; direction: ltr; font-size: 16px; }
+.plan-lesson .errorlist { color: #ac2525; }
+.plan-lesson footer { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.plan-lesson button { background: var(--ink); color: white; padding: 10px 20px; border-radius: 24px; cursor: pointer; }
+.plan-lesson button:hover { background: #184975; }

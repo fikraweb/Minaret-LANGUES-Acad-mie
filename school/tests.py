@@ -351,6 +351,34 @@ class Platform(TestCase):
         self.assertTrue(Notification.objects.filter(state="Échec").exists())
         self.assertEqual(Registration.objects.count(), 1)
 
+    def test_plan_trial(self):
+        record = self.register()
+        trial = Trial.objects.first()
+        record.parent.timezone = "Asia/Kathmandu"
+        record.parent.save()
+        self.client.force_login(get_user_model().objects.create_superuser("planner"))
+        home = self.client.get("/admin/")
+        for item in ["school/notification/", "school/faq/", "Accès et sécurité"]:
+            self.assertNotContains(home, item)
+        url = f"/admin/school/trial/{trial.pk}/plan/"
+        self.assertContains(self.client.get("/admin/school/student/"), url)
+        self.assertContains(self.client.get(url), 'type="time"')
+        self.client.post(url, {"date": "2000-01-01", "time": "10:00"})
+        trial.refresh_from_db()
+        self.assertEqual(trial.status, "none")
+        self.assertRedirects(
+            self.client.post(url, {"date": "2090-01-01", "time": "10:15"}),
+            "/admin/school/trial/",
+        )
+        trial.refresh_from_db()
+        self.assertEqual(trial.status, "pending")
+        self.assertEqual(trial.start.strftime("%H:%M"), "04:30")
+        self.assertEqual(trial.end - trial.start, timedelta(hours=1))
+        self.assertContains(self.client.get("/admin/school/trial/"), "10:15")
+        self.client.post(url, {"date": "2090-01-01", "time": "11:00"})
+        trial.refresh_from_db()
+        self.assertEqual(trial.start.strftime("%H:%M"), "04:30")
+
     def test_trial_agenda(self):
         self.register()
         self.client.force_login(get_user_model().objects.create_superuser("agenda"))
