@@ -828,7 +828,7 @@ textarea[name$=ar] { direction: rtl; }
   margin: 0 auto;
   overflow-wrap: anywhere;
 }
-.compose-mail label, .compose-mail iframe, .compose-mail button {
+.compose-mail label, .compose-mail button {
   display: block;
   margin-top: 16px;
   font-weight: 600;
@@ -852,10 +852,13 @@ textarea[name$=ar] { direction: rtl; }
   border: 1px solid #ae782a;
   cursor: pointer;
 }
-.compose-mail iframe {
+.compose-mail button[value="send"] {
   width: 100%;
-  height: 65vh;
-  border-radius: 12px;
+  font-size: 17px;
+}
+.compose-mail button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
 }
 .compose-mail [role="alert"] {
   background: #fcf8ef;

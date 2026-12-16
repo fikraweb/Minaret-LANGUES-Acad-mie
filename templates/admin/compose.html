@@ -9,7 +9,7 @@
     {% elif status == "invalid" %}
         <p role="alert">{% if lang == "ar" %}تعذر التحقق من بيانات الإرسال المشفرة. أعد فتح صفحة الرسالة.{% else %}Échec de vérification des données chiffrées. Rouvrez la page.{% endif %}</p>
     {% else %}
-        <p class="mail-connected">{% if lang == "ar" %}مفتاح الإرسال متاح للتطبيق. عاين الرسالة قبل إرسالها.{% else %}Clé disponible. Prévisualisez votre message avant l’envoi.{% endif %}</p>
+        <p class="mail-connected">{% if lang == "ar" %}مفتاح الإرسال متاح للتطبيق.{% else %}Clé disponible.{% endif %}</p>
     {% endif %}
     <form method="post">
         {% csrf_token %}
@@ -17,14 +17,8 @@
         <label>{% if lang == "ar" %}لغة الرسالة{% else %}Langue du message{% endif %}{{ form.language }}</label>
         <label>{% if lang == "ar" %}الموضوع{% else %}Objet{% endif %}{{ form.subject }}</label>{{ form.subject.errors }}
         <label>{% if lang == "ar" %}نص الرسالة{% else %}Message{% endif %}{{ form.body }}</label>{{ form.body.errors }}
-        <button name="action" value="preview">{% if lang == "ar" %}معاينة الرسالة{% else %}Aperçu{% endif %}</button>
-        {% if preview %}
-            <iframe sandbox title="Email" srcdoc="{{ preview }}"></iframe>
-            {% if ready %}
-                <input type="hidden" name="ticket" value="{{ ticket }}">
-                <button name="action" value="send">{% if lang == "ar" %}إرسال إلى{% else %}Envoyer à{% endif %} <bdi>{{ form.recipient.value }}</bdi></button>
-            {% endif %}
-        {% endif %}
+        <input type="hidden" name="ticket" value="{{ ticket }}">
+        <button type="submit" name="action" value="send" {% if not ready %}disabled{% endif %}>{% if lang == "ar" %}إرسال{% else %}Envoyer{% endif %}</button>
     </form>
 </section>
 {% endblock %}

@@ -477,10 +477,14 @@ class Platform(TestCase):
             patch.dict("os.environ", {"RESEND_API_KEY": "test"}),
             patch("school.delivery.requests.post") as send,
         ):
-            page = self.client.post(url, data)
-            self.assertContains(page, "iframe")
+            self.client.cookies["minaret_admin_language"] = "ar"
+            page = self.client.get(url)
+            self.assertContains(page, 'value="send"')
+            self.assertContains(page, ">إرسال</button>")
+            self.assertNotContains(page, "iframe")
+            self.client.post(url, {**data, "action": "preview"})
             data.update(action="send", ticket=page.context["ticket"])
-            self.client.post(url, {**data, "recipient": "other@example.org"})
+            self.client.post(url, {**data, "recipient": "invalid"})
             send.assert_not_called()
             self.assertEqual(self.client.post(url, data).status_code, 302)
             send.assert_called_once()
@@ -488,7 +492,10 @@ class Platform(TestCase):
             self.assertEqual(payload["to"], [data["recipient"]])
             self.assertIn("administration@minaretclass.com", payload["from"])
             self.assertIn("&lt;script&gt;", payload["html"])
-            self.assertEqual(payload["html"], page.context["preview"])
+            self.assertIn("Minaret Langues Academy", payload["html"])
+            key = send.call_args.kwargs["headers"]["Idempotency-Key"]
+            self.client.post(url, data)
+            self.assertEqual(send.call_args.kwargs["headers"]["Idempotency-Key"], key)
 
     def test_candidate_receipt(self):
         from .mail_content import message
