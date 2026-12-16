@@ -26,7 +26,6 @@ SECTIONS = [
         "Familles",
         [
             ("school.parent", "Parents", "family_restroom"),
-            ("school.enrollment", "Parcours", "menu_book"),
             ("school.contact", "Messages archivés", "inbox"),
         ],
     ),

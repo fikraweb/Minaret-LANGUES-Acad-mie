@@ -561,14 +561,14 @@ textarea[name$=ar] { direction: rtl; }
   .model-trial .field-subjects::before { content: "Matières"; }
   .model-trial .field-communication::before { content: "Langue de communication"; }
   .model-trial .field-lesson_date::before { content: "Date"; }
-  .model-trial .field-lesson_time::before { content: "Heure locale"; }
+  .model-trial .field-lesson_time::before { content: "Heure du cours"; }
   .model-trial .field-status::before { content: "Statut"; }
   [dir=rtl] .model-trial .field-child_age::before { content: "العمر"; }
   [dir=rtl] .model-trial .field-country::before { content: "البلد"; }
   [dir=rtl] .model-trial .field-subjects::before { content: "المواد المختارة"; }
   [dir=rtl] .model-trial .field-communication::before { content: "لغة التواصل"; }
   [dir=rtl] .model-trial .field-lesson_date::before { content: "التاريخ"; }
-  [dir=rtl] .model-trial .field-lesson_time::before { content: "توقيت الأسرة"; }
+  [dir=rtl] .model-trial .field-lesson_time::before { content: "توقيت الحصة"; }
   [dir=rtl] .model-trial .field-status::before { content: "الحالة"; }
 }
 .plan-lesson {
@@ -714,4 +714,110 @@ textarea[name$=ar] { direction: rtl; }
   }
   .family-contact, .card-trial .trial-state { transition: transform .2s, box-shadow .2s; }
   .family-contact:hover, .card-trial .trial-state:hover { transform: translateY(-2px); box-shadow: 0 4px 10px #10355715; }
+}
+
+/* Registration directory */
+.registration-tools, .registration-tools h2, .registration-tools button,
+.open-family, .trial-delivery {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.registration-tools, .trial-delivery {
+  flex-wrap: wrap;
+  margin-block: 4px 18px;
+  padding: 16px 20px;
+  border-radius: 15px;
+  color: white;
+  background: linear-gradient(110deg,#0c2848,#133859eb),url(pattern.svg) center/95px;
+}
+.registration-tools { justify-content: space-between; }
+.registration-tools h2 { font-size: 20px; font-weight: 700; }
+.registration-tools h2 span {
+  background: #fff2d3;
+  color: #744d0c;
+  border-radius: 20px;
+  padding: 2px 11px;
+  font-size: 14px;
+}
+.registration-tools button, .trial-delivery button {
+  color: #102e4c;
+  background: #f5d28b;
+  font-size: 13px;
+  font-weight: 650;
+  border-radius: 20px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.registration-tools button span, .open-family span { font-size: 18px; }
+.model-registration #main #result_list thead th {
+  background: #f0f5fa;
+  color: #143654;
+  padding-block: 15px;
+  border-bottom: 2px solid #e7c78e;
+}
+.model-registration #main #result_list tbody :is(th,td) {
+  padding: 17px 12px;
+  line-height: 1.65;
+  vertical-align: middle;
+  border-color: #e6ebf0;
+}
+.model-registration #result_list .field-parent a { font-weight: 700; color: #0b3458; }
+.model-registration .field-country { color: #415872; }
+.model-registration .field-registered time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.model-registration .open-family {
+  width: fit-content;
+  white-space: nowrap;
+  color: #153754;
+  background: #fff6e6;
+  border: 1px solid #edd09a;
+  padding: 7px 13px;
+  border-radius: 22px;
+  font-weight: 650;
+  font-size: 13px;
+}
+[dir=rtl] .open-family span { transform: scaleX(-1); }
+.model-registration .open-family:is(:hover,:focus-visible) { background: #103253; color: white; }
+@media(prefers-reduced-motion:no-preference) {
+  .open-family { transition: background-color .18s,color .18s,box-shadow .18s; }
+  .model-registration #result_list .data-row { transition: background-color .18s; }
+  .model-registration #result_list .data-row:is(:hover,:focus-within) { background: #fffbf3; }
+}
+@media(max-width: 840px) {
+  .registration-tools { padding: 13px; }
+  .registration-tools h2 { font-size: 16px; }
+  .registration-tools button { padding: 7px 10px; font-size: 12px; gap: 4px; }
+  .model-registration #result_list thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .model-registration #result_list tbody { display: block; }
+  .model-registration #result_list .data-row {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    padding: 15px;
+    gap: 10px;
+    border-top: 2px solid #e5cd9a;
+  }
+  .model-registration #main #result_list .data-row > :is(td,th) {
+    display: block;
+    height: auto;
+    width: auto;
+    white-space: normal;
+    border: none;
+    padding: 0;
+    text-align: start;
+    align-self: center;
+  }
+  .model-registration .field-parent, .model-registration .field-children { grid-column: 1/-1; }
+  .model-registration .field-country { grid-column: 1; }
+  .model-registration .field-open_file { grid-column: 2; grid-row: 3/5; }
+  .model-registration .field-parent::before, .model-registration .field-children::before {
+    display: block;
+    color: #835719;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: none;
+  }
+  .model-registration .field-parent::before { content: "Parent"; }
+  .model-registration .field-children::before { content: "Enfants"; }
+  [dir=rtl] .model-registration .field-parent::before { content: "ولي الأمر"; }
+  [dir=rtl] .model-registration .field-children::before { content: "الأطفال"; }
 }

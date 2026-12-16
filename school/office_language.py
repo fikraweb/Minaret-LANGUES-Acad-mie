@@ -26,12 +26,15 @@ def label(text):
 translated = lazy(label, str)
 
 AR = {
+    "Nom, e-mail ou WhatsApp": "الاسم أو البريد الإلكتروني أو واتساب",
     "Programmée": "مبرمجة",
     "Âge": "العمر",
     "Matières choisies": "المواد المختارة",
     "Langue de communication": "لغة التواصل",
     "Date": "التاريخ",
-    "Heure locale": "توقيت الأسرة",
+    "Heure du cours": "توقيت الحصة",
+    "Date d’inscription": "تاريخ التسجيل",
+    "Voir la fiche": "عرض الملف",
     "Essais programmés": "الحصص المبرمجة",
     "Programmer le cours d’essai": "برمجة الحصة التجريبية",
     "Choisissez un horaire futur.": "اختر موعداً في المستقبل.",

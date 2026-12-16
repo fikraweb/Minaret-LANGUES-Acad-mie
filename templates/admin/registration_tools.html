@@ -1,0 +1,11 @@
+{% load i18n %}
+{% get_current_language as lang %}
+<div class="registration-tools">
+    <h2>{% if lang == "ar" %}التسجيلات{% else %}Inscriptions{% endif %} <span>{{ cl.result_count }}</span></h2>
+    {% if request.user.is_superuser %}
+    <form method="post">
+        {% csrf_token %}
+        <button name="_export_csv" value="1" type="submit"><span class="material-symbols-outlined" aria-hidden="true">download</span>{% if lang == "ar" %}تصدير النتائج{% else %}Exporter les résultats{% endif %} CSV</button>
+    </form>
+    {% endif %}
+</div>

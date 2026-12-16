@@ -1,0 +1,9 @@
+{% load i18n %}
+{% get_current_language as lang %}
+{% if has_change_permission and original.status == 'scheduled' %}
+<form method="post" class="trial-delivery">
+    {% csrf_token %}
+    <button type="submit" name="_send_link" value="parent">{% if lang == "ar" %}إرسال رابط الحصة لولي الأمر{% else %}Envoyer le lien au parent{% endif %}</button>
+    <button type="submit" name="_send_link" value="teacher">{% if lang == "ar" %}إرسال رابط الحصة للأستاذ{% else %}Envoyer le lien à l’enseignant{% endif %}</button>
+</form>
+{% endif %}

@@ -465,6 +465,16 @@ class Platform(TestCase):
             self.assertEqual(send.call_args.args[1], t.parent.email)
             meeting(t, teacher=True)
             self.assertEqual(send.call_args.args[1], t.teacher.private_email)
+        self.client.force_login(get_user_model().objects.create_superuser("dispatcher"))
+        path = f"/admin/school/trial/{t.pk}/change/"
+        self.assertContains(self.client.get(path), 'name="_send_link"', count=2)
+        with patch("school.admin.meeting") as send:
+            self.assertEqual(
+                self.client.post(path, {"_send_link": "parent"}).status_code, 302
+            )
+            send.assert_called_once_with(t)
+            self.client.post(path, {"_send_link": "teacher"})
+            send.assert_called_with(t, teacher=True)
         page = self.client.get("/ar/team/")
         self.assertNotContains(page, t.teacher.private_email)
         self.assertNotContains(page, t.meet)
@@ -641,5 +651,18 @@ class Platform(TestCase):
             {"pupils__choices__level__program__id__exact": 1},
         ]:
             self.assertContains(self.client.get(url, filters), "Parent Test")
-        result = self.client.post(url, {"action": "export", "_selected_action": r.pk})
+        self.client.post("/admin/language/", {"language": "ar", "next": "/admin/"})
+        page = self.client.get(url)
+        self.assertContains(page, "عرض الملف")
+        for text in (
+            'name="action"',
+            "_selected_action",
+            "column-status",
+            "المسارات الدراسية",
+        ):
+            self.assertNotContains(page, text)
+        trials = self.client.get("/admin/school/trial/?status__exact=all")
+        self.assertContains(trials, "توقيت الحصة")
+        self.assertNotContains(trials, "_selected_action")
+        result = self.client.post(url, {"_export_csv": "1"})
         self.assertTrue(result["Content-Type"].startswith("text/csv"))

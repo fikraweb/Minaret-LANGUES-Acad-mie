@@ -16,7 +16,8 @@ from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.html import format_html
 from django.utils.translation import get_language
-from unfold.admin import ModelAdmin, StackedInline, TabularInline
+from unfold.admin import ModelAdmin as UnfoldModelAdmin
+from unfold.admin import StackedInline, TabularInline
 from unfold.widgets import UnfoldAdminTextInputWidget
 
 from .countries import country_name
@@ -96,6 +97,10 @@ def dashboard(request, context):
         cards.append((title, total, icon, url))
     context.update(title=localize("Tableau de bord"), cards=cards, plots=plots)
     return context
+
+
+class ModelAdmin(UnfoldModelAdmin):
+    actions = None
 
 
 class Existing(ModelAdmin):
@@ -499,7 +504,34 @@ class ResidenceFilter(admin.SimpleListFilter):
 
 @admin.register(Registration)
 class Requests(FamilyOverview, ModelAdmin):
-    list_display = ("parent", "country", "status", "created")
+    list_display = ("parent", "country", "registered", "open_file")
+    list_before_template = "admin/registration_tools.html"
+    search_help_text = translated("Nom, e-mail ou WhatsApp")
+
+    @admin.display(description=translated("Date d’inscription"), ordering="created")
+    def registered(self, obj):
+        return format_html(
+            '<time dir="ltr" datetime="{}">{}</time>',
+            obj.created.isoformat(),
+            obj.created.strftime("%d/%m/%Y"),
+        )
+
+    @admin.display(description=translated("Dossier"))
+    def open_file(self, obj):
+        return format_html(
+            '<a class="open-family" href="{}">{} <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a>',
+            reverse("admin:school_registration_change", args=[obj.pk]),
+            localize("Voir la fiche"),
+        )
+
+    def changelist_view(self, request, extra_context=None):
+        if request.method == "POST" and "_export_csv" in request.POST:
+            if not self.has_export_permission(request) or not self.has_view_permission(
+                request
+            ):
+                raise PermissionDenied
+            return export(self, request, self.get_changelist_instance(request).queryset)
+        return super().changelist_view(request, extra_context)
 
     def get_queryset(self, request):
         return (
@@ -523,7 +555,6 @@ class Requests(FamilyOverview, ModelAdmin):
         "created",
     )
     fieldsets = ((translated("Suivi de la demande"), {"fields": ("status", "notes")}),)
-    actions = (export,)
 
     def has_add_permission(self, request):
         return False
@@ -676,7 +707,7 @@ class PlanForm(forms.Form):
         widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
     )
     time = forms.TimeField(
-        label=translated("Heure locale"),
+        label=translated("Heure du cours"),
         widget=forms.TimeInput(format="%H:%M", attrs={"type": "time"}),
     )
 
@@ -765,6 +796,16 @@ class Trials(Existing):
     )
 
     def change_view(self, request, object_id, form_url="", extra_context=None):
+        if request.method == "POST" and "_send_link" in request.POST:
+            trial = get_object_or_404(self.get_queryset(request), pk=object_id)
+            if not self.has_change_permission(request, trial):
+                raise PermissionDenied
+            handler = {"parent": send_meet, "teacher": send_teacher}.get(
+                request.POST["_send_link"]
+            )
+            if handler:
+                handler(self, request, [trial])
+            return redirect("admin:school_trial_change", trial.pk)
         if (
             request.method == "GET"
             and object_id.isdecimal()
@@ -839,7 +880,7 @@ class Trials(Existing):
             )
         return None
 
-    @admin.display(description=translated("Heure locale"), ordering="start")
+    @admin.display(description=translated("Heure du cours"), ordering="start")
     def lesson_time(self, obj):
         if obj.start:
             return format_html(
@@ -850,10 +891,7 @@ class Trials(Existing):
 
     search_fields = ("student__name", "parent__name")
     readonly_fields = ("student", "recipient", "local")
-    actions = (
-        send_meet,
-        send_teacher,
-    )
+    change_form_outer_after_template = "admin/trial_delivery.html"
     inlines = (Log,)
 
     @admin.display(description=translated("recipient"))
