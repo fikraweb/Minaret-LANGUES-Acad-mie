@@ -29,7 +29,6 @@ export class Academy extends Container<Env> {
   envVars = {
     SECRET_KEY: this.env.SECRET_KEY,
     DATABASE_URL: this.env.DATABASE_URL,
-    ACADEMY_MAIL_TOKEN: this.env.RESEND_API_KEY?.trim() || "",
     TRUST_PROXY: "1",
     HOSTS: this.env.HOSTS || ".workers.dev",
     CF_ACADEMY: "1",
@@ -53,6 +52,20 @@ export class Academy extends Container<Env> {
       return new Response(null, { status: 201 });
     },
   };
+}
+
+// Bind the encrypted mail credential to one internal request. The container
+// and Worker already share SECRET_KEY, independently of the mail binding.
+async function sealMail(secret: string, token: string, scope: string) {
+  const utf8 = new TextEncoder();
+  const material = await crypto.subtle.digest("SHA-256", utf8.encode("academy-mail-v1:" + secret));
+  const key = await crypto.subtle.importKey("raw", material, "AES-GCM", false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const payload = JSON.stringify([Math.floor(Date.now() / 1000), token]);
+  const cipher = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: utf8.encode(scope) }, key, utf8.encode(payload),
+  );
+  return btoa(String.fromCharCode(...iv, ...new Uint8Array(cipher)));
 }
 
 export default {
@@ -87,8 +100,17 @@ export default {
       return new Response("Service unavailable", { status: 503 });
     const proxy = new Request(request);
     proxy.headers.set("X-Academy-Host", url.host);
-    // Only expose presence to the private app, never the secret in a header.
-    proxy.headers.set("X-Academy-Mail-Configured", env.RESEND_API_KEY?.trim() ? "1" : "0");
+    proxy.headers.delete("X-Academy-Mail");
+    proxy.headers.delete("X-Academy-Mail-Configured");
+    const needsMail = url.pathname === "/admin/compose/" ||
+      (request.method === "POST" && (url.pathname.startsWith("/admin/") ||
+        /^\/(ar|fr|en)\/(apply|careers)\/$/.test(url.pathname)));
+    const token = env.RESEND_API_KEY?.trim();
+    if (needsMail && token) {
+      proxy.headers.set("X-Academy-Mail", await sealMail(
+        env.SECRET_KEY, token, request.method + " " + url.pathname,
+      ));
+    }
     proxy.headers.set(
       "X-Academy-IP",
       request.headers.get("CF-Connecting-IP") || "unknown",

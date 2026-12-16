@@ -8,18 +8,18 @@ from .models import Notification, Settings
 
 
 def mail_token():
-    name = "ACADEMY_MAIL_TOKEN" if os.getenv("CF_ACADEMY") == "1" else "RESEND_API_KEY"
-    return os.getenv(name, "").strip()
+    if os.getenv("CF_ACADEMY") == "1":
+        from academy.cloud import mail_credential
+
+        return mail_credential.get()
+    return os.getenv("RESEND_API_KEY", "").strip()
 
 
-def mail_status(request=None):
-    if os.getenv("CF_ACADEMY") == "1" and request is not None:
-        presence = request.META.get("HTTP_X_ACADEMY_MAIL_CONFIGURED")
-        if presence == "0":
-            return "missing"
-        if presence == "1" and not mail_token():
-            return "restart"
-    return "ready" if mail_token() else "missing"
+def mail_status():
+    token = mail_token()
+    if token is None:
+        return "invalid"
+    return "ready" if token else "missing"
 
 
 def configured(channel):

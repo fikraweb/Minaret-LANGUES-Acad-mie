@@ -52,7 +52,7 @@ def compose(request):
         request.POST if request.method == "POST" else None, initial=initial
     )
     preview = ticket = None
-    status = mail_status(request)
+    status = mail_status()
     ready = status == "ready"
     if form.is_valid():
         data = form.cleaned_data

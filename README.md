@@ -88,7 +88,7 @@ Les valeurs sont injectées dans l’environnement du processus. Aucun fichier .
 
 ### Intégrations
 
-Vérifier le domaine chez Resend, autoriser api.resend.com en HTTPS, définir le secret RESEND_API_KEY en production. Le Worker le transmet au démarrage du conteneur sous le nom ACADEMY_MAIL_TOKEN. Après rotation, redémarrer le conteneur. Les confirmations parentales sont rédigées en arabe. Les e-mails Meet sont déclenchés manuellement. Sans fournisseur, transmettre le lien uniquement par un canal privé vérifié.
+Vérifier le domaine chez Resend, autoriser api.resend.com en HTTPS, définir le secret RESEND_API_KEY en production. Le Worker transmet le secret chiffré uniquement aux requêtes de messagerie, sans redémarrage après rotation. Les confirmations parentales sont rédigées en arabe. Les e-mails Meet sont déclenchés manuellement. Sans fournisseur, transmettre le lien uniquement par un canal privé vérifié.
 
 Pour WhatsApp Business Cloud API, autoriser graph.facebook.com en HTTPS. Créer chez Meta un modèle français de langue fr avec un seul paramètre de corps texte pour la référence UUID. Configurer le numéro destinataire de l’académie au format international + suivi des chiffres, obtenir son accord et activer la préférence. Aucun détail d’enfant dans cette alerte.
 

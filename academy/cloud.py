@@ -1,9 +1,17 @@
 """Cloudflare-only adapters. The container has no public ingress."""
 
+import base64
+import hashlib
+import json
 import re
+import time
+from contextvars import ContextVar
 from urllib.parse import unquote, urlsplit
 
 import requests
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from django.conf import settings
 from django.core.files.storage import Storage
 
 
@@ -38,6 +46,27 @@ def database(dsn):
     }
 
 
+mail_credential = ContextVar("mail_credential", default="")
+
+
+def open_mail(request):
+    envelope = request.META.pop("HTTP_X_ACADEMY_MAIL", "")
+    if not envelope:
+        return ""
+    try:
+        data = base64.b64decode(envelope, validate=True)
+        key = hashlib.sha256(
+            ("academy-mail-v1:" + settings.SECRET_KEY).encode()
+        ).digest()
+        scope = f"{request.method} {request.path}".encode()
+        timestamp, token = json.loads(AESGCM(key).decrypt(data[:12], data[12:], scope))
+        if abs(time.time() - timestamp) <= 120 and isinstance(token, str) and token:
+            return token
+    except (InvalidTag, ValueError, TypeError):
+        pass
+    return None
+
+
 class Edge:
     def __init__(self, get_response):
         self.get_response = get_response
@@ -46,7 +75,11 @@ class Edge:
         request.META["HTTP_HOST"] = request.META.get("HTTP_X_ACADEMY_HOST", "")
         request.META["REMOTE_ADDR"] = request.META.get("HTTP_X_ACADEMY_IP", "unknown")
         request.META["HTTP_X_FORWARDED_PROTO"] = "https"
-        return self.get_response(request)
+        reset = mail_credential.set(open_mail(request))
+        try:
+            return self.get_response(request)
+        finally:
+            mail_credential.reset(reset)
 
 
 class Images(Storage):

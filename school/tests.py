@@ -400,26 +400,59 @@ class Platform(TestCase):
         self.assertEqual(self.client.get(path + "cv/").content, pdf)
 
     def test_cloud_mail_direct(self):
+        import base64
+        import hashlib
+        import os
+        import time
+
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        from django.conf import settings
         from django.test import RequestFactory
+
+        from academy.cloud import Edge
+
         from .delivery import mail_status, send_email
 
-        request = RequestFactory().get(
-            "/admin/compose/", HTTP_X_ACADEMY_MAIL_CONFIGURED="1"
-        )
+        key = hashlib.sha256(
+            ("academy-mail-v1:" + settings.SECRET_KEY).encode()
+        ).digest()
+
+        def envelope(timestamp):
+            iv = os.urandom(12)
+            data = json.dumps([timestamp, "sample"]).encode()
+            return base64.b64encode(
+                iv + AESGCM(key).encrypt(iv, data, b"POST /admin/compose/")
+            ).decode()
+
+        def process(request):
+            self.assertNotIn("HTTP_X_ACADEMY_MAIL", request.META)
+            if mail_status() == "ready":
+                send_email("reader@example.org", ("Test", "Body", "Body"), key="sample")
+            return mail_status()
+
         with (
-            patch.dict("os.environ", {"CF_ACADEMY": "1", "ACADEMY_MAIL_TOKEN": ""}),
+            patch.dict(os.environ, {"CF_ACADEMY": "1"}),
             patch("school.delivery.requests.post") as send,
         ):
-            self.assertEqual(mail_status(request), "restart")
-            request.META["HTTP_X_ACADEMY_MAIL_CONFIGURED"] = "0"
-            self.assertEqual(mail_status(request), "missing")
-            with self.assertRaises(ValueError):
-                send_email("reader@example.org", ("Test", "Body", "Body"))
+            factory = RequestFactory()
+            edge = Edge(process)
+            valid = envelope(time.time())
+            for payload in ["invalid", envelope(time.time() - 300)]:
+                self.assertEqual(
+                    edge(factory.post("/admin/compose/", HTTP_X_ACADEMY_MAIL=payload)),
+                    "invalid",
+                )
+            self.assertEqual(
+                edge(factory.get("/admin/compose/", HTTP_X_ACADEMY_MAIL=valid)),
+                "invalid",
+            )
             send.assert_not_called()
-            request.META["HTTP_X_ACADEMY_MAIL_CONFIGURED"] = "1"
-            with patch.dict("os.environ", {"ACADEMY_MAIL_TOKEN": " sample "}):
-                self.assertEqual(mail_status(request), "ready")
-                send_email("reader@example.org", ("Test", "Body", "Body"), key="sample")
+            self.assertEqual(
+                edge(factory.post("/admin/compose/", HTTP_X_ACADEMY_MAIL=valid)),
+                "ready",
+            )
+            self.assertEqual(mail_status(), "missing")
+            send.assert_called_once()
             self.assertEqual(send.call_args.args[0], "https://api.resend.com/emails")
             self.assertEqual(
                 send.call_args.kwargs["headers"],
