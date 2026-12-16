@@ -1,34 +1,60 @@
 <!doctype html>
 <html lang="{{ lang }}" dir="{{ dir }}">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ title }}</title></head>
-<body style="margin:0;background:#fcf8ef">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<style>
+:root {color-scheme:light dark;supported-color-schemes:light dark}
+@media (prefers-color-scheme:dark) {
+  .canvas {background-color:#081525!important}
+  .card {background-color:#102840!important;border-color:#354b60!important;color:#f4f6fa!important}
+  .heading,.accent {color:#ffda90!important}
+  .panel {background-color:#193753!important;color:#fff8e9!important;border-color:#e6b460!important}
+  .foot {background-color:#0c2035!important;border-color:#354b60!important;color:#c2d4e6!important}
+  .foot a,.meeting {color:#f6d397!important}
+  .action {background-color:#f3cb81!important;color:#0c2848!important}
+}
+[data-ogsc] .canvas {background-color:#081525!important}
+[data-ogsc] .card {background-color:#102840!important;color:#f4f6fa!important}
+[data-ogsc] .foot {background-color:#0c2035!important;color:#c2d4e6!important}
+[data-ogsc] .panel {background-color:#193753!important;color:#fff8e9!important}
+[data-ogsc] .accent,[data-ogsc] .heading,[data-ogsc] .foot a,[data-ogsc] .meeting {color:#ffda90!important}
+/* Gmail iOS inverts solid fills. Keep light lettering over the navy gradient. */
+u + .canvas .brand-screen {background:#000;mix-blend-mode:screen}
+u + .canvas .brand-difference {background:#000;mix-blend-mode:difference}
+u + .canvas .brand-section {color:#fff!important}
+</style>
+<title>{{ title }}</title></head>
+<body class="canvas" style="margin:0;background:#fcf8ef">
 <div style="display:none;max-height:0;overflow:hidden">{{ intro }}</div>
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#fcf8ef"><tr><td align="center" style="padding:18px 8px">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#ffffff" style="max-width:580px;border:1px solid #e7ddcd;border-radius:18px;overflow:hidden;font:16px/1.75 Tahoma,Arial,sans-serif;color:#0c2848">
-<tr><td align="center" bgcolor="#0c2848" style="padding:22px 8px;border-bottom:3px solid #e6b460;color:white">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" class="canvas" bgcolor="#fcf8ef"><tr><td align="center" style="padding:18px 8px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" class="card" bgcolor="#ffffff" style="max-width:580px;border:1px solid #e7ddcd;border-radius:18px;overflow:hidden;font:16px/1.75 Tahoma,Arial,sans-serif;color:#0c2848">
+<tr><td align="center" bgcolor="#0c2848" style="padding:22px 8px;background-color:#0c2848;background-image:linear-gradient(#0c2848,#0c2848);color:#ffffff">
 <img src="https://www.minaretclass.com/static/logo.jpg" width="76" height="76" alt="Minaret" style="border-radius:50%;display:block;margin:0 auto 8px">
+<div class="brand-screen"><div class="brand-difference">
 <strong dir="ltr" style="font: bold 21px Georgia,serif">Minaret Langues Academy</strong>
-<div style="color:#ffda90;font-size:14px;margin-top:4px">✦ &nbsp; {{ section }} &nbsp; ✦</div></td></tr>
+<div class="brand-section" style="color:#ffda90;font-size:14px;margin-top:4px">✦ &nbsp; {{ section }} &nbsp; ✦</div>
+</div></div></td></tr>
+<tr><td height="3" bgcolor="#e6b460" style="font-size:0;line-height:0;background-image:linear-gradient(#e6b460,#e6b460)">&nbsp;</td></tr>
 <tr><td dir="{{ dir }}" align="{{ align }}" style="padding:24px 22px">
-<h1 style="overflow-wrap:anywhere;font-size:23px;line-height:1.45;margin:0 0 12px">{{ title }}</h1>
+<h1 class="heading" style="overflow-wrap:anywhere;font-size:23px;line-height:1.45;margin:0 0 12px">{{ title }}</h1>
 {% if body %}
 <div style="line-height:1.9;overflow-wrap:anywhere;word-break:break-word">{{ body|linebreaksbr }}</div>
-<div style="margin-top:24px;padding-top:12px;border-top:2px solid #e6b460;color:#855719;font-weight:bold">{{ section }}<br><span dir="ltr">Minaret Langues Academy</span></div>
+<div class="accent" style="margin-top:24px;padding-top:12px;border-top:2px solid #e6b460;color:#855719;font-weight:bold">{{ section }}<br><span dir="ltr">Minaret Langues Academy</span></div>
 {% elif paragraphs %}
 {% for paragraph in paragraphs %}
-<p style="margin:0 0 14px;line-height:1.9;{% if forloop.counter == 4 %}padding:12px 16px;background:#fcf8ef;border-right:4px solid #ae782a;border-radius:8px;font-weight:bold;{% elif forloop.last %}font-weight:bold;color:#855719;{% endif %}">{{ paragraph }}</p>
+<p{% if forloop.counter == 4 %} class="panel"{% elif forloop.last %} class="accent"{% endif %} style="margin:0 0 14px;line-height:1.9;{% if forloop.counter == 4 %}padding:12px 16px;background:#fcf8ef;border-right:4px solid #ae782a;border-radius:8px;font-weight:bold;{% elif forloop.last %}font-weight:bold;color:#855719;{% endif %}">{{ paragraph }}</p>
 {% endfor %}
 {% else %}
 <p style="margin:0 0 18px">{{ intro }}</p>
-<div style="background:#fcf7eb;padding:16px;border-{{ align }}:4px solid #ce902e;border-radius:8px">
-<strong style="color:#83500b;font-size:14px">{{ label }}</strong><br>{{ detail|linebreaksbr }}
+<div class="panel" style="background:#fcf7eb;padding:16px;border-{{ align }}:4px solid #ce902e;border-radius:8px">
+<strong class="accent" style="color:#83500b;font-size:14px">{{ label }}</strong><br>{{ detail|linebreaksbr }}
 {% if time %}<div dir="ltr" style="font-size:22px;font-weight:bold">{{ time }}</div><span dir="ltr" style="font-size:14px">{{ zone }}</span>{% endif %}
 </div>
-<div align="center" style="margin:24px 0 16px"><a href="{{ url }}" style="display:inline-block;padding:11px 23px;color:white;background:#0c2848;text-decoration:none;border-radius:24px;font-weight:bold">{{ action }}</a></div>
-{% if time %}<div align="center" dir="ltr"><a style="color:#24577c;font-size:13px;overflow-wrap:anywhere" href="{{ url }}">{{ url }}</a></div>{% endif %}
+<div align="center" style="margin:24px 0 16px"><a class="action" href="{{ url }}" style="display:inline-block;padding:11px 23px;color:white;background:#0c2848;text-decoration:none;border-radius:24px;font-weight:bold">{{ action }}</a></div>
+{% if time %}<div align="center" dir="ltr"><a class="meeting" style="color:#24577c;font-size:13px;overflow-wrap:anywhere" href="{{ url }}">{{ url }}</a></div>{% endif %}
 {% endif %}
 </td></tr>
-<tr><td align="center" style="border-top:1px solid #ece4d5;padding:16px 10px;color:#4e6275;font-size:13px">
+<tr><td class="foot" align="center" style="border-top:1px solid #ece4d5;padding:16px 10px;color:#4e6275;font-size:13px">
 <a style="color:#123d60" href="mailto:administration@minaretclass.com">administration@minaretclass.com</a><br>
 <a style="color:#123d60" href="https://www.minaretclass.com">www.minaretclass.com</a> &nbsp; · &nbsp; <a href="https://wa.me/212777734170" style="color:#123d60">WhatsApp</a>
 </td></tr></table></td></tr></table></body></html>

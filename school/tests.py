@@ -502,6 +502,8 @@ class Platform(TestCase):
             self.assertIn("administration@minaretclass.com", payload["from"])
             self.assertIn("&lt;script&gt;", payload["html"])
             self.assertIn("Minaret Langues Academy", payload["html"])
+            self.assertIn("prefers-color-scheme:dark", payload["html"])
+            self.assertIn('class="brand-difference"', payload["html"])
             key = send.call_args.kwargs["headers"]["Idempotency-Key"]
             self.client.post(url, data)
             self.assertEqual(send.call_args.kwargs["headers"]["Idempotency-Key"], key)
