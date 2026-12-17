@@ -897,3 +897,8 @@ textarea[name$=ar] { direction: rtl; }
   padding: 3px 8px;
   white-space: nowrap;
 }
+
+.plan-lesson .schedule-mail-note { margin-block: 1rem; font-size: .875rem; }
+.wa-contact { gap: 5px; color: #137048; font-size: 13px; }
+.wa-contact:hover bdi { text-decoration: underline; }
+.model-trial .field-communication .wa-contact { flex-wrap: wrap; }

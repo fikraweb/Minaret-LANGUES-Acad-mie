@@ -21,7 +21,7 @@ from unfold.admin import StackedInline, TabularInline
 from unfold.widgets import UnfoldAdminTextInputWidget
 
 from .countries import country_name
-from .delivery import meeting
+from .delivery import deliver, meeting
 from .family import FamilyOverview
 from .models import (
     FAQ,
@@ -43,9 +43,10 @@ from .models import (
     ZoneInfo,
 )
 from .office_forms import PathForm
+from .office_language import bilingual, localize_models, translated
 from .office_language import label as localize
-from .office_language import localize_models, translated
 from .registration import COMMUNICATION_LANGUAGES
+from .templatetags.appointment import whatsapp
 
 localize_models(Program._meta.app_config)
 
@@ -760,6 +761,50 @@ class Trials(RequestRemoval, Existing):
             *super().get_urls(),
         ]
 
+    def notify_schedule(self, request, trial, previous):
+        if (
+            trial.status not in ("pending", "scheduled")
+            or trial.start <= timezone.now()
+        ):
+            return
+        if previous == trial.start:
+            return
+
+        def send():
+            event = deliver(
+                "Replanning" if previous else "Planning",
+                trial.parent.email,
+                trial=trial,
+            )
+            if event.state == "Accepté par le fournisseur":
+                self.message_user(
+                    request,
+                    bilingual(
+                        "Horaire envoyé au parent.", "تم إرسال الموعد إلى ولي الأمر."
+                    ),
+                )
+            else:
+                self.message_user(
+                    request,
+                    bilingual(
+                        "Horaire enregistré, mais l’envoi au parent n’a pas pu être confirmé.",
+                        "تم حفظ الموعد، لكن تعذّر تأكيد إرسال البريد إلى ولي الأمر.",
+                    ),
+                    messages.WARNING,
+                )
+
+        transaction.on_commit(send)
+
+    def save_model(self, request, obj, form, change):
+        previous = (
+            Trial.objects.select_for_update()
+            .filter(pk=obj.pk, status__in=("pending", "scheduled"))
+            .values_list("start", flat=True)
+            .first()
+        )
+        super().save_model(request, obj, form, change)
+        self.notify_schedule(request, obj, previous)
+
     @transaction.atomic
     def plan(self, request, pk):
         trials = Trial.objects.select_related("parent", "student")
@@ -788,12 +833,16 @@ class Trials(RequestRemoval, Existing):
             )
             form.fields["date"].widget.attrs["min"] = timezone.localdate().isoformat()
             if form.is_valid():
+                previous = trial.start
                 trial.start = form.cleaned_data["start"]
                 trial.end = trial.start + timedelta(hours=1)
                 trial.status = "pending"
                 trial.save()
                 self.log_change(request, trial, "Date et heure du cours programmées")
-                self.message_user(request, localize("Cours programmé."))
+                if previous == trial.start:
+                    self.message_user(request, localize("Cours programmé."))
+                else:
+                    self.notify_schedule(request, trial, previous)
                 return redirect("admin:school_trial_changelist")
             context = {
                 **self.admin_site.each_context(request),
@@ -878,12 +927,16 @@ class Trials(RequestRemoval, Existing):
     @admin.display(description=translated("Langue de communication"))
     def communication(self, obj):
         entry = trial_profile(obj)
-        if entry:
-            labels = COMMUNICATION_LANGUAGES.get(entry.language)
-            return (
-                labels[0 if get_language() == "ar" else 1] if labels else entry.language
-            )
-        return None
+        labels = COMMUNICATION_LANGUAGES.get(entry.language) if entry else None
+        language = (
+            labels[0 if get_language() == "ar" else 1]
+            if labels
+            else (entry.language if entry else "")
+        )
+        return format_html("{}{}", language, self.parent_phone(obj))
+
+    def parent_phone(self, obj):
+        return render_to_string("admin/whatsapp.html", whatsapp(obj.parent, obj))
 
     @admin.display(description=translated("Date"), ordering="start")
     def lesson_date(self, obj):
@@ -912,7 +965,9 @@ class Trials(RequestRemoval, Existing):
 
     @admin.display(description=translated("recipient"))
     def recipient(self, obj):
-        return f"{obj.parent} · {obj.parent.email}"
+        return format_html(
+            "{} · {}{}", obj.parent, obj.parent.email, self.parent_phone(obj)
+        )
 
     @admin.display(description=translated("local"))
     def local(self, obj):

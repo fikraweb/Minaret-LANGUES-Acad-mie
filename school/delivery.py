@@ -98,6 +98,7 @@ def deliver(channel, recipient, text="", **links):
         except (requests.RequestException, ValueError, AttributeError):
             event.state = "Échec"
     event.save()
+    return event
 
 
 def notify(r):

@@ -1,3 +1,4 @@
+{% load appointment %}
 {% load tz i18n %}
 {% get_current_language as lang %}
 {% if trial.status == "none" or trial.status == "pending" %}
@@ -16,3 +17,4 @@
     {{ trial.get_status_display }}
 {% endif %}
 {% if not readonly %}</a>{% endif %}
+{% if not readonly and trial.start and trial.status == "pending" or not readonly and trial.status == "scheduled" %}{% whatsapp trial.parent trial %}{% endif %}

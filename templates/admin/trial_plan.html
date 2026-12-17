@@ -19,6 +19,7 @@
             <div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
             {% endfor %}
         </div>
+        <p class="schedule-mail-note">{% if lang == 'ar' %}عند حفظ موعد جديد أو تغييره، يُرسل الموعد تلقائيًا إلى بريد ولي الأمر.{% else %}Tout nouvel horaire ou changement est envoyé automatiquement au parent par e-mail.{% endif %}</p>
         <footer>
             <button type="submit">{% if lang == 'ar' %}حفظ الموعد{% else %}Enregistrer le rendez-vous{% endif %}</button>
             <a href="{% url 'admin:school_student_changelist' %}">{% if lang == 'ar' %}إلغاء{% else %}Annuler{% endif %}</a>

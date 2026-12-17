@@ -635,6 +635,57 @@ class Platform(TestCase):
         self.assertTrue(Notification.objects.filter(state="Échec").exists())
         self.assertEqual(Registration.objects.count(), 1)
 
+    def test_schedule_email(self):
+        self.register()
+        trial = Trial.objects.first()
+        trial.parent.language = "ar"
+        trial.parent.timezone = "Africa/Algiers"
+        trial.parent.save()
+        self.client.force_login(get_user_model().objects.create_superuser("planner"))
+        url = f"/admin/school/trial/{trial.pk}/plan/"
+        data = {"date": "2090-01-01", "time": "14:00"}
+
+        def submit():
+            with self.captureOnCommitCallbacks(execute=True):
+                self.client.post(url, data)
+            trial.refresh_from_db()
+
+        with (
+            patch("school.delivery.mail_token", return_value="test"),
+            patch("school.delivery.requests.post") as post,
+        ):
+            post.return_value.json.return_value = {"id": "sent"}
+            submit()
+            post.assert_called_once()
+            page = self.client.get("/admin/school/trial/")
+            self.assertContains(page, "https://wa.me/212600000000?text=")
+            self.assertContains(page, "14%3A00")
+            self.assertContains(page, "GMT%2B01%3A00")
+            mail = post.call_args.kwargs["json"]
+            self.assertEqual(mail["to"], [trial.parent.email])
+            for part in ("html", "text"):
+                for value in (
+                    "01/01/2090",
+                    "14:00 – 15:00",
+                    "GMT+01:00",
+                    trial.student.name,
+                ):
+                    self.assertIn(value, mail[part])
+                self.assertNotIn("Google Meet", mail[part])
+            submit()
+            data["previous"] = trial.start.isoformat()
+            submit()
+            post.assert_called_once()
+            data["time"] = "15:00"
+            submit()
+            self.assertEqual(post.call_count, 2)
+            self.assertIn("تغيير", post.call_args.kwargs["json"]["subject"])
+            data.update(previous=trial.start.isoformat(), time="16:00")
+            post.return_value.json.return_value = {}
+            submit()
+            self.assertEqual(trial.start.hour, 15)
+            self.assertTrue(trial.notification_set.filter(state="Échec").exists())
+
     def test_plan_trial(self):
         record = self.register()
         trial = Trial.objects.first()

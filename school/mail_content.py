@@ -99,6 +99,31 @@ def message(channel, request=None, trial=None, candidate=None):
         if end.date() != start.date():
             time += f" ({end:%d/%m/%Y})"
         url = trial.meet
+        if channel in ("Planning", "Replanning"):
+            name = trial.student.name
+            first, revised, intro, label = {
+                "ar": (
+                    "برمجة الحصة التجريبية",
+                    "تغيير موعد الحصة التجريبية",
+                    f"السلام عليكم ورحمة الله وبركاته، ولي الأمر الكريم، نحيطكم علمًا بأن موعد الحصة التجريبية لـ {name} هو المبيّن أدناه.",
+                    "الموعد بتوقيتكم المحلي",
+                ),
+                "fr": (
+                    "Cours d’essai programmé",
+                    "Nouvel horaire du cours d’essai",
+                    f"Bonjour, voici le rendez-vous pour le cours d’essai de {name}.",
+                    "Votre horaire local",
+                ),
+                "en": (
+                    "Trial lesson scheduled",
+                    "Trial lesson rescheduled",
+                    f"Hello, here are the appointment details for {name}’s trial lesson.",
+                    "Your local date and time",
+                ),
+            }[lang]
+            title = revised if channel == "Replanning" else first
+            zone = trial.parent.gmt_offset(trial.start)
+            action = url = ""
     context = dict(
         lang=lang,
         dir="rtl" if lang == "ar" else "ltr",

@@ -50,8 +50,10 @@ u + .canvas .brand-section {color:#fff!important}
 <strong class="accent" style="color:#83500b;font-size:14px">{{ label }}</strong><br>{{ detail|linebreaksbr }}
 {% if time %}<div dir="ltr" style="font-size:22px;font-weight:bold">{{ time }}</div><span dir="ltr" style="font-size:14px">{{ zone }}</span>{% endif %}
 </div>
+{% if url %}
 <div align="center" style="margin:24px 0 16px"><a class="action" href="{{ url }}" style="display:inline-block;padding:11px 23px;color:white;background:#0c2848;text-decoration:none;border-radius:24px;font-weight:bold">{{ action }}</a></div>
 {% if time %}<div align="center" dir="ltr"><a class="meeting" style="color:#24577c;font-size:13px;overflow-wrap:anywhere" href="{{ url }}">{{ url }}</a></div>{% endif %}
+{% endif %}
 {% endif %}
 </td></tr>
 <tr><td class="foot" align="center" style="border-top:1px solid #ece4d5;padding:16px 10px;color:#4e6275;font-size:13px">
