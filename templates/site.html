@@ -153,7 +153,6 @@
         <div class="wrap">
             {% if page %}<h1 class="overview">{{ title }}</h1>{% else %}<h2>{{ t.contact }}</h2>{% endif %}
             {% include "socials.html" with full=True %}
-            <a class="btn" href="/{{ lang }}/feedback/">{{ feedback_copy.title }}</a>
         </div>
     </section>
 {% endif %}
