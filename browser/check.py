@@ -9,6 +9,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from playwright.sync_api import sync_playwright
 
+from school.countries import RESIDENCE_CODES
 from school.models import Contact, Registration, Student
 
 
@@ -131,9 +132,11 @@ class Browser(StaticLiveServerTestCase):
                 ):
                     page.locator("#app input").nth(i).fill(v)
                 country = page.locator("#app select[name=country]")
-                self.assertEqual(country.locator("option").count(), 251)
-                country.select_option("NP")
-                self.assertIn("GMT+05:45", page.locator(".local-clock").inner_text())
+                self.assertEqual(
+                    country.locator("option").count(), len(RESIDENCE_CODES) + 1
+                )
+                country.select_option("IN")
+                self.assertIn("GMT+05:30", page.locator(".local-clock").inner_text())
                 country.select_option("CA")
                 page.locator("select[name=timezone]").select_option("America/Vancouver")
                 next_step()

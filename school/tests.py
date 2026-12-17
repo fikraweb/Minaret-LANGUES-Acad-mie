@@ -307,6 +307,20 @@ class Platform(TestCase):
         self.assertEqual(self.post().status_code, 400)
         self.assertFalse(Registration.objects.exists())
 
+    def test_residence_choices(self):
+        from .countries import COUNTRIES
+
+        for lang, label in [("ar", "فلسطين"), ("fr", "Palestine"), ("en", "Palestine")]:
+            choices = self.client.get(f"/{lang}/register/").context["data"]["countries"]
+            self.assertEqual(choices["PS"]["label"], label)
+            self.assertIn("MA", choices)
+            self.assertTrue({"EH", "IL", "XK", "ZA"}.isdisjoint(choices))
+        for code in ("EH", "IL", "XK", "ZA"):
+            with patch.dict(
+                self.data, country=code, timezone=COUNTRIES[code]["zones"][0]
+            ):
+                self.assertEqual(self.post().status_code, 400)
+
     def test_validation_and_rollback(self):
         for key, val in [
             ("timezone", "Invalid"),

@@ -9,6 +9,17 @@ from django.utils.translation import get_language
 COUNTRIES = json.loads(Path(__file__).with_name("countries.json").read_text())
 
 
+# Keep the full directory for existing families, including their time zones.
+RESIDENCE_CODES = """
+MA DZ TN LY EG MR
+PS JO LB SY IQ SA AE QA KW BH OM YE
+FR ES IT BE NL DE PT GB IE CH AT LU SE NO DK FI PL GR
+US CA BR AU NZ TR IN CN JP KR MY ID
+""".split()
+for lang, label in {"ar": "فلسطين", "fr": "Palestine", "en": "Palestine"}.items():
+    COUNTRIES["PS"][lang][0] = label
+
+
 def country_name(code):
     country = COUNTRIES.get(code.strip().upper())
     if not country:
@@ -25,7 +36,8 @@ def residence_options(lang):
 @lru_cache(maxsize=6)
 def _options(lang, now):
     result = {}
-    for code, country in COUNTRIES.items():
+    for code in RESIDENCE_CODES:
+        country = COUNTRIES[code]
         label, *cities = country[lang]
         zones = []
         for i, name in enumerate(country["zones"]):

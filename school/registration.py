@@ -3,7 +3,7 @@ from datetime import date
 
 from django.db import transaction
 
-from .countries import COUNTRIES
+from .countries import COUNTRIES, RESIDENCE_CODES
 from .identity import identity
 from .models import (
     Choice,
@@ -67,7 +67,10 @@ def submit(data, lang):
         },
         language=lang,
     )
-    if p.country not in COUNTRIES or p.timezone not in COUNTRIES[p.country]["zones"]:
+    if (
+        p.country not in RESIDENCE_CODES
+        or p.timezone not in COUNTRIES[p.country]["zones"]
+    ):
         raise ValueError()
     p.full_clean()
     p.save()
