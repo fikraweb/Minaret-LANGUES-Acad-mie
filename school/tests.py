@@ -37,7 +37,11 @@ class Platform(TestCase):
     def setUp(self):
         self.url = "/en/apply/"
         choices = [
-            {"level": str(p.levels.first().pk), "experience": "Basic", "goals": "Read"}
+            {
+                "level": str(p.levels.filter(active=True).first().pk),
+                "experience": "Basic",
+                "goals": "Read",
+            }
             for p in Program.objects.all()[:2]
         ]
         self.data = {
@@ -266,7 +270,7 @@ class Platform(TestCase):
             page = self.client.get(url, {"preset": code})
             self.assertEqual(page.context["adminform"].form.initial["en"], name)
             self.assertContains(page, 'type="text" name="ar"')
-        self.assertContains(self.client.get(url), "standard_levels")
+        self.assertNotContains(self.client.get(url), "standard_levels")
         fields = {
             "ar": "الإسبانية",
             "fr": "Espagnol",
@@ -275,9 +279,7 @@ class Platform(TestCase):
             "description_fr": "- Lire",
             "description_ar": "- القراءة",
             "description_en": "- Reading",
-            "standard_levels": "on",
         }
-        fields.update({"levels-TOTAL_FORMS": 0, "levels-INITIAL_FORMS": 0})
         self.assertEqual(self.client.post(url, fields).status_code, 302)
         subject = Program.objects.get(fr="Espagnol")
         self.assertEqual((subject.minimum_age, subject.icon), (4, "earth"))
@@ -292,6 +294,26 @@ class Platform(TestCase):
         self.assertEqual(
             [l["name"] for l in item["levels"]], ["Débutant", "Intermédiaire", "Avancé"]
         )
+
+    def test_three_registration_levels_for_every_program(self):
+        for lang, expected in {
+            "ar": ["مبتدئ", "متوسط", "متقدم"],
+            "fr": ["Débutant", "Intermédiaire", "Avancé"],
+            "en": ["Beginner", "Intermediate", "Advanced"],
+        }.items():
+            programs = self.client.get(f"/{lang}/register/").context["data"]["programs"]
+            self.assertEqual(len(programs), Program.objects.filter(active=True).count())
+            for program in programs:
+                self.assertEqual([item["name"] for item in program["levels"]], expected)
+        self.data["children"][0]["courses"] = [
+            {
+                "level": str(p["levels"][i % 3]["id"]),
+                "experience": "Test",
+                "goals": "Learn",
+            }
+            for i, p in enumerate(programs)
+        ]
+        self.register()
 
     def test_admin(self):
         self.register()

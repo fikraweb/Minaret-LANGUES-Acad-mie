@@ -591,7 +591,7 @@ function App() {
                             update();
                           }}
                         >
-                          <option value="">—</option>
+                          <option value="" disabled hidden>{tr("اختر المستوى", "Choisir un niveau", "Select a level")}</option>
                           {p.levels.map((l) => (
                             <option key={l.id} value={l.id}>
                               {l.name}

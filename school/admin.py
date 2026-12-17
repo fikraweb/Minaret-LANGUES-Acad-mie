@@ -32,7 +32,6 @@ from .models import (
     Credential,
     Enrollment,
     History,
-    Level,
     Notification,
     Parent,
     Program,
@@ -191,7 +190,7 @@ class EditorialFields:
         code = name.split("_")[-1]
         if code not in ("ar", "fr", "en"):
             return super().formfield_for_dbfield(db_field, request, **kwargs)
-        short = name == code and self.model in (Teacher, Program, Level, Credential)
+        short = name == code and self.model in (Teacher, Program, Credential)
         if short:
             kwargs["widget"] = UnfoldAdminTextInputWidget
         field = super().formfield_for_dbfield(db_field, request, **kwargs)
@@ -214,7 +213,6 @@ class EditorialFields:
                 ("محتوى البرنامج", "Contenu du programme"),
             ),
             FAQ: (("السؤال", "Question"), ("الإجابة", "Réponse")),
-            Level: (("المستوى", "Niveau"),),
             Credential: (("التفاصيل", "Détails"),),
         }
         if self.model in names:
@@ -233,32 +231,11 @@ class LocalizedList(EditorialFields):
         return columns
 
 
-class Levels(EditorialFields, StackedInline):
-    model = Level
-    extra = 0
-
-
-class NewProgramForm(forms.ModelForm):
-    standard_levels = forms.BooleanField(
-        label=translated("Créer les niveaux Débutant, Intermédiaire et Avancé"),
-        initial=True,
-        required=False,
-        help_text=translated(
-            "Si vous ajoutez vos propres niveaux ci-dessous, seuls ceux-ci seront utilisés."
-        ),
-    )
-
-    class Meta:
-        model = Program
-        fields = "__all__"
-
-
 @admin.register(Program)
 class Programs(LocalizedList, ModelAdmin):
     list_display = ("fr", "active")
     list_filter = ("active",)
     search_fields = ("ar", "fr", "en")
-    inlines = (Levels,)
 
     change_list_template = "admin/program_list.html"
     languages: ClassVar = {
@@ -294,22 +271,14 @@ class Programs(LocalizedList, ModelAdmin):
             obj.icon = "earth"
         super().save_model(request, obj, form, change)
 
-    def get_form(self, request, obj=None, **kwargs):
-        if obj is None and request.user.has_perm("school.add_level"):
-            kwargs["form"] = NewProgramForm
-        return super().get_form(request, obj, **kwargs)
-
     def get_fieldsets(self, request, obj=None):
-        fields = ["active", "image"]
-        if obj is None and request.user.has_perm("school.add_level"):
-            fields.append("standard_levels")
         return [
             (
                 translated("Matière"),
                 {
-                    "fields": fields,
+                    "fields": ("active", "image"),
                     "description": translated(
-                        "Activez la matière pour la publier. Un niveau actif est nécessaire pour les inscriptions. "
+                        "Activez la matière pour la publier. Les trois niveaux sont automatiques : Débutant, Intermédiaire et Avancé. "
                         "Dans les descriptions, commencez chaque point du programme par « - » suivi d’une espace."
                     ),
                 },
@@ -318,20 +287,6 @@ class Programs(LocalizedList, ModelAdmin):
             ("Français", {"fields": ("fr", "description_fr")}),
             ("English", {"fields": ("en", "description_en")}),
         ]
-
-    def save_related(self, request, form, formsets, change):
-        super().save_related(request, form, formsets, change)
-        if (
-            not change
-            and form.cleaned_data.get("standard_levels")
-            and not form.instance.levels.exists()
-        ):
-            for ar, fr, en in (
-                ("مبتدئ", "Débutant", "Beginner"),
-                ("متوسط", "Intermédiaire", "Intermediate"),
-                ("متقدم", "Avancé", "Advanced"),
-            ):
-                form.instance.levels.create(ar=ar, fr=fr, en=en)
 
 
 class Credentials(EditorialFields, StackedInline):

@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.validators import RegexValidator
-from django.db import models as m
+from django.db import models as m, transaction
 from django.utils import timezone
 from django.utils.translation import get_language
 from PIL import Image, ImageOps
@@ -131,7 +131,22 @@ class FAQ(Publication):
         verbose_name_plural = "FAQ"
 
 
+STANDARD_LEVELS = (
+    ("مبتدئ", "Débutant", "Beginner"),
+    ("متوسط", "Intermédiaire", "Intermediate"),
+    ("متقدم", "Avancé", "Advanced"),
+)
+
+
 class Program(Publication):
+    @transaction.atomic
+    def save(self, *args, **kwargs):
+        creating = self._state.adding
+        super().save(*args, **kwargs)
+        if creating:
+            for ar, fr, en in STANDARD_LEVELS:
+                self.levels.create(ar=ar, fr=fr, en=en)
+
     icon = m.CharField(
         max_length=24,
         choices=[(s, s) for s in ["languages", "earth", "mosque", "book-open"]],
