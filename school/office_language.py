@@ -26,6 +26,9 @@ def label(text):
 translated = lazy(label, str)
 
 AR = {
+    "Supprimer": "حذف",
+    "Suppression": "الحذف",
+    "Supprimer l’inscription": "حذف طلب التسجيل",
     "Nouveau message": "رسالة جديدة",
     "Nom, e-mail ou WhatsApp": "الاسم أو البريد الإلكتروني أو واتساب",
     "Programmée": "مبرمجة",

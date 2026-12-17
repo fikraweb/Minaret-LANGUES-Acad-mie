@@ -7,6 +7,9 @@
         <h2>{% if lang == 'ar' %}ملف الأسرة{% else %}Dossier familial{% endif %}</h2>
         <span>{{ record.get_status_display }}</span>
         {% if current_model != 'registration' %}<a href="{% url 'admin:school_registration_change' record.pk %}">{% if lang == 'ar' %}طلب التسجيل{% else %}Inscription{% endif %} · {{ record.created|date:"d/m/Y" }}</a>{% endif %}
+        {% if current_model != "registration" and perms.school.delete_registration %}
+            <a class="remove-request" href="{% url 'admin:school_registration_delete' record.pk %}">{% if lang == 'ar' %}حذف طلب التسجيل{% else %}Supprimer l’inscription{% endif %}</a>
+        {% endif %}
     </header>
     <div class="family-grid">
         {% if parent %}

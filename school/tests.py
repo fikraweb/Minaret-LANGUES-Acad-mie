@@ -343,6 +343,58 @@ class Platform(TestCase):
             t = Teacher.objects.create(image=SimpleUploadedFile("a.png", b.getvalue()))
             self.assertTrue(t.image.name.endswith(".webp"))
 
+    def test_request_removal(self):
+        from .models import Candidate
+
+        root = "/admin/school/"
+        self.client.force_login(get_user_model().objects.create_superuser("owner"))
+        self.client.cookies["minaret_admin_language"] = "ar"
+        registration = self.register()
+        url = f"{root}registration/{registration.pk}/delete/"
+        for section in (
+            "parent/",
+            "student/",
+            "trial/?status__exact=all",
+            "registration/",
+        ):
+            self.assertContains(self.client.get(root + section), url)
+        for model in (Candidate, Contact):
+            fields = (
+                {"token": uuid.uuid4(), "cv": b"test"} if model == Candidate else {}
+            )
+            record = model.objects.create(
+                name="Test", email="applicant@example.org", **fields
+            )
+            name = model._meta.model_name
+            notification = Notification.objects.create(**{name: record})
+            path = f"{root}{name}/{record.pk}/delete/"
+            self.assertContains(self.client.get(f"{root}{name}/"), path)
+            confirmation = self.client.get(path)
+            self.assertFalse(confirmation.context["perms_lacking"])
+            self.assertTrue(model.objects.filter(pk=record.pk).exists())
+            self.assertEqual(self.client.post(path, {"post": "yes"}).status_code, 302)
+            self.assertFalse(model.objects.filter(pk=record.pk).exists())
+            self.assertFalse(Notification.objects.filter(pk=notification.pk).exists())
+            self.assertTrue(registration.notification_set.exists())
+
+    def test_request_removal_permissions(self):
+        from .models import Candidate
+
+        staff = get_user_model().objects.create_user("viewer", is_staff=True)
+        staff.user_permissions.add(Permission.objects.get(codename="view_candidate"))
+        self.client.force_login(staff)
+        record = Candidate.objects.create(
+            token=uuid.uuid4(),
+            cv=b"test",
+            name="Applicant",
+            email="applicant@example.org",
+        )
+        Notification.objects.create(candidate=record)
+        url = f"/admin/school/candidate/{record.pk}/delete/"
+        self.assertNotContains(self.client.get("/admin/school/candidate/"), url)
+        self.assertEqual(self.client.post(url, {"post": "yes"}).status_code, 403)
+        self.assertTrue(record.notification_set.exists())
+
     def test_careers_submission(self):
         from .models import Candidate
 

@@ -865,3 +865,18 @@ textarea[name$=ar] { direction: rtl; }
   color: #83500b;
   padding: 12px;
 }
+
+#result_list a.remove-request, .family-summary header a.remove-request {
+  display: inline-block;
+  padding: 6px 12px;
+  border: 1px solid #e8b6af;
+  border-radius: 9px;
+  background: #fff5f3;
+  color: #9b271c;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#result_list a.remove-request:hover, .family-summary header a.remove-request:hover {
+  background: #9b271c;
+  color: white;
+}
