@@ -63,7 +63,26 @@
   color: var(--ink);
   background: var(--gold);
 }
-#nav-sidebar-inner > div:last-child { background: #fffaf0; color: var(--ink); }
+#nav-sidebar-inner .sidebar-logout {
+  flex: none;
+  border-top: 1px solid #ffffff26;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+}
+.sidebar-logout button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 9px;
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+.sidebar-logout button:is(:hover,:focus-visible) { background: #ffe5ae; }
+[dir=rtl] .sidebar-logout span { transform: scaleX(-1); }
 .office { color: var(--ink); padding-block: 10px 36px; }
 .office-banner {
   display: flex;

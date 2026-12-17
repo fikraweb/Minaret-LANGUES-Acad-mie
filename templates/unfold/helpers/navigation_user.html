@@ -1,0 +1,12 @@
+{% load i18n %}
+{% get_current_language as lang %}
+<div class="sidebar-logout">
+    <form method="post" action="{% url 'admin:logout' %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'admin:login' %}">
+        <button type="submit">
+            <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+            {% if lang == 'ar' %}تسجيل الخروج{% else %}Se déconnecter{% endif %}
+        </button>
+    </form>
+</div>

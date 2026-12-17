@@ -133,6 +133,23 @@ class Platform(TestCase):
             ).exists()
         )
 
+    def test_sidebar_logout(self):
+        user = get_user_model().objects.create_superuser(
+            "logout-test", email="hidden@example.org"
+        )
+        self.client.force_login(user)
+        for lang, label in (("fr", "Se déconnecter"), ("ar", "تسجيل الخروج")):
+            self.client.post("/admin/language/", {"language": lang, "next": "/admin/"})
+            page = self.client.get("/admin/")
+            self.assertContains(page, label)
+            self.assertNotContains(page, user.email)
+            self.assertContains(page, 'action="/admin/logout/"')
+        self.assertRedirects(
+            self.client.post("/admin/logout/", {"next": "/admin/login/"}),
+            "/admin/login/",
+        )
+        self.assertNotIn("_auth_user_id", self.client.session)
+
     def test_academy_navigation(self):
         for path in ("/ar/", "/ar/about/", "/ar/team/"):
             page = self.client.get(path)
