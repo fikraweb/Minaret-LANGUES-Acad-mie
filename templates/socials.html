@@ -1,10 +1,8 @@
 {% if contacts %}
     <div class="socials">
-        {% for key, label, url, detail in contacts %}
-            <a dir="ltr" href="{{ url }}"{% if key != "mail" %} target="_blank" rel="noopener noreferrer"{% endif %}>
+        {% for key, label, url in contacts %}
+            <a href="{{ url }}" aria-label="{{ label }}"{% if key != "mail" %} target="_blank" rel="noopener noreferrer"{% endif %}>
                 <i aria-hidden="true" class="social-{{ key }}"></i>
-                <span>{{ label }}{% if detail and full or key == "whatsapp" %}<small>{{ detail }}</small>{% endif %}</span>
-                {% if full %}<i class="external" aria-hidden="true"></i>{% endif %}
             </a>
         {% endfor %}
     </div>

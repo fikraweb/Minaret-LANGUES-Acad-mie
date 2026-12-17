@@ -26,7 +26,11 @@
         <header>
             <div class="wrap row">
                 <a href="/{{ lang }}/" class="brand">
-                    <img src="{{ logo }}" width="68" height="68" alt="{{ config.brand }}">
+                    <span class="crest">
+                        <img src="{{ logo }}" width="68" height="68" alt="{{ config.brand }}">
+                        <span class="crest-edge" aria-hidden="true"></span>
+                        <img class="crest-back" src="{{ logo }}" width="68" height="68" alt="">
+                    </span>
                 </a>
                 <nav id="nav">{% for slug,label in nav %}<a {% if slug == page %}aria-current="page"{% endif %}
                                                             href="/{{ lang }}/{{ slug }}">{{ label }}</a>{% endfor %}</nav>

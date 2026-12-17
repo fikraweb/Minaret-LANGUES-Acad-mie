@@ -1,7 +1,6 @@
 import json
 import time
 from datetime import timedelta
-from urllib.parse import urlsplit
 
 from django.db import IntegrityError
 from django.db.models import F, Prefetch
@@ -173,19 +172,15 @@ def render_site(
                 "whatsapp",
                 "WhatsApp",
                 "https://wa.me/" + config.whatsapp[1:],
-                config.whatsapp,
             )
         )
     for label in ("Instagram", "TikTok", "Facebook", "YouTube"):
         key = label.lower()
         url = getattr(config, key)
         if url:
-            handle = urlsplit(url).path.strip("/")
-            if key == "instagram" and handle:
-                handle = "@" + handle
-            contacts.append((key, label, url, handle))
+            contacts.append((key, label, url))
     if config.email:
-        contacts.append(("mail", config.email, "mailto:" + config.email, ""))
+        contacts.append(("mail", config.email, "mailto:" + config.email))
     data = {
         "lang": lang,
         "text": {
