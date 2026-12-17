@@ -90,7 +90,7 @@ Les valeurs sont injectées dans l’environnement du processus. Aucun fichier .
 
 Vérifier le domaine chez Resend, autoriser api.resend.com en HTTPS, définir le secret RESEND_API_KEY en production. Le Worker transmet le secret chiffré uniquement aux requêtes de messagerie, sans redémarrage après rotation. Les confirmations parentales sont rédigées en arabe. Les e-mails Meet sont déclenchés manuellement. Sans fournisseur, transmettre le lien uniquement par un canal privé vérifié.
 
-Pour WhatsApp Business Cloud API, autoriser graph.facebook.com en HTTPS. Créer chez Meta un modèle français de langue fr avec un seul paramètre de corps texte pour la référence UUID. Configurer le numéro destinataire de l’académie au format international + suivi des chiffres, obtenir son accord et activer la préférence. Aucun détail d’enfant dans cette alerte.
+Pour WhatsApp Business Cloud API, autoriser graph.facebook.com en HTTPS. Créer chez Meta un modèle approuvé de langue WA_LANGUAGE (fr par défaut, ar pour l’arabe) avec un seul paramètre de corps texte pour la référence UUID. Configurer le numéro destinataire de l’académie au format international + suivi des chiffres, obtenir son accord et activer la préférence. Aucun détail d’enfant dans cette alerte.
 
 Les envois sont synchrones après validation de l’inscription, avec délai réseau de cinq secondes par appel. Consulter Notifications pour distinguer configuration absente, échec et acceptation par le fournisseur. L’acceptation ne prouve pas la réception. Il n’y a pas de relance automatique. Vérifier les journaux fournisseur et reprendre les échecs manuellement. Aucun accès Google Calendar requis.
 

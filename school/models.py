@@ -192,6 +192,9 @@ class Settings(Record):
     default_language = m.CharField(max_length=2, choices=LANG, default="ar")
     notify_email = m.BooleanField(default=True)
     notify_whatsapp = m.BooleanField(default=False)
+    alert_phone = m.CharField(
+        "Numéro privé des alertes", max_length=18, blank=True, validators=[phone]
+    )
     confirm_parents = m.BooleanField(default=True)
 
     class Meta:

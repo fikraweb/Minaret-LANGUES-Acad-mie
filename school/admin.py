@@ -21,7 +21,7 @@ from unfold.admin import StackedInline, TabularInline
 from unfold.widgets import UnfoldAdminTextInputWidget
 
 from .countries import country_name
-from .delivery import deliver, meeting
+from .delivery import deliver, meeting, missing_whatsapp
 from .family import FamilyOverview
 from .models import (
     FAQ,
@@ -347,14 +347,59 @@ class Copy(LocalizedList, Existing):
     readonly_fields = ("key",)
 
 
+class ConfigForm(forms.ModelForm):
+    class Meta:
+        model = Settings
+        fields = "__all__"
+
+    def clean(self):
+        data = super().clean()
+        if data.get("notify_whatsapp") and not (
+            data.get("alert_phone") or data.get("whatsapp")
+        ):
+            self.add_error(
+                "alert_phone",
+                bilingual(
+                    "Indiquez un numéro au format international.",
+                    "أدخل رقم استقبال الإشعارات بالصيغة الدولية.",
+                ),
+            )
+        return data
+
+
 @admin.register(Settings)
 class Config(Existing):
+    form = ConfigForm
+    readonly_fields = ("whatsapp_status",)
+
+    @admin.display(description=translated("Connexion WhatsApp"))
+    def whatsapp_status(self, obj):
+        missing = missing_whatsapp()
+        if missing:
+            return bilingual(
+                "Variables manquantes dans Cloudflare : ",
+                "إعدادات ناقصة في Cloudflare: ",
+            ) + ", ".join(missing)
+        return bilingual(
+            "Variables présentes. Vérifiez la réception après la prochaine inscription.",
+            "الإعدادات موجودة. تحقّقوا من وصول الإشعار عند التسجيل المقبل.",
+        )
+
     fieldsets = (
         (
             translated("Identité du site"),
             {"fields": ("brand", "logo", "hero", "default_language")},
         ),
         (translated("Coordonnées"), {"fields": ("email", "whatsapp")}),
+        (
+            translated("Alertes des inscriptions"),
+            {
+                "fields": ("notify_whatsapp", "alert_phone", "whatsapp_status"),
+                "description": translated(
+                    "Sans numéro privé, les alertes vont au WhatsApp public. Utilisez un destinataire distinct du numéro expéditeur Meta."
+                ),
+            },
+        ),
         (
             translated("Réseaux sociaux"),
             {"fields": ("instagram", "tiktok", "facebook", "youtube")},

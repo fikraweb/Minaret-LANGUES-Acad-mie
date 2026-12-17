@@ -8,6 +8,7 @@ const optional = [
   "WA_TOKEN",
   "WA_PHONE_ID",
   "WA_TEMPLATE",
+  "WA_LANGUAGE",
   "WA_VERSION",
 ] as const;
 

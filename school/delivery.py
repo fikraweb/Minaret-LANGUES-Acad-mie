@@ -22,11 +22,15 @@ def mail_status():
     return "ready" if token else "missing"
 
 
+def missing_whatsapp():
+    keys = ("WA_TOKEN", "WA_PHONE_ID", "WA_TEMPLATE", "WA_VERSION")
+    return [key for key in keys if not os.getenv(key, "").strip()]
+
+
 def configured(channel):
     if channel != "WhatsApp":
         return mail_status() == "ready"
-    keys = ("WA_TOKEN", "WA_PHONE_ID", "WA_TEMPLATE", "WA_VERSION")
-    return all(os.getenv(k) for k in keys)
+    return not missing_whatsapp()
 
 
 def send_email(recipient, content, *, key=None):
@@ -73,7 +77,7 @@ def deliver(channel, recipient, text="", **links):
                     "type": "template",
                     "template": {
                         "name": os.environ["WA_TEMPLATE"],
-                        "language": {"code": "fr"},
+                        "language": {"code": os.getenv("WA_LANGUAGE") or "fr"},
                         "components": [
                             {
                                 "type": "body",
@@ -90,7 +94,8 @@ def deliver(channel, recipient, text="", **links):
                     allow_redirects=False,
                 )
                 response.raise_for_status()
-                if not response.json().get("messages"):
+                accepted = response.json().get("messages")
+                if not accepted or not accepted[0].get("id"):
                     raise ValueError()
             else:
                 send_email(recipient, message(channel, **links))
@@ -106,7 +111,12 @@ def notify(r):
     if config.notify_email:
         deliver("Administration", "admissions@minaretclass.com", request=r)
     if config.notify_whatsapp:
-        deliver("WhatsApp", config.whatsapp, str(r.reference), request=r)
+        deliver(
+            "WhatsApp",
+            config.alert_phone or config.whatsapp,
+            str(r.reference),
+            request=r,
+        )
     if config.confirm_parents:
         deliver("Parent", r.parent.email, request=r)
 

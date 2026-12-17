@@ -57,3 +57,10 @@ Pour un domaine personnalisé, ajouter le domaine dans les paramètres du Worker
 - Publier une image autorisée de test, vérifier sa présence dans R2 et son affichage après redémarrage. Le stockage est accessible en écriture uniquement depuis le conteneur par interception du domaine interne images.internal.
 - Vérifier les canaux externes et les règles de confidentialité du README avant toute collecte réelle.
 - En cas de panne, vérifier les journaux Workers et Containers, la liaison IMAGES, la disponibilité PostgreSQL et le certificat, sans journaliser les données privées.
+
+### Alertes WhatsApp des inscriptions
+Dans Meta WhatsApp Manager, utiliser un expéditeur distinct du destinataire et faire approuver un modèle en arabe, par exemple `new_registration` avec un seul paramètre positionnel dans le corps.
+
+> توصلت إدارة Minaret Langues Academy بطلب تسجيل جديد يحمل المرجع {{1}}. للاطلاع على التفاصيل، افتحوا قسم التسجيلات في لوحة الإدارة.
+
+Dans le Worker de production, ajouter le secret WA_TOKEN (jeton serveur avec whatsapp_business_messaging) et les variables WA_PHONE_ID (identifiant du numéro expéditeur), WA_VERSION (version Graph prise en charge avec préfixe v), WA_TEMPLATE (nom exact accepté), WA_LANGUAGE (ar pour ce modèle). Redémarrer le conteneur Academy après déploiement des variables. Vérifier Académie → Paramètres → Alertes des inscriptions. Un accord du destinataire et un numéro autorisé sont nécessaires. Le journal du dossier indique l’acceptation par Meta, pas la livraison.

@@ -75,6 +75,64 @@ class Platform(TestCase):
         self.assertEqual(result.status_code, 201)
         return Registration.objects.get(reference=result.json()["reference"])
 
+    def test_registration_alert(self):
+        Settings.objects.filter(pk=1).update(
+            notify_whatsapp=True, alert_phone="+212777734170", whatsapp="+212600000001"
+        )
+        with (
+            patch.dict(
+                "os.environ",
+                {
+                    "WA_TOKEN": "dummy",
+                    "WA_VERSION": "v23.0",
+                    "WA_PHONE_ID": "123",
+                    "WA_TEMPLATE": "new_registration",
+                    "WA_LANGUAGE": "ar",
+                    "RESEND_API_KEY": "test",
+                },
+            ),
+            patch("school.delivery.requests.post") as post,
+        ):
+            post.return_value.json.return_value = {
+                "id": "email",
+                "messages": [{"id": "wamid.test"}],
+            }
+            record = self.register()
+            self.post()
+            calls = [call.kwargs["json"] for call in post.call_args_list]
+            self.assertEqual(
+                [c["to"] for c in calls],
+                [["admissions@minaretclass.com"], "212777734170", ["test@example.org"]],
+            )
+            template = calls[1]["template"]
+            self.assertEqual(template["language"]["code"], "ar")
+            self.assertEqual(
+                template["components"][0]["parameters"],
+                [{"type": "text", "text": str(record.reference)}],
+            )
+            self.assertTrue(
+                record.notification_set.filter(
+                    channel="WhatsApp", state="Accepté par le fournisseur"
+                ).exists()
+            )
+
+    def test_alert_settings(self):
+        self.client.force_login(get_user_model().objects.create_superuser("alerts"))
+        page = self.client.get("/admin/school/settings/1/change/")
+        self.assertContains(page, 'name="notify_whatsapp"')
+        self.assertContains(page, 'name="alert_phone"')
+        self.assertContains(page, "WA_TOKEN")
+        Settings.objects.filter(pk=1).update(
+            notify_whatsapp=True, alert_phone="+212600000002"
+        )
+        self.assertNotContains(self.client.get("/ar/contact/"), "212600000002")
+        record = self.register()
+        self.assertTrue(
+            record.notification_set.filter(
+                channel="WhatsApp", state="Non configuré"
+            ).exists()
+        )
+
     def test_academy_navigation(self):
         for path in ("/ar/", "/ar/about/", "/ar/team/"):
             page = self.client.get(path)
@@ -200,7 +258,12 @@ class Platform(TestCase):
         self.assertEqual(r.parent.timezone, "Africa/Casablanca")
         self.assertEqual(Trial.objects.count(), 2)
         self.assertEqual(Choice.objects.count(), 4)
-        self.assertEqual(Notification.objects.filter(state="Non configuré").count(), 2)
+        self.assertCountEqual(
+            Notification.objects.filter(state="Non configuré").values_list(
+                "channel", flat=True
+            ),
+            ["Administration", "WhatsApp", "Parent"],
+        )
         self.assertEqual(self.post().status_code, 400)
         self.assertEqual(Registration.objects.count(), 1)
         self.assertNotContains(self.client.get("/fr/"), r.parent.email)
