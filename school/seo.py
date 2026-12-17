@@ -1,0 +1,151 @@
+import json
+from urllib.parse import urljoin
+from xml.etree import ElementTree as ET
+
+from django.http import HttpResponse
+from django.utils.text import Truncator
+from django.views.decorators.http import require_safe
+
+from .models import LANG, Program
+
+SITE = "https://www.minaretclass.com"
+BRAND = "Minaret Langues Academy"
+PAGES = (
+    "",
+    "about/",
+    "faq/",
+    "programs/",
+    "team/",
+    "contact/",
+    "register/",
+    "privacy/",
+    "careers/",
+    "feedback/",
+)
+HOME = {
+    "ar": "تعليم العربية والقرآن والإنجليزية عن بُعد",
+    "fr": "Cours d’arabe, de Coran et d’anglais en ligne",
+    "en": "Online Arabic, Quran and English classes",
+}
+CONTACT = {
+    "ar": "تواصلوا مع إدارة أكاديمية Minaret Langues Academy للاستفسار عن الدروس عن بُعد، ومواعيد الحصص التجريبية، وخطوات التسجيل.",
+    "fr": "Contactez Minaret Langues Academy pour toute question sur les cours en ligne, les horaires des séances d’essai ou les inscriptions.",
+    "en": "Contact Minaret Langues Academy about online courses, trial lesson times and how to register.",
+}
+TRIAL = {
+    "ar": "احجزوا حصة تجريبية مجانية عبر Google Meet لمدة 60 دقيقة. اختاروا البرنامج والمواعيد المناسبة للأسرة بتوقيتكم المحلي.",
+    "fr": "Demandez un cours d’essai gratuit de 60 minutes sur Google Meet. Choisissez le programme et indiquez vos disponibilités en heure locale.",
+    "en": "Request a free 60-minute trial lesson on Google Meet. Choose a program and share your family’s availability in your local time zone.",
+}
+
+
+@require_safe
+def robots(request):
+    return HttpResponse(
+        f"User-agent: *\nDisallow: /admin/\nSitemap: {SITE}/sitemap.xml\n",
+        content_type="text/plain",
+    )
+
+
+@require_safe
+def sitemap(request):
+    root = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+    ids = (
+        Program.objects.filter(active=True).order_by("pk").values_list("pk", flat=True)
+    )
+    for page in [*PAGES, *(f"programs/{pk}/" for pk in ids)]:
+        for lang in LANG:
+            ET.SubElement(
+                ET.SubElement(root, "url"), "loc"
+            ).text = f"{SITE}/{lang}/{page}"
+    return HttpResponse(
+        ET.tostring(root, encoding="utf-8", xml_declaration=True),
+        content_type="application/xml",
+    )
+
+
+def metadata(
+    lang, page, title, t, course, career, feedback_copy, logo, hero, default_language
+):
+    urls = {key: f"{SITE}/{key}/{page}" for key in LANG}
+    canonical = urls[lang]
+    urls["x-default"] = urls[default_language]
+    image = urljoin(SITE, hero)
+    if course:
+        title = {
+            "ar": f"دروس {title} عن بُعد",
+            "fr": f"Cours en ligne · {title}",
+            "en": f"{title} online classes",
+        }[lang]
+        description = course.description.lstrip("- ")
+        if course.image:
+            image = urljoin(SITE, course.image.url)
+    else:
+        description = {
+            "": t["intro"],
+            "about/": t["identity"],
+            "faq/": t["faqIntro"],
+            "programs/": t["programIntro"],
+            "team/": t["staff"],
+            "privacy/": t["policy"],
+            "careers/": career[10],
+            "feedback/": feedback_copy["intro"],
+            "contact/": CONTACT[lang],
+            "register/": TRIAL[lang],
+        }[page]
+        if not page:
+            title = HOME[lang]
+        elif page == "contact/":
+            title = {
+                "ar": "تواصل مع إدارة الأكاديمية",
+                "fr": "Contactez notre équipe",
+                "en": "Contact our team",
+            }[lang]
+        elif page == "register/":
+            title = t["trial"]
+    description = Truncator(" ".join(description.split())).chars(160)
+    org = {
+        "@type": "EducationalOrganization",
+        "@id": SITE + "/#academy",
+        "name": BRAND,
+        "url": SITE + "/",
+        "logo": urljoin(SITE, logo),
+    }
+    graph = [
+        org,
+        {
+            "@type": "WebSite",
+            "@id": SITE + "/#website",
+            "url": SITE + "/",
+            "name": BRAND,
+            "inLanguage": list(LANG),
+            "publisher": {"@id": org["@id"]},
+        },
+    ]
+    entry = {
+        "@type": "WebPage",
+        "url": canonical,
+        "name": title,
+        "description": description,
+        "inLanguage": lang,
+        "isPartOf": {"@id": SITE + "/#website"},
+    }
+    if course:
+        entry["mainEntity"] = {
+            "@type": "Course",
+            "name": course.label,
+            "description": description,
+            "provider": {"@id": org["@id"]},
+        }
+    graph.append(entry)
+    schema = json.dumps({"@context": "https://schema.org", "@graph": graph}).replace(
+        "<", "\\u003c"
+    )
+    return {
+        "title": f"{title} | {BRAND}",
+        "description": description,
+        "canonical": canonical,
+        "urls": urls,
+        "schema": schema,
+        "image": image,
+    }

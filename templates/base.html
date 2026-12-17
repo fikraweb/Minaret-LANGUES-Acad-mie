@@ -5,8 +5,19 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">
         {% if lang == "ar" %}<link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'noto-sans-arabic-arabic-wght-normal.woff2' %}">{% endif %}
-        <title>{{ title }} · {{ config.brand }}</title>
-        <meta name="description" content="{{ t.intro }}">
+        <title>{{ seo.title }}</title>
+        <meta name="description" content="{{ seo.description }}">
+        <link rel="canonical" href="{{ seo.canonical }}">
+        {% for code, url in seo.urls.items %}<link rel="alternate" hreflang="{{ code }}" href="{{ url }}">
+        {% endfor %}
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="Minaret Langues Academy">
+        <meta property="og:title" content="{{ seo.title }}">
+        <meta property="og:description" content="{{ seo.description }}">
+        <meta property="og:url" content="{{ seo.canonical }}">
+        <meta property="og:image" content="{{ seo.image }}">
+        <meta name="twitter:card" content="summary_large_image">
+        <script type="application/ld+json">{{ seo.schema|safe }}</script>
         <link rel="icon" href="{{ logo }}">
         <link rel="stylesheet" href="{% static 'site.css' %}">
         <script defer src="{% static 'navigation.js' %}"></script>

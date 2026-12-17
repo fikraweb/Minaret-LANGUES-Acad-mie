@@ -90,6 +90,37 @@ class Platform(TestCase):
                 self.assertEqual(self.client.get("/ar/" + path).status_code, 200)
         self.assertEqual(self.client.get("/ar/programs/0/").status_code, 404)
 
+    def test_search_metadata(self):
+        from xml.etree import ElementTree as ET
+
+        from .seo import SITE
+
+        self.assertContains(
+            self.client.get("/robots.txt"), f"Sitemap: {SITE}/sitemap.xml"
+        )
+        root = ET.fromstring(self.client.get("/sitemap.xml").content)
+        urls = [node.text for node in root.findall(".//{*}loc")]
+        self.assertEqual(
+            len(urls), (10 + Program.objects.filter(active=True).count()) * 3
+        )
+        titles = set()
+        for url in urls:
+            path = url.removeprefix(SITE)
+            self.assertNotIn("/admin/", path)
+            response = self.client.get(path)
+            self.assertContains(response, f'rel="canonical" href="{url}"')
+            self.assertContains(response, 'rel="alternate" hreflang=', count=4)
+            seo = response.context["seo"]
+            self.assertTrue(seo["description"])
+            self.assertNotIn(seo["title"], titles)
+            titles.add(seo["title"])
+            entry = json.loads(seo["schema"])["@graph"][-1]
+            self.assertEqual(entry["url"], url)
+            if "/programs/" in path and not path.endswith("/programs/"):
+                self.assertEqual(entry["mainEntity"]["@type"], "Course")
+        Program.objects.filter(pk=1).update(active=False)
+        self.assertNotContains(self.client.get("/sitemap.xml"), "/programs/1/")
+
     def test_home_navigation_order(self):
         for lang in ("ar", "fr", "en"):
             page = self.client.get(f"/{lang}/")

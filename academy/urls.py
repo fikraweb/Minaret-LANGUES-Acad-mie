@@ -4,10 +4,12 @@ from django.contrib import admin
 from django.urls import path
 from django.views.i18n import set_language
 
-from school import views
+from school import seo, views
 from school.compose import compose
 
 urlpatterns = [
+    path("robots.txt", seo.robots),
+    path("sitemap.xml", seo.sitemap),
     path("admin/language/", set_language, name="set_language"),
     path("admin/compose/", admin.site.admin_view(compose), name="compose"),
     path("admin/", admin.site.urls),

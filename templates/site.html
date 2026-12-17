@@ -152,5 +152,5 @@
                                                                            href="/{{ lang }}/contact/">{{ t.contact }}</a></section>{% endif %}
 {% if page == "register/" %}<section class="wizard gold-story">
     {% include "gold-margins.html" %}
-    <h1 class="overview">{{ title }}</h1>{% csrf_token %}{{ data|json_script:"data" }}<div id="app"><div class="skeleton"></div></div><script defer src="{% static 'form.js' %}"></script></section>{% endif %}
+    <h1 class="overview">{{ title }}</h1><p class="narrow">{{ seo.description }}</p>{% csrf_token %}{{ data|json_script:"data" }}<div id="app"><div class="skeleton"></div></div><script defer src="{% static 'form.js' %}"></script></section>{% endif %}
 {% endblock %}

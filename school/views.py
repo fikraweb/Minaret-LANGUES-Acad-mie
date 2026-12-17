@@ -36,6 +36,7 @@ from .models import (
     ValidationError,
 )
 from .registration import COMMUNICATION_LANGUAGES, submit
+from .seo import metadata
 
 
 def limited(request):
@@ -237,7 +238,22 @@ def render_site(
                 key, {"title": t.get(f"faqTopic{key}", t["faqOther"]), "questions": []}
             )
             group["questions"].append(q)
-    return render(request, "site.html", locals(), status=429 if throttled else 200)
+    seo = metadata(
+        lang,
+        page,
+        title,
+        t,
+        course,
+        career,
+        feedback_copy,
+        logo,
+        hero,
+        config.default_language,
+    )
+    public_context = {**locals(), "seo": seo}
+    return render(
+        request, "site.html", public_context, status=429 if throttled else 200
+    )
 
 
 @never_cache

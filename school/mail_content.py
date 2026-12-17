@@ -2,8 +2,9 @@ from zoneinfo import ZoneInfo
 
 from django.template.loader import render_to_string
 
+from .seo import SITE
+
 ADMIN_EMAIL = "administration@minaretclass.com"
-SITE = "https://www.minaretclass.com"
 RECEIPT = (
     "السلام عليكم ورحمة الله وبركاته،",
     "ولي الأمر الكريم،",
