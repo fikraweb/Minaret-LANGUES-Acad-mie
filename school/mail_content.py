@@ -50,10 +50,21 @@ LESSON = {
 }
 
 
-def message(channel, request=None, trial=None, candidate=None):
+def message(channel, request=None, trial=None, candidate=None, contact=None):
     lang = "fr"
     time = zone = ""
-    if channel == "Recruitment":
+    if channel == "Receipt":
+        from .feedback import receipt
+
+        return letter(*receipt(contact), contact.language)
+    if channel == "Feedback":
+        section = "Réclamations et remarques"
+        title = f"{contact.get_kind_display()} · Réf. {contact.pk}"
+        intro = f"{contact.name} · {contact.email}"
+        label, detail = "Message", contact.message
+        action = "Consulter le message"
+        url = f"{SITE}/admin/school/contact/{contact.pk}/change/"
+    elif channel == "Recruitment":
         section, title = "Recrutement", "Nouvelle candidature"
         intro = f"{candidate.name} · {candidate.email}"
         label, detail = candidate.subject, candidate.experience

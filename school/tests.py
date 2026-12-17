@@ -249,7 +249,7 @@ class Platform(TestCase):
             response = self.client.get("/admin/")
             self.assertContains(response, f'dir="{direction}"')
             self.assertContains(response, heading)
-            self.assertNotContains(response, "/admin/school/contact/")
+            self.assertContains(response, "/admin/school/contact/")
             self.assertNotContains(response, "/admin/school/content/")
             self.assertContains(response, "/admin/school/parent/")
             self.assertIn(
@@ -346,6 +346,43 @@ class Platform(TestCase):
             self.client.get("/admin/school/registration/", {"q": "First"}),
             "Parent Test",
         )
+
+    @patch("school.delivery.mail_token", return_value="test")
+    @patch("school.delivery.requests.post")
+    def test_feedback(self, post, token):
+        post.return_value.json.return_value = {"id": "sent"}
+        for lang, kind, word in [
+            ("ar", "complaint", "شكايتكم"),
+            ("fr", "note", "remarque"),
+            ("en", "complaint", "complaint"),
+        ]:
+            url = f"/{lang}/feedback/"
+            page = self.client.get(url)
+            self.assertContains(page, 'name="kind"')
+            self.assertIn("careers/", dict(page.context["nav"]))
+            data = {
+                "token": str(page.context["application"]["token"].value()),
+                "name": "Test",
+                "email": "person@example.org",
+                "message": "Private <script>text</script>",
+            }
+            self.assertContains(self.client.post(url, data), 'role="alert"')
+            self.assertFalse(post.called)
+            data["kind"] = kind
+            self.assertContains(
+                self.client.post(url, data, follow=True), 'role="status"'
+            )
+            self.client.post(url, data)
+            admin, receipt = [call.kwargs["json"] for call in post.call_args_list]
+            self.assertEqual(admin["to"], ["reclamations@minaretclass.com"])
+            self.assertIn(data["message"], admin["text"])
+            self.assertNotIn("<script>", admin["html"])
+            self.assertEqual(receipt["to"], [data["email"]])
+            self.assertIn("administration@minaretclass.com", receipt["from"])
+            self.assertIn(word, receipt["html"])
+            self.assertNotIn("Private", receipt["text"])
+            post.reset_mock()
+        self.assertEqual(Contact.objects.count(), 3)
 
     def test_contact_and_rate(self):
         response = self.client.post(

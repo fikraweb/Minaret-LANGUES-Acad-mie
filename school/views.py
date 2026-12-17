@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 
 from django.db import IntegrityError
 from django.db.models import F, Prefetch
-from django.http import Http404, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.templatetags.static import static
 from django.utils import timezone
@@ -20,10 +20,13 @@ from django.views.decorators.http import (
 from .careers import COPY, CandidateForm
 from .countries import residence_options
 from .delivery import deliver, notify
+from .feedback import COPY as FEEDBACK
+from .feedback import FeedbackForm
 from .models import (
     FAQ,
     LANG,
     Candidate,
+    Contact,
     Content,
     Level,
     Program,
@@ -92,9 +95,18 @@ def render_site(request, lang, page="", pk=None, application=None, received=Fals
     t = dict(Content.objects.values_list("key", lang))
     career = COPY[lang]
     t["careers"] = career[0]
+    feedback_copy = FEEDBACK[lang]
+    t["feedback"] = feedback_copy["title"]
     nav = [
         (k + "/" if k != "home" else "", t[k])
         for k in ("home", "about", "faq", "programs", "team", "contact")
+    ]
+    nav[-1:-1] = [
+        (
+            "careers/",
+            {"ar": "طلب الترشيح", "fr": "Postuler", "en": "Apply to teach"}[lang],
+        ),
+        ("feedback/", {"ar": "الشكايات", "fr": "Réclamations", "en": "Feedback"}[lang]),
     ]
     if pk is not None:
         page = f"programs/{pk}/"
@@ -260,4 +272,39 @@ def careers(request, lang):
         application=application,
         received=request.method == "GET"
         and request.session.pop("candidate_received", False),
+    )
+
+
+@never_cache
+@require_http_methods(["GET", "HEAD", "POST"])
+def feedback(request, lang):
+    if lang not in LANG:
+        raise Http404
+    if request.method == "POST" and limited(request):
+        return HttpResponse(
+            getattr(Content.objects.get(key="limit"), lang),
+            content_type="text/plain",
+            status=429,
+        )
+    form = FeedbackForm(lang, request.POST if request.method == "POST" else None)
+    if form.is_valid():
+        contact, created = Contact.objects.get_or_create(
+            token=form.cleaned_data["token"],
+            defaults={
+                **{key: form.cleaned_data[key] for key in FeedbackForm.Meta.fields},
+                "language": lang,
+            },
+        )
+        if created:
+            deliver("Feedback", "reclamations@minaretclass.com", contact=contact)
+            deliver("Receipt", contact.email, contact=contact)
+        request.session[f"feedback_received_{lang}"] = True
+        return redirect(request.path)
+    return render_site(
+        request,
+        lang,
+        "feedback/",
+        application=form,
+        received=request.method == "GET"
+        and request.session.pop(f"feedback_received_{lang}", False),
     )

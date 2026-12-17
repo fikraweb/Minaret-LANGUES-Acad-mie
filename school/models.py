@@ -202,6 +202,13 @@ class Settings(Record):
 
 
 class Contact(Record):
+    token = m.UUIDField(null=True, unique=True, editable=False)
+    kind = m.CharField(
+        max_length=12,
+        blank=True,
+        choices={"complaint": "Réclamation", "note": "Remarque"},
+    )
+    language = m.CharField(max_length=2, choices=LANG, default="ar")
     name = m.CharField(max_length=150)
     email = m.EmailField()
     message = m.TextField(max_length=2500)

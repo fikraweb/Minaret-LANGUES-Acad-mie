@@ -23,6 +23,7 @@ SECTIONS = [
         [
             ("school.registration", "Inscriptions", "assignment"),
             ("school.candidate", "Candidatures", "work"),
+            ("school.contact", "Réclamations et remarques", "feedback"),
             ("school.student", "Élèves", "school"),
             ("school.trial", "Cours d’essai", "calendar_month"),
         ],

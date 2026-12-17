@@ -13,6 +13,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("", views.index),
     path("<str:lang>/careers/", views.careers),
+    path("<str:lang>/feedback/", views.feedback),
     path("<str:lang>/apply/", views.register),
     path("<str:lang>/programs/<int:pk>/", views.site),
     path("<str:lang>/", views.site),

@@ -31,6 +31,8 @@
                 </div>
             </div>
         </div>
+{% elif page == "feedback/" %}
+    {% include "feedback.html" %}
 {% elif page == "careers/" %}
     {% include "careers.html" %}
 {% elif page != "about/" and page != "team/" and page != "faq/" and page != "contact/" and page != "register/" %}
@@ -142,6 +144,7 @@
         <div class="wrap">
             {% if page %}<h1 class="overview">{{ title }}</h1>{% else %}<h2>{{ t.contact }}</h2>{% endif %}
             {% include "socials.html" with full=True %}
+            <a class="btn" href="/{{ lang }}/feedback/">{{ feedback_copy.title }}</a>
         </div>
     </section>
 {% endif %}

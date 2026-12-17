@@ -1000,8 +1000,11 @@ class Notifications(RequestChild):
 
 @admin.register(Contact)
 class Contacts(RequestRemoval, ModelAdmin):
-    list_display = ("name", "email", "created")
-    readonly_fields = ("name", "email", "message", "created")
+    list_display = ("name", "kind", "email", "language", "created")
+    readonly_fields = ("name", "kind", "email", "language", "message", "created")
+    fields = readonly_fields
+    ordering = ("-created",)
+    list_filter = ("kind",)
 
     def has_add_permission(self, request):
         return False

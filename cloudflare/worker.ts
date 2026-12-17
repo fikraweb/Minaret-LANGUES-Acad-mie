@@ -104,7 +104,7 @@ export default {
     proxy.headers.delete("X-Academy-Mail-Configured");
     const needsMail = url.pathname === "/admin/compose/" ||
       (request.method === "POST" && (url.pathname.startsWith("/admin/") ||
-        /^\/(ar|fr|en)\/(apply|careers)\/$/.test(url.pathname)));
+        /^\/(ar|fr|en)\/(apply|careers|feedback)\/$/.test(url.pathname)));
     const token = env.RESEND_API_KEY?.trim();
     if (needsMail && token) {
       proxy.headers.set("X-Academy-Mail", await sealMail(

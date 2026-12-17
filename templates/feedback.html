@@ -1,0 +1,25 @@
+<section class="careers narrow feedback">
+    <div class="career-heading">
+        <img src="{{ logo }}" width="72" height="72" alt="">
+        <h1>{{ title }}</h1>
+        {% if not received %}<p>{{ feedback_copy.intro }}</p>{% endif %}
+    </div>
+    {% if received %}
+        <p role="status">{{ feedback_copy.success }}</p>
+        <a class="btn" href="/{{ lang }}/">{{ t.home }}</a>
+    {% else %}
+        <form method="post">
+            {% csrf_token %}
+            {{ application.token }}
+            {% if application.errors %}<p role="alert">{{ feedback_copy.error }}</p>{% endif %}
+            <label class="{% if application.name.errors %}invalid{% endif %}">{{ career.1 }}{{ application.name }}</label>
+            <label class="{% if application.email.errors %}invalid{% endif %}">{{ career.2 }}{{ application.email }}</label>
+            <fieldset class="{% if application.kind.errors %}invalid{% endif %}">
+                <legend>{{ feedback_copy.kind }}</legend>
+                {{ application.kind }}
+            </fieldset>
+            <label class="feedback-body {% if application.message.errors %}invalid{% endif %}">{{ feedback_copy.message }}{{ application.message }}</label>
+            <button class="btn" type="submit">{{ feedback_copy.send }} <i class="arrow"></i></button>
+        </form>
+    {% endif %}
+</section>
