@@ -6,6 +6,7 @@ from django.http import HttpResponse
 from django.utils.text import Truncator
 from django.views.decorators.http import require_safe
 
+from .family_guide import GUIDE
 from .models import LANG, Program
 
 SITE = "https://www.minaretclass.com"
@@ -21,6 +22,7 @@ PAGES = (
     "privacy/",
     "careers/",
     "feedback/",
+    "family-guide/",
 )
 HOME = {
     "ar": "تعليم العربية والقرآن والإنجليزية عن بُعد",
@@ -72,12 +74,15 @@ def metadata(
     urls["x-default"] = urls[default_language]
     image = urljoin(SITE, hero)
     if course:
-        title = {
-            "ar": f"دروس {title} عن بُعد",
-            "fr": f"Cours en ligne · {title}",
-            "en": f"{title} online classes",
-        }[lang]
-        description = course.description.lstrip("- ")
+        title = (
+            course.search_title
+            or {
+                "ar": f"دروس {title} عن بُعد",
+                "fr": f"Cours en ligne · {title}",
+                "en": f"{title} online classes",
+            }[lang]
+        )
+        description = course.summary or course.description.lstrip("- ")
         if course.image:
             image = urljoin(SITE, course.image.url)
     else:
@@ -90,6 +95,7 @@ def metadata(
             "privacy/": t["policy"],
             "careers/": career[10],
             "feedback/": feedback_copy["intro"],
+            "family-guide/": GUIDE[lang]["intro"],
             "contact/": CONTACT[lang],
             "register/": TRIAL[lang],
         }[page]
@@ -137,6 +143,28 @@ def metadata(
             "description": description,
             "provider": {"@id": org["@id"]},
         }
+    if page == "family-guide/":
+        entry.update(
+            {
+                "@type": ["WebPage", "Article"],
+                "headline": title,
+                "author": {"@id": org["@id"]},
+                "image": image,
+            }
+        )
+    crumbs = []
+    if course or page == "family-guide/":
+        crumbs = [(t["home"], urls[lang].removesuffix(page))]
+        if course:
+            crumbs.append((t["programTitle"], f"{SITE}/{lang}/programs/"))
+        crumbs.append((course.label if course else GUIDE[lang]["link"], canonical))
+        entry["breadcrumb"] = {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": i, "name": label, "item": url}
+                for i, (label, url) in enumerate(crumbs, 1)
+            ],
+        }
     graph.append(entry)
     schema = json.dumps({"@context": "https://schema.org", "@graph": graph}).replace(
         "<", "\\u003c"
@@ -145,6 +173,7 @@ def metadata(
         "title": f"{title} | {BRAND}",
         "description": description,
         "canonical": canonical,
+        "crumbs": crumbs,
         "urls": urls,
         "schema": schema,
         "image": image,

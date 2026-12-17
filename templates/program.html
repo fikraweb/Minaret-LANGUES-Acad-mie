@@ -20,6 +20,10 @@
                 {% for bullet, text in block.list %}<p>{{ text }}</p>{% endfor %}
             {% endif %}
         {% endfor %}
+        <aside class="guide-tip">
+            {% if course.tip %}<h3>{{ guide.choose }}</h3><p>{{ course.tip }}</p>{% endif %}
+            <a href="/{{ lang }}/family-guide/">{{ guide.link }}</a>
+        </aside>
         <a class="btn" href="/{{ lang }}/register/?program={{ course.pk }}">{{ t.register }} <i class="arrow"></i></a>
     </div>
 </section>

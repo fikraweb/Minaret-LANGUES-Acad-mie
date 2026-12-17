@@ -1,0 +1,21 @@
+<article class="narrow family-guide">
+    <h1 class="overview">{{ guide.title }}</h1>
+    <p>{{ guide.intro }}</p>
+    <h2>{{ guide.choose }}</h2>
+    <p>{{ guide.start }}</p>
+    {% for program in programs %}
+        <section class="guide-tip">
+            <h3><a href="/{{ lang }}/programs/{{ program.pk }}/">{{ program.search_title|default:program.label }}</a></h3>
+            <p>{{ program.tip|default:program.description|truncatechars:220 }}</p>
+        </section>
+    {% endfor %}
+    <h2>{{ guide.time }}</h2>
+    <p>{{ guide.clock }}</p>
+    <p class="guide-tip">{{ guide.example }}</p>
+    <h2>{{ guide.trial }}</h2>
+    <p>{{ guide.prepare }}</p>
+    <div class="buttons">
+        <a class="btn" href="/{{ lang }}/register/">{{ t.trial }} <i class="arrow"></i></a>
+        <a class="link" href="/{{ lang }}/faq/">{{ t.faq }}</a>
+    </div>
+</article>

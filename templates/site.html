@@ -1,7 +1,16 @@
 {% extends "base.html" %}
 {% load static %}
 {% block main %}
-    {% if not page %}
+    {% if seo.crumbs %}
+        <ol class="wrap course-path">
+            {% for label,url in seo.crumbs %}
+                <li class="path-step">{% if forloop.last %}<span aria-current="page">{{ label }}</span>{% else %}<a href="{{ url }}">{{ label }}</a>{% endif %}</li>
+            {% endfor %}
+        </ol>
+    {% endif %}
+    {% if page == "family-guide/" %}
+        {% include "family_guide.html" %}
+    {% elif not page %}
         <div class="hero">
             <div class="wrap split">
                 <div class="lead">
@@ -36,7 +45,7 @@
 {% elif page == "careers/" %}
     {% include "careers.html" %}
 {% elif page != "about/" and page != "team/" and page != "faq/" and page != "contact/" and page != "register/" %}
-        <h1 class="page">{{ title }}</h1>
+        <h1 class="page">{{ course.search_title|default:title }}</h1>
     {% endif %}
 {% if not page or page == "programs/" %}
     <section id="programs" class="wrap">{% if not page %}<h2>{{ t.courses }}</h2>{% else %}

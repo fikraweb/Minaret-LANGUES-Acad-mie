@@ -20,6 +20,7 @@ from django.views.decorators.http import (
 from .careers import COPY, CandidateForm
 from .countries import residence_options
 from .delivery import deliver, notify
+from .family_guide import GUIDE, SUBJECTS
 from .feedback import COPY as FEEDBACK
 from .feedback import FeedbackForm
 from .models import (
@@ -36,7 +37,7 @@ from .models import (
     ValidationError,
 )
 from .registration import COMMUNICATION_LANGUAGES, submit
-from .seo import metadata
+from .seo import PAGES, metadata
 
 
 def limited(request):
@@ -100,6 +101,8 @@ def render_site(
     t["careers"] = career[0]
     feedback_copy = FEEDBACK[lang]
     t["feedback"] = feedback_copy["title"]
+    guide = GUIDE[lang]
+    t["family-guide"] = guide["title"]
     nav = [
         (k + "/" if k != "home" else "", t[k])
         for k in ("home", "about", "faq", "programs", "team", "contact")
@@ -113,7 +116,7 @@ def render_site(
     ]
     if pk is not None:
         page = f"programs/{pk}/"
-    elif page not in dict(nav) and page not in ("register/", "privacy/", "careers/"):
+    elif page not in PAGES:
         raise Http404
 
     def translated(model):
@@ -140,6 +143,9 @@ def render_site(
     active_levels = Level.objects.filter(active=True).order_by("pk")
     programs = list(translated(Program))
     for p in programs:
+        p.search_title, p.tip, p.summary = SUBJECTS.get(p.ar.strip(), {}).get(
+            lang, ("", "", "")
+        )
         p.options = []
         if page == "register/" or p.pk == pk:
             levels = (

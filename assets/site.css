@@ -2429,3 +2429,23 @@ body:has(form :focus) .back-top, body:has(nav.open) .back-top { display: none; }
   form input, form select, form textarea { font-size: max(16px, 1em); }
 }
 .wizard .field-warning { display: block; color: #a32424; font-size: 14px; }
+
+main .course-path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  list-style: none;
+  padding: 20px 0 0;
+  font-size: 14px;
+  color: #526579;
+}
+main .course-path li { display: inline-flex; align-items: center; gap: 12px; }
+main .course-path li + li::before { content: "/"; color: #a47732; }
+.course-path a, .guide-tip a { color: #124c76; text-decoration: underline; text-underline-offset: 4px; }
+.family-guide { padding-block: 36px 72px; line-height: 1.9; }
+.family-guide h2 { text-align: start; margin-block: 36px 12px; font-size: clamp(21px, 3vw, 27px); }
+.family-guide h2::after { display: none; }
+.guide-tip { background: var(--cream); border-inline-start: 4px solid var(--gold); padding: 18px 22px; margin-block: 18px; border-radius: 10px; }
+.guide-tip h3 { margin: 0; font-size: 18px; }
+.guide-tip p { margin: 8px 0 0; }
+.family-guide .buttons { flex-wrap: wrap; }
