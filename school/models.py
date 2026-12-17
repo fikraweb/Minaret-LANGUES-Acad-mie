@@ -190,6 +190,10 @@ class Settings(Record):
     tiktok = m.URLField(blank=True)
     youtube = m.URLField(blank=True)
     default_language = m.CharField(max_length=2, choices=LANG, default="ar")
+    stat_students = m.PositiveIntegerField("Apprenants inscrits", null=True, blank=True)
+    stat_countries = m.PositiveIntegerField("Pays représentés", null=True, blank=True)
+    stat_teachers = m.PositiveIntegerField("Enseignants actifs", null=True, blank=True)
+    stat_lessons = m.PositiveIntegerField("Cours dispensés", null=True, blank=True)
     notify_email = m.BooleanField(default=True)
     notify_whatsapp = m.BooleanField(default=False)
     alert_phone = m.CharField(

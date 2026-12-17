@@ -471,6 +471,10 @@ function App() {
     return (
       <div className="panel all" role="status">
         <h2 tabIndex={-1} ref={heading}>
+          <svg className="success-mark" viewBox="0 0 80 80" aria-hidden="true">
+            <circle cx="40" cy="40" r="36" fill="#e8f7f1" stroke="#d4af37" strokeWidth="2"/>
+            <path d="M22 41l12 12 24-27" stroke="#087f73" fill="none" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
           {tr("استلمنا طلبك", "Demande reçue", "Request received")}
         </h2>
         <p>{tr("رقم التسجيل", "Référence", "Registration reference")}</p>
@@ -489,6 +493,9 @@ function App() {
         <small>
           {t.duration} <bdi>Google Meet</bdi>
         </small>
+        <div className="step-meter" aria-hidden="true">
+          <div style={{transform: `scaleX(${(step + 1) / steps.length})`}} />
+        </div>
         <div className="milestones">
           {steps.map((label, i) => (
             <div

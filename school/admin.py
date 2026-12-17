@@ -390,6 +390,20 @@ class Config(Existing):
             translated("Identité du site"),
             {"fields": ("brand", "logo", "hero", "default_language")},
         ),
+        (
+            translated("Chiffres de l’académie"),
+            {
+                "fields": (
+                    "stat_students",
+                    "stat_countries",
+                    "stat_teachers",
+                    "stat_lessons",
+                ),
+                "description": translated(
+                    "Vide : calcul automatique (inscriptions acceptées ou terminées, pays, enseignants actifs et cours d’essai effectués). Zéro : masquer. Saisissez un total vérifié pour remplacer le calcul."
+                ),
+            },
+        ),
         (translated("Coordonnées"), {"fields": ("email", "whatsapp")}),
         (
             translated("Alertes des inscriptions"),

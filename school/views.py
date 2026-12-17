@@ -3,7 +3,7 @@ import time
 from datetime import timedelta
 
 from django.db import IntegrityError
-from django.db.models import F, Prefetch
+from django.db.models import Count, F, Prefetch
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.templatetags.static import static
@@ -28,11 +28,13 @@ from .models import (
     Candidate,
     Contact,
     Content,
+    Enrollment,
     Level,
     Program,
     RateWindow,
     Settings,
     Teacher,
+    Trial,
     ValidationError,
 )
 from .registration import COMMUNICATION_LANGUAGES, submit
@@ -87,6 +89,56 @@ def index(request):
 @require_safe
 def site(request, lang, page="", pk=None):
     return render_site(request, lang, page, pk)
+
+
+def academy_stats(config, lang, teachers):
+    totals = Enrollment.objects.filter(
+        request__status__in=("accepted", "completed")
+    ).aggregate(
+        students=Count("student", distinct=True),
+        countries=Count("request__parent__country", distinct=True),
+    )
+    totals["teachers"] = len(teachers)
+    totals["lessons"] = Trial.objects.filter(status="completed").count()
+    labels = {
+        "ar": (
+            "المتعلمون المسجلون",
+            "الدول",
+            "الأساتذة",
+            "الحصص المنجزة",
+            "الحصص التجريبية المنجزة",
+        ),
+        "fr": (
+            "Élèves inscrits",
+            "Pays",
+            "Enseignants",
+            "Cours dispensés",
+            "Cours d’essai effectués",
+        ),
+        "en": (
+            "Enrolled learners",
+            "Countries",
+            "Teachers",
+            "Lessons taught",
+            "Trial lessons completed",
+        ),
+    }[lang]
+    stats = []
+    for i, (key, icon) in enumerate(
+        [
+            ("students", "graduation-cap"),
+            ("countries", "earth"),
+            ("teachers", "users"),
+            ("lessons", "book-open"),
+        ]
+    ):
+        value = getattr(config, "stat_" + key)
+        label = labels[4] if key == "lessons" and value is None else labels[i]
+        if value is None:
+            value = totals[key]
+        if value:
+            stats.append((icon, value, label))
+    return stats
 
 
 def render_site(
@@ -220,6 +272,9 @@ def render_site(
     logo = config.logo.url if config.logo else static("brand.webp")
     goals, benefits, steps = [t[k].split("؛") for k in ("goals", "benefits", "steps")]
     teachers = translated(Teacher)
+    if not page:
+        teachers = list(teachers)
+        stats = academy_stats(config, lang, teachers)
     faq_groups = {}
     if page in ("", "faq/"):
         questions = sorted(

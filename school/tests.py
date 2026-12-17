@@ -142,8 +142,19 @@ class Platform(TestCase):
             self.assertContains(page, "<h1", count=1)
         self.assertContains(self.client.get("/ar/about/"), "نبذة عن الأكاديمية")
 
+    def test_public_stats(self):
+        record = self.register()
+        self.assertNotContains(self.client.get("/ar/"), "المتعلمون المسجلون")
+        record.status = "accepted"
+        record.save()
+        self.assertContains(self.client.get("/ar/"), 'data-count="2"')
+        Settings.objects.update(stat_students=0, stat_lessons=1234)
+        page = self.client.get("/ar/")
+        self.assertContains(page, 'data-count="1234"')
+        self.assertNotContains(page, "المتعلمون المسجلون")
+
     def test_public_query_counts(self):
-        for path, count in [("", 5), ("contact/", 3), ("register/", 4), ("faq/", 4)]:
+        for path, count in [("", 7), ("contact/", 3), ("register/", 4), ("faq/", 4)]:
             with self.assertNumQueries(count):
                 self.assertEqual(self.client.get("/ar/" + path).status_code, 200)
         self.assertEqual(self.client.get("/ar/programs/0/").status_code, 404)

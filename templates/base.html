@@ -24,6 +24,7 @@
     </head>
     <body>
         <header>
+            <div class="reading-line" aria-hidden="true"></div>
             <div class="wrap row">
                 <a href="/{{ lang }}/" class="brand">
                     <span class="crest">
@@ -53,6 +54,9 @@
             {% block main %}{% endblock %}
         </main>
         {% include "footer.html" %}
+        {% if config.whatsapp and page != 'contact/' and page != 'register/' and page != 'feedback/' and page != 'careers/' %}
+            <a class="chat-link" href="https://wa.me/{{ config.whatsapp|slice:'1:' }}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp · {{ t.contact }}"></a>
+        {% endif %}
         <button type="button" hidden class="back-top" aria-label="{% if lang == 'ar' %}العودة إلى الأعلى{% elif lang == 'fr' %}Retour en haut{% else %}Back to top{% endif %}">
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l7-7 7 7M12 5v15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
         </button>

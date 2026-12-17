@@ -109,3 +109,71 @@ if (
       reveals.observe(element);
     });
 }
+
+const headBar = document.querySelector("header");
+const line = headBar.querySelector(".reading-line");
+const hero = document.querySelector(".hero");
+const motion = matchMedia("(prefers-reduced-motion: no-preference)");
+let scheduled = false;
+function updatePage() {
+  scheduled = false;
+  const max = document.documentElement.scrollHeight - innerHeight;
+  const progress = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+  headBar.classList.toggle("compact", scrollY > 9);
+  if (line) line.style.transform = "scaleX(" + progress + ")";
+  if (hero && motion.matches && innerWidth > 760) {
+    const depth = Math.min(1, Math.max(0, scrollY / hero.offsetHeight));
+    hero.style.setProperty("--drift", depth * 1.9 + "%");
+    hero.style.setProperty("--lift", depth * -26 + "px");
+  }
+}
+function queuePage() {
+  if (!scheduled) requestAnimationFrame(updatePage);
+  scheduled = true;
+}
+window.addEventListener("scroll", queuePage, { passive: true });
+window.addEventListener("resize", queuePage);
+window.addEventListener("pageshow", queuePage);
+if ("ResizeObserver" in window) new ResizeObserver(queuePage).observe(document.body);
+updatePage();
+
+const finePointer = matchMedia("(hover:hover) and (pointer:fine)");
+document.querySelectorAll(".card.course").forEach(card => {
+  card.addEventListener("pointermove", event => {
+    if (!motion.matches || !finePointer.matches) return;
+    const box = card.getBoundingClientRect();
+    card.style.setProperty("--ry", 9 * ((event.clientX - box.left) / box.width - .5) + "deg");
+    card.style.setProperty("--rx", 9 * (.5 - (event.clientY - box.top) / box.height) + "deg");
+  });
+  card.addEventListener("pointerleave", () => {
+    card.style.removeProperty("--rx");
+    card.style.removeProperty("--ry");
+  });
+});
+
+if ("IntersectionObserver" in window) {
+  if (hero) new IntersectionObserver(([entry]) => {
+    document.body.classList.toggle("hero-visible", entry.isIntersecting);
+  }).observe(hero);
+  const end = document.querySelector("#contact") || document.querySelector("footer");
+  if (end) new IntersectionObserver(([entry]) => {
+    document.body.classList.toggle("at-contact", entry.isIntersecting);
+  }).observe(end);
+  const counters = new IntersectionObserver((entries, observer) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const element = entry.target;
+      observer.unobserve(element);
+      const total = Number(element.dataset.count);
+      const start = performance.now();
+      const format = new Intl.NumberFormat(document.documentElement.lang);
+      function count(now) {
+        const t = motion.matches ? Math.min(1, Math.max(0, (now - start) / 1100)) : 1;
+        element.textContent = format.format(Math.round(total * (1 - (1 - t) ** 3)));
+        if (t < 1) requestAnimationFrame(count);
+      }
+      requestAnimationFrame(count);
+    }
+  });
+  document.querySelectorAll("[data-count]").forEach(el => counters.observe(el));
+}

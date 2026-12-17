@@ -57,6 +57,7 @@
         <div class="grid">
             {% for p in programs %}
                 <a class="card course" href="/{{ lang }}/programs/{{ p.pk }}/">
+                    <span class="subject-medal" aria-hidden="true"><i style="--icon:url('{% static 'icons/' %}{{ p.icon }}.svg')"></i></span>
                     <img src="{% if p.image %}{{ p.image.url }}{% else %}/static/programs/{{ p.icon }}.webp{% endif %}" alt="" loading="lazy">
                     <h3>{{ p.label }}</h3><span>{{ t.details }} <i class="arrow"></i></span></a>{% empty %}{{ t.none }}{% endfor %}</div>
         {% if page %}
@@ -76,6 +77,19 @@
     </section>
 {% elif course %}
     {% include "program.html" %}
+{% endif %}
+{% if stats %}
+    <section class="numbers">
+        <div class="wrap">
+            <h2>{% if lang == "ar" %}الأكاديمية بالأرقام{% elif lang == "fr" %}L’académie en chiffres{% else %}Academy in numbers{% endif %}</h2>
+            <dl>
+                {% for icon,value,label in stats %}
+                    <div><dt><i aria-hidden="true" style="--icon:url('{% static 'icons/' %}{{ icon }}.svg')"></i>{{ label }}</dt>
+                    <dd data-count="{{ value|stringformat:'d' }}">{{ value }}</dd></div>
+                {% endfor %}
+            </dl>
+        </div>
+    </section>
 {% endif %}
 {% if not page or page == "about/" %}
     <section class="gold-story">
