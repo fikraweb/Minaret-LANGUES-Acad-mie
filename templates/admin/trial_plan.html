@@ -12,7 +12,7 @@
     </header>
     <div>
         <p>{% if lang == 'ar' %}اختَر التاريخ والساعة بتوقيت الأسرة. مدة الحصة 60 دقيقة.{% else %}Choisissez la date et l’heure locale de la famille. Durée du cours : 60 minutes.{% endif %}</p>
-        <strong>{{ trial.parent.place }}</strong>
+        <strong>{% include "admin/local_clock.html" with parent=trial.parent only %}</strong>
         {{ form.non_field_errors }}
         <div class="plan-fields">
             {% for field in form %}

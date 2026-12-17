@@ -660,7 +660,7 @@ class Platform(TestCase):
         self.assertEqual(trial.end - trial.start, timedelta(hours=1))
         self.assertContains(self.client.get("/admin/school/trial/"), "10:15")
         children = self.client.get("/admin/school/student/")
-        self.assertNotContains(children, "GMT")
+        self.assertContains(children, "GMT+05:45")
         self.assertNotContains(children, "À confirmer")
         for text in ("01/01/2090", "10:15"):
             self.assertContains(children, text)
@@ -692,7 +692,7 @@ class Platform(TestCase):
         page = self.client.get(page_url)
         self.assertContains(page, "02/01/2090")
         self.assertContains(page, "15:00")
-        self.assertNotContains(page, "GMT")
+        self.assertContains(page, trial.parent.gmt_offset())
         self.assertNotContains(page, "À confirmer")
 
     def test_trial_agenda(self):
@@ -837,11 +837,9 @@ class Platform(TestCase):
             for page in ("parent/", f"registration/{record.pk}/change/"):
                 response = self.client.get("/admin/school/" + page)
                 self.assertContains(response, country)
-                if page == "parent/":
-                    self.assertContains(response, record.parent.gmt_offset())
-                else:
-                    self.assertNotContains(response, "GMT")
-                self.assertNotContains(response, "Africa/Casablanca")
+                self.assertContains(response, record.parent.gmt_offset())
+                self.assertContains(response, 'data-family-zone="Africa/Casablanca"')
+                self.assertContains(response, "family-clocks.js")
         parent = record.parent
         parent.timezone = "Asia/Kathmandu"
         self.assertEqual(parent.gmt_offset(), "GMT+05:45")

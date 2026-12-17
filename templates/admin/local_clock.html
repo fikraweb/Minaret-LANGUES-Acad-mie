@@ -1,0 +1,12 @@
+{% load i18n tz %}{% get_current_language as language %}
+<span class="family-location">
+    <bdi>{{ parent.place }}</bdi>
+    {% with local=parent.local_now %}
+        {% if local %}
+            <span class="family-clock">
+                {% if language == "ar" %}الآن{% else %}Maintenant{% endif %}
+                <bdi dir="ltr" data-family-zone="{{ parent.timezone }}">{% localtime off %}{{ local|date:"H:i" }}{% endlocaltime %} · {{ parent.gmt_offset }}</bdi>
+            </span>
+        {% endif %}
+    {% endwith %}
+</span>

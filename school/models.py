@@ -215,10 +215,15 @@ class Parent(Record):
     def place(self):
         return country_name(self.country)
 
-    def gmt_offset(self, at=None):
+    def local_now(self, at=None):
         try:
-            local = (at or timezone.now()).astimezone(ZoneInfo(self.timezone))
+            return (at or timezone.now()).astimezone(ZoneInfo(self.timezone))
         except (ValueError, ZoneInfoNotFoundError):
+            return None
+
+    def gmt_offset(self, at=None):
+        local = self.local_now(at)
+        if local is None:
             return "—"
         offset = local.strftime("%z")
         return f"GMT{offset[:3]}:{offset[3:5]}"

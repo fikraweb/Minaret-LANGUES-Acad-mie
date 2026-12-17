@@ -143,6 +143,7 @@ UNFOLD = {
     "THEME": "light",
     "SIDEBAR": {"show_all_applications": False, "show_search": False, "navigation": "school.navigation.sidebar"},
     "STYLES": ["school.navigation.stylesheet"],
+    "SCRIPTS": ["school.navigation.clocks"],
     "DASHBOARD_CALLBACK": "school.admin.dashboard",
 }
 

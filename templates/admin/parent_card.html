@@ -5,8 +5,7 @@
     {% else %}
     <a class="family-name" href="{% url 'admin:school_parent_change' parent.pk %}"><bdi>{{ parent.name }}</bdi></a>
     {% endif %}
-    <p>{{ parent.place }} · {{ parent.get_language_display }}</p>
-    {% if not record %}<p><bdi dir="ltr">{{ parent.gmt_offset }}</bdi></p>{% endif %}
+    <p>{% include "admin/local_clock.html" with parent=parent only %} · {{ parent.get_language_display }}</p>
     <a class="family-contact" href="https://wa.me/{{ parent.whatsapp|cut:'+' }}" target="_blank" rel="noopener noreferrer"><span>WhatsApp</span><bdi dir="ltr">{{ parent.whatsapp }}</bdi></a>
     <a class="family-contact" href="mailto:{{ parent.email|urlencode }}"><span class="material-symbols-outlined" aria-hidden="true">mail</span><bdi dir="ltr">{{ parent.email }}</bdi></a>
 </article>

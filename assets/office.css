@@ -880,3 +880,20 @@ textarea[name$=ar] { direction: rtl; }
   background: #9b271c;
   color: white;
 }
+
+.family-location, .family-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.family-location { flex-wrap: wrap; }
+.family-clock {
+  background: #e6f6ef;
+  color: #085b49;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border-radius: 8px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}

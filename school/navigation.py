@@ -5,6 +5,10 @@ from django.urls import reverse
 from .office_language import label as localize
 
 
+def clocks(request):
+    return static("family-clocks.js")
+
+
 def stylesheet(request):
     return static("office.css")
 

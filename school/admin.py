@@ -361,6 +361,10 @@ class Config(Existing):
     )
 
 
+def family_location(parent):
+    return render_to_string("admin/local_clock.html", {"parent": parent})
+
+
 @admin.register(Parent)
 class Parents(RequestRemoval, FamilyOverview, Existing):
     change_form_template = "admin/parent_detail.html"
@@ -368,15 +372,11 @@ class Parents(RequestRemoval, FamilyOverview, Existing):
     def has_change_permission(self, request, obj=None):
         return False
 
-    list_display = ("name", "email", "whatsapp", "residence", "gmt")
+    list_display = ("name", "email", "whatsapp", "residence")
 
     @admin.display(description=translated("Pays"), ordering="country")
     def residence(self, obj):
-        return obj.place
-
-    @admin.display(description="GMT")
-    def gmt(self, obj):
-        return format_html('<bdi dir="ltr">{}</bdi>', obj.gmt_offset())
+        return family_location(obj)
 
     search_fields = ("name", "email", "whatsapp")
 
@@ -576,7 +576,7 @@ class Requests(RequestRemoval, FamilyOverview, ModelAdmin):
 
     @admin.display(description=translated("Pays"))
     def country(self, obj):
-        return obj.parent.place
+        return family_location(obj.parent)
 
 
 @admin.register(Student)
@@ -603,9 +603,13 @@ class Students(RequestRemoval, FamilyOverview, Existing):
 
     @admin.display(description=translated("families"))
     def families(self, obj):
-        return ", ".join(
-            f"{e.request.parent} ({e.request.parent.place})"
-            for e in obj.applications.all()
+        return format_html_join(
+            ", ",
+            "{} ({})",
+            (
+                (e.request.parent, family_location(e.request.parent))
+                for e in obj.applications.all()
+            ),
         )
 
     @admin.display(description=translated("eligibility"))
@@ -858,7 +862,7 @@ class Trials(RequestRemoval, Existing):
 
     @admin.display(description=translated("Pays"), ordering="parent__country")
     def country(self, obj):
-        return obj.parent.place
+        return family_location(obj.parent)
 
     @admin.display(description=translated("Matières choisies"))
     def subjects(self, obj):
