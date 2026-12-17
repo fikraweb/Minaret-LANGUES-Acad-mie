@@ -106,7 +106,7 @@ def render_site(request, lang, page="", pk=None, application=None, received=Fals
             "careers/",
             {"ar": "طلب الترشيح", "fr": "Postuler", "en": "Apply to teach"}[lang],
         ),
-        ("feedback/", {"ar": "الشكايات", "fr": "Réclamations", "en": "Feedback"}[lang]),
+        ("feedback/", {"ar": "ملاحظاتكم", "fr": "Vos avis", "en": "Feedback"}[lang]),
     ]
     if pk is not None:
         page = f"programs/{pk}/"
