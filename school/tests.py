@@ -394,6 +394,10 @@ class Platform(TestCase):
         for _ in range(15):
             self.client.post(self.url, "{}", content_type="application/json")
         self.assertEqual(self.post().status_code, 429)
+        for path in ("feedback", "careers"):
+            page = self.client.post(f"/ar/{path}/", {"name": "Keep me"})
+            self.assertContains(page, 'role="alert"', status_code=429)
+            self.assertContains(page, "Keep me", status_code=429)
 
     def test_image(self):
         with tempfile.TemporaryDirectory() as root, override_settings(MEDIA_ROOT=root):

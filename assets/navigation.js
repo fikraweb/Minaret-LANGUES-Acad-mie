@@ -8,9 +8,11 @@ function setMenu(open) {
   nav.classList.toggle("open", open);
 }
 
-menu.addEventListener("click", () => {
+menu.addEventListener("click", (event) => {
   language.open = false;
   setMenu(!nav.classList.contains("open"));
+  if (event.detail === 0 && nav.classList.contains("open"))
+    nav.querySelector("a").focus();
 });
 language.addEventListener("toggle", () => {
   if (language.open) setMenu(false);
@@ -38,7 +40,39 @@ function resetMenus() {
   setMenu(false);
 }
 window.addEventListener("pageshow", resetMenus);
-matchMedia("(max-width: 960px)").addEventListener("change", resetMenus);
+const compact = matchMedia("(max-width: 1260px)");
+compact.addEventListener("change", () => {
+  if (!compact.matches) resetMenus();
+});
+nav.addEventListener("keydown", (event) => {
+  if (!compact.matches || event.key !== "Tab") return;
+  if (event.shiftKey && event.target === nav.firstElementChild) {
+    event.preventDefault();
+    setMenu(false);
+    menu.focus();
+  }
+});
+
+const backTop = document.querySelector(".back-top");
+if (backTop) {
+  function showBackTop() {
+    backTop.hidden = scrollY < innerHeight;
+  }
+  window.addEventListener("scroll", showBackTop, { passive: true });
+  window.addEventListener("resize", showBackTop);
+  showBackTop();
+  backTop.addEventListener("click", () => {
+    document.querySelector("header .brand").focus({ preventScroll: true });
+    window.scrollTo({top: 0, behavior: "instant"});
+  });
+}
+
+const failed = document.querySelector(".careers .invalid input, .careers .invalid textarea");
+if (failed) {
+  failed.focus({ preventScroll: true });
+  failed.scrollIntoView({ block: "center" });
+}
+
 
 // Reveal each section once. All content remains visible without JavaScript.
 if (

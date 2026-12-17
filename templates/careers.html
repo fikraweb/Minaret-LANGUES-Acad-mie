@@ -11,7 +11,7 @@
         <form method="post" enctype="multipart/form-data">
             {% csrf_token %}
             {{ application.token }}
-            {% if application.errors %}<p role="alert">{{ career.9 }}</p>{% endif %}
+            {% if throttled %}<p role="alert">{{ t.limit }}</p>{% elif application.errors %}<p role="alert">{{ career.9 }}</p>{% endif %}
             {% for field in application.visible_fields %}
                 {% if forloop.first %}<h2>{{ career.12 }}</h2>
                 {% elif forloop.counter == 3 %}<h2>{{ career.13 }}</h2>{% endif %}

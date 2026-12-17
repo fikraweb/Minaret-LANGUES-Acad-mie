@@ -26,7 +26,7 @@
                                                                        lang="{{ code }}">{{ label }}</a>{% endfor %}</div></details>
                     <a class="btn" href="/{{ lang }}/register/">{{ t.register }} <i class="arrow"></i></a>
                     <button class="menu"
-                            aria-label="{{ t.home }}"
+                            aria-label="{% if lang == 'ar' %}القائمة{% else %}Menu{% endif %}"
                             aria-controls="nav"
                             aria-expanded="false">
                         <i></i>
@@ -38,5 +38,8 @@
             {% block main %}{% endblock %}
         </main>
         {% include "footer.html" %}
+        <button type="button" hidden class="back-top" aria-label="{% if lang == 'ar' %}العودة إلى الأعلى{% elif lang == 'fr' %}Retour en haut{% else %}Back to top{% endif %}">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l7-7 7 7M12 5v15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+        </button>
     </body>
 </html>

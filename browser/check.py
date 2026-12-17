@@ -53,6 +53,18 @@ class Browser(StaticLiveServerTestCase):
         page.locator(".menu").tap()
         page.locator("nav.open").wait_for()
         self.assertLessEqual(page.locator("nav").bounding_box()["height"], 280)
+        self.assertTrue(page.locator("nav").evaluate("el=>el.scrollHeight<=el.clientHeight"))
+        page.set_viewport_size({"width": 1300, "height": 768})
+        page.locator("nav.open").wait_for(state="hidden")
+        page.set_viewport_size({"width": 1024, "height": 768})
+        page.locator(".menu").focus()
+        page.keyboard.press("Enter")
+        page.locator("nav a:first-child:focus").wait_for()
+        page.keyboard.press("Escape")
+        page.locator(".menu:focus").wait_for()
+        page.evaluate("scrollTo(0,document.body.scrollHeight)")
+        page.locator(".back-top").click()
+        page.wait_for_function("scrollY===0")
         page.close()
 
     @patch.dict(os.environ, {"RESEND_API_KEY": "", "WA_TOKEN": ""})
@@ -85,6 +97,8 @@ class Browser(StaticLiveServerTestCase):
                     "team/",
                     "privacy/",
                     "faq/",
+                    "feedback/",
+                    "careers/",
                     "contact/",
                 ):
                     page.goto(f"{self.live_server_url}/{lang}/{path}")
@@ -111,6 +125,7 @@ class Browser(StaticLiveServerTestCase):
                 page.locator("#app form").wait_for()
                 next_step()
                 page.locator("#app [role=alert]").wait_for()
+                page.locator("#app input:focus").wait_for()
                 for i, v in enumerate(
                     ["Example Parent", "test@example.org", "+212600000000"]
                 ):
@@ -129,6 +144,7 @@ class Browser(StaticLiveServerTestCase):
                     )
                 )
                 page.locator("#app form > button").click()
+                page.locator("#app fieldset:last-of-type input:focus").wait_for()
                 for i in range(2):
                     box = page.locator("#app fieldset").nth(i)
                     for j, v in enumerate(["Child " + str(i), "2014-02-03"]):

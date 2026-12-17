@@ -176,6 +176,33 @@ function App() {
     [ref, done] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
+  const form = useRef<HTMLFormElement>(null);
+  const added = useRef(false);
+  const problem = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const target = problem.current;
+    if (!target || !error) return;
+    target.setAttribute("aria-invalid", "true");
+    target.setAttribute("aria-describedby", "form-error");
+    const hint = document.createElement("span");
+    hint.className = "field-warning";
+    hint.textContent = error;
+    hint.setAttribute("aria-hidden", "true");
+    target.closest("label")?.after(hint);
+    return () => {
+      target.removeAttribute("aria-invalid");
+      target.removeAttribute("aria-describedby");
+      hint.remove();
+      problem.current = null;
+    };
+  }, [error]);
+  useLayoutEffect(() => {
+    if (!added.current) return;
+    added.current = false;
+    const first = form.current?.querySelector<HTMLInputElement>("fieldset:last-of-type input");
+    first?.focus({ preventScroll: true });
+    first?.scrollIntoView({ block: "center" });
+  }, [data.children.length]);
   useLayoutEffect(() => {
     if (!moved.current || !heading.current) return;
     moved.current = false;
@@ -338,13 +365,17 @@ function App() {
       </div>
     );
   }
+  const missing = data.children.findIndex((s) => !s.courses.length);
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (loading) return;
     if (!e.currentTarget.checkValidity()) {
-      const invalid =
-        e.currentTarget.querySelector<HTMLInputElement>(":invalid");
-      invalid?.focus();
+      const invalid = e.currentTarget.querySelector<HTMLInputElement>(
+        "input:invalid, select:invalid, textarea:invalid",
+      );
+      problem.current = invalid;
+      invalid?.focus({ preventScroll: true });
+      invalid?.scrollIntoView({ block: "center" });
       const message =
         invalid?.type === "tel"
           ? tr(
@@ -377,14 +408,18 @@ function App() {
           "Duplicate child",
         ),
       );
-    if (step === 2 && data.children.some((s) => !s.courses.length))
+    if (step === 2 && missing !== -1) {
+      const group = e.currentTarget.querySelectorAll("fieldset")[missing];
+      group.querySelector("input")?.focus({ preventScroll: true });
+      group.scrollIntoView({ block: "start" });
       return warn(
         tr(
           "اختر برنامجًا لكل طفل",
           "Choisissez un programme par enfant",
           "Select a program for each child",
-        ),
+        ) + " · " + data.children[missing].name,
       );
+    }
     if (step === 2)
       for (const s of data.children)
         for (const c of s.courses) {
@@ -445,7 +480,7 @@ function App() {
     );
   if (!programs.length) return <p>{t.none}</p>;
   return (
-    <form noValidate onSubmit={submit} onInput={() => warn("")}>
+    <form ref={form} noValidate onSubmit={submit} onInput={() => warn("")}>
       <div className="enrollment-steps">
         <strong>
           <i className="cap" />
@@ -549,6 +584,7 @@ function App() {
               type="button"
               className="btn outline"
               onClick={() => {
+                added.current = true;
                 data.children.push(student());
                 update();
               }}
@@ -562,6 +598,7 @@ function App() {
         data.children.map((s, i) => (
           <fieldset key={i}>
             <legend>{s.name}</legend>
+            {error && i === missing && <span className="field-warning">{error}</span>}
             {programs.map((p) => {
               const c = s.courses.find((c) => c.id === p.id);
               return (
@@ -728,7 +765,7 @@ function App() {
           </label>
         </>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert" id="form-error">{error}</p>}
       <div className="buttons">
         {step > 0 && (
           <button

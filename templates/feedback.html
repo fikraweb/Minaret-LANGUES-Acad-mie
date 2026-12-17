@@ -11,7 +11,7 @@
         <form method="post">
             {% csrf_token %}
             {{ application.token }}
-            {% if application.errors %}<p role="alert">{{ feedback_copy.error }}</p>{% endif %}
+            {% if throttled %}<p role="alert">{{ t.limit }}</p>{% elif application.errors %}<p role="alert">{{ feedback_copy.error }}</p>{% endif %}
             <label class="{% if application.name.errors %}invalid{% endif %}">{{ career.1 }}{{ application.name }}</label>
             <label class="{% if application.email.errors %}invalid{% endif %}">{{ career.2 }}{{ application.email }}</label>
             <fieldset class="{% if application.kind.errors %}invalid{% endif %}">

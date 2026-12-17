@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 
 from django.db import IntegrityError
 from django.db.models import F, Prefetch
-from django.http import Http404, HttpResponse, JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.templatetags.static import static
 from django.utils import timezone
@@ -88,7 +88,9 @@ def site(request, lang, page="", pk=None):
     return render_site(request, lang, page, pk)
 
 
-def render_site(request, lang, page="", pk=None, application=None, received=False):
+def render_site(
+    request, lang, page="", pk=None, application=None, received=False, throttled=False
+):
     if lang not in LANG:
         raise Http404
     config = Settings.objects.get(pk=1)
@@ -235,7 +237,7 @@ def render_site(request, lang, page="", pk=None, application=None, received=Fals
                 key, {"title": t.get(f"faqTopic{key}", t["faqOther"]), "questions": []}
             )
             group["questions"].append(q)
-    return render(request, "site.html", locals())
+    return render(request, "site.html", locals(), status=429 if throttled else 200)
 
 
 @never_cache
@@ -244,10 +246,9 @@ def careers(request, lang):
     if lang not in LANG:
         raise Http404
     if request.method == "POST":
-        if limited(request):
-            return JsonResponse({"error": "limit"}, status=429)
+        throttled = limited(request)
         application = CandidateForm(request.POST, request.FILES)
-        if application.is_valid():
+        if not throttled and application.is_valid():
             data = application.cleaned_data
             candidate, created = Candidate.objects.get_or_create(
                 token=data["token"],
@@ -262,6 +263,7 @@ def careers(request, lang):
             request.session["candidate_received"] = True
             return redirect(request.path)
     else:
+        throttled = False
         application = CandidateForm()
     for field, label in zip(application.visible_fields(), COPY[lang][1:7], strict=True):
         field.label = label
@@ -270,6 +272,7 @@ def careers(request, lang):
         lang,
         "careers/",
         application=application,
+        throttled=throttled,
         received=request.method == "GET"
         and request.session.pop("candidate_received", False),
     )
@@ -280,14 +283,9 @@ def careers(request, lang):
 def feedback(request, lang):
     if lang not in LANG:
         raise Http404
-    if request.method == "POST" and limited(request):
-        return HttpResponse(
-            getattr(Content.objects.get(key="limit"), lang),
-            content_type="text/plain",
-            status=429,
-        )
+    throttled = request.method == "POST" and limited(request)
     form = FeedbackForm(lang, request.POST if request.method == "POST" else None)
-    if form.is_valid():
+    if not throttled and form.is_valid():
         contact, created = Contact.objects.get_or_create(
             token=form.cleaned_data["token"],
             defaults={
@@ -305,6 +303,7 @@ def feedback(request, lang):
         lang,
         "feedback/",
         application=form,
+        throttled=throttled,
         received=request.method == "GET"
         and request.session.pop(f"feedback_received_{lang}", False),
     )
