@@ -153,11 +153,12 @@ def metadata(
             }
         )
     crumbs = []
-    if course or page == "family-guide/":
+    if page:
         crumbs = [(t["home"], urls[lang].removesuffix(page))]
         if course:
-            crumbs.append((t["programTitle"], f"{SITE}/{lang}/programs/"))
-        crumbs.append((course.label if course else GUIDE[lang]["link"], canonical))
+            crumbs.append((t["programs"], f"{SITE}/{lang}/programs/"))
+        label = course.label if course else t[page.strip("/")]
+        crumbs.append((GUIDE[lang]["link"] if page == "family-guide/" else label, canonical))
         entry["breadcrumb"] = {
             "@type": "BreadcrumbList",
             "itemListElement": [

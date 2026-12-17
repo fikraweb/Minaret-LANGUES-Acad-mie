@@ -204,10 +204,14 @@ class Platform(TestCase):
             self.assertEqual(entry["url"], url)
             if "/programs/" in path and not path.endswith("/programs/"):
                 self.assertEqual(entry["mainEntity"]["@type"], "Course")
-            if "/family-guide/" in path or "mainEntity" in entry:
+            if path.count("/") > 2:
+                self.assertContains(response, 'class="path-home"')
                 self.assertEqual(
                     entry["breadcrumb"]["itemListElement"][-1]["item"], url
                 )
+            else:
+                self.assertNotIn("breadcrumb", entry)
+            if "/family-guide/" in path or "mainEntity" in entry:
                 self.assertContains(response, f"/{path.split('/')[1]}/family-guide/")
         Program.objects.filter(pk=1).update(active=False)
         self.assertNotContains(self.client.get("/ar/family-guide/"), "/ar/programs/1/")
