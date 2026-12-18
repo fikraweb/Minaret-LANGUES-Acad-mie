@@ -1,4 +1,5 @@
 import csv
+import re
 from datetime import UTC, datetime, timedelta
 from typing import ClassVar
 
@@ -22,7 +23,7 @@ from unfold.widgets import UnfoldAdminTextInputWidget
 
 from .countries import country_name
 from .delivery import deliver, meeting, missing_whatsapp
-from .family import FamilyOverview
+from .family import FamilyOverview, family_link
 from .models import (
     FAQ,
     Candidate,
@@ -103,6 +104,18 @@ def dashboard(request, context):
 class ModelAdmin(UnfoldModelAdmin):
     actions = None
     delete_confirmation_template = "admin/school/confirm.html"
+
+    def response_delete(self, request, obj_display, obj_id):
+        response = super().response_delete(request, obj_display, obj_id)
+        target = request.POST.get("return_to", "")
+        origin = target.partition("?")[0]
+        listing = reverse(f"admin:school_{self.model._meta.model_name}_changelist")
+        family = self.model is Registration and re.fullmatch(
+            r"/admin/school/(parent|student)/[0-9]+/change/", origin
+        )
+        if response.status_code == 302 and (origin == listing or family):
+            return redirect(target)
+        return response
 
     def delete_view(self, request, object_id, extra_context=None):
         response = super().delete_view(request, object_id, extra_context)
@@ -438,7 +451,13 @@ class Profiles(Existing):
     )
     readonly_fields = ("request", "student")
     inlines = (Choices,)
-    list_display = ("student", "request", "language")
+    list_display = ("profile_child", "request", "language")
+    list_display_links = ("request",)
+
+    @admin.display(description=translated("student"), ordering="student__name")
+    def profile_child(self, obj):
+        return family_link(obj.request_id, obj.student.name)
+
     search_fields = ("student__name", "request__parent__name")
 
 
@@ -635,13 +654,16 @@ class Students(FamilyOverview, Existing):
 
     @admin.display(description=translated("families"))
     def families(self, obj):
+        parents = {
+            e.request.parent_id: e.request.parent for e in obj.applications.all()
+        }
+        trial = getattr(obj, "trial", None)
+        if trial:
+            parents.setdefault(trial.parent_id, trial.parent)
         return format_html_join(
             ", ",
             "{} ({})",
-            (
-                (e.request.parent, family_location(e.request.parent))
-                for e in obj.applications.all()
-            ),
+            ((link(parent), family_location(parent)) for parent in parents.values()),
         )
 
     @admin.display(description=translated("eligibility"))
@@ -912,6 +934,7 @@ class Trials(Existing):
         return super().change_view(request, object_id, form_url, extra_context)
 
     list_before_template = "admin/trial_tabs.html"
+    list_display_links = ("lesson_time",)
     list_display = (
         "child_name",
         "child_age",
@@ -935,7 +958,11 @@ class Trials(Existing):
 
     @admin.display(description=translated("student"), ordering="student__name")
     def child_name(self, obj):
-        return obj.student.name.upper()
+        return format_html(
+            '<a class="family-link" href="{}">{}</a>',
+            reverse("admin:school_parent_change", args=[obj.parent_id]),
+            obj.student.name.upper(),
+        )
 
     @admin.display(description=translated("Âge"), ordering="-student__birth")
     def child_age(self, obj):
@@ -989,7 +1016,7 @@ class Trials(Existing):
                 '<bdi class="trial-hour" dir="ltr">{}</bdi>',
                 obj.start.astimezone(ZoneInfo(obj.parent.timezone)).strftime("%H:%M"),
             )
-        return None
+        return bilingual("Voir le cours", "عرض الحصة")
 
     search_fields = ("student__name", "parent__name")
     readonly_fields = ("student", "recipient", "local")
@@ -999,7 +1026,7 @@ class Trials(Existing):
     @admin.display(description=translated("recipient"))
     def recipient(self, obj):
         return format_html(
-            "{} · {}{}", obj.parent, obj.parent.email, self.parent_phone(obj)
+            "{} · {}{}", link(obj.parent), obj.parent.email, self.parent_phone(obj)
         )
 
     @admin.display(description=translated("local"))

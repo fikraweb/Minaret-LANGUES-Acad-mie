@@ -9,6 +9,30 @@
       }
       table.classList.add("academy-list");
     }
+    const locationKey = location.pathname + location.search;
+    const scrollKey = "academy.afterDelete";
+    const container = table || document.querySelector(".family-summary");
+    function scrollParents() {
+      const nodes = [];
+      for (let node = container?.parentElement; node; node = node.parentElement) {
+        nodes.push(node);
+      }
+      return nodes;
+    }
+    try {
+      const previous = JSON.parse(sessionStorage.getItem(scrollKey));
+      sessionStorage.removeItem(scrollKey);
+      if (previous?.url === locationKey && Date.now() - previous.time < 60000) {
+        const restore = () => {
+          scrollParents().forEach((node, index) => {
+            const position = previous.parents[index];
+            if (position) node.scrollTo(...position);
+          });
+          window.scrollTo(...previous.window);
+        };
+        window.addEventListener("pageshow", () => requestAnimationFrame(restore), {once: true});
+      }
+    } catch { /* Storage may be disabled in private browsing. */ }
     if (!window.HTMLDialogElement) return;
     const dialog = document.createElement("dialog");
     dialog.className = "record-dialog";
@@ -23,6 +47,22 @@
     });
     dialog.addEventListener("submit", event => {
       event.target.querySelector("button").disabled = true;
+      const origin = document.createElement("input");
+      origin.type = "hidden";
+      origin.name = "return_to";
+      const destination = new URL(location.href);
+      const page = Number(destination.searchParams.get("p"));
+      if (page > 1 && table?.querySelectorAll(".data-row").length === 1) {
+        destination.searchParams.set("p", page - 1);
+      }
+      origin.value = destination.pathname + destination.search;
+      event.target.append(origin);
+      try {
+        sessionStorage.setItem(scrollKey, JSON.stringify({
+          url: origin.value, time: Date.now(), window: [scrollX, scrollY],
+          parents: scrollParents().map(node => [node.scrollLeft, node.scrollTop]),
+        }));
+      } catch { /* The server still restores the URL. */ }
     });
     let pending = false;
     document.addEventListener("click", async event => {

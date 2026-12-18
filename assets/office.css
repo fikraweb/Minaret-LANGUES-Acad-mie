@@ -902,7 +902,7 @@ textarea[name$=ar] { direction: rtl; }
   #main #result_list.academy-list .data-row > :first-child {
     grid-column: 1/-1; border-bottom: 2px solid #edd5a7; font-size: 16px;
   }
-  #result_list.academy-list td:not(.field-remove_record,.field-open_file)::before {
+  #result_list.academy-list td:not(:first-child,.field-remove_record,.field-open_file)::before {
     display: block; content: attr(data-heading); color: #79531c; font-size: 12px; font-weight: 600;
   }
   #result_list.academy-list :is(.field-email,.field-parent_phone,.field-country,.field-children,.field-eligibility,.field-whatsapp,.field-families,.field-residence,.field-remove_record) { grid-column: 1/-1; }
@@ -926,3 +926,6 @@ textarea[name$=ar] { direction: rtl; }
   #main #result_list.academy-list .field-child_age { grid-area: 2/2; justify-self: end; }
   #main #result_list.academy-list .field-child_age + .field-country { grid-area: 2/1/3/-1; padding-inline-end: 52px; }
 }
+#result_list .family-link { color: #124c76; font-weight: 600; text-underline-offset: 4px; }
+#result_list .family-link:is(:hover,:focus-visible) { text-decoration: underline; }
+.family-subjects p { overflow-wrap: anywhere; }

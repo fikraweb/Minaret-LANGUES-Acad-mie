@@ -5,10 +5,12 @@
 <section class="family-summary">
     <header>
         <h2>{% if lang == 'ar' %}ملف الأسرة{% else %}Dossier familial{% endif %}</h2>
+        {% if record.pk %}
         <span>{{ record.get_status_display }}</span>
         {% if current_model != 'registration' %}<a href="{% url 'admin:school_registration_change' record.pk %}">{% if lang == 'ar' %}طلب التسجيل{% else %}Inscription{% endif %} · {{ record.created|date:"d/m/Y" }}</a>{% endif %}
         {% if current_model != "registration" and perms.school.delete_registration %}
             <a class="remove-request" href="{% url 'admin:school_registration_delete' record.pk %}">{% if lang == 'ar' %}حذف طلب التسجيل{% else %}Supprimer l’inscription{% endif %}</a>
+        {% endif %}
         {% endif %}
     </header>
     <div class="family-grid">
@@ -20,11 +22,21 @@
             <h3><span class="material-symbols-outlined" aria-hidden="true">school</span>{% if lang == 'ar' %}الطفل{% else %}Enfant{% endif %}{% if record.children|length > 1 %} {{ forloop.counter }}{% endif %}</h3>
             <a class="family-name" href="{% url 'admin:school_student_change' entry.student.pk %}"><bdi>{{ entry.student.name }}</bdi></a>
             <p>{% if lang == 'ar' %}العمر{% else %}Âge{% endif %} {{ entry.student.age }} · <bdi>{{ entry.student.birth|date:"d/m/Y" }}</bdi>{% if entry.gender %} · {{ entry.gender }}{% endif %}</p>
+            {% if entry.pk %}
             <p>{% if lang == 'ar' %}لغة التواصل{% else %}Langue de communication{% endif %} · {{ entry.communication }}</p>
             <div class="family-subjects">
                 <strong>{% if lang == 'ar' %}المواد والمستويات{% else %}Matières et niveaux{% endif %}</strong>
-                {% for choice in entry.choices.all %}<span class="family-course">{{ choice.level }}</span>{% empty %}—{% endfor %}
+                {% for choice in entry.choices.all %}
+                <div>
+                    <span class="family-course">{{ choice.level }}</span>
+                    {% if choice.experience %}<p><strong>{% if lang == 'ar' %}الخبرة السابقة{% else %}Expérience{% endif %}</strong> · {{ choice.experience|linebreaksbr }}</p>{% endif %}
+                    {% if choice.goals %}<p><strong>{% if lang == 'ar' %}الأهداف{% else %}Objectifs{% endif %}</strong> · {{ choice.goals|linebreaksbr }}</p>{% endif %}
+                </div>
+                {% empty %}—{% endfor %}
             </div>
+            {% else %}
+            <p>{% if lang == 'ar' %}تفاصيل التسجيل غير متوفرة{% else %}Détails de l’inscription indisponibles{% endif %}</p>
+            {% endif %}
             {% if entry.lesson %}
             <div class="card-trial">
                 <strong>{% if lang == 'ar' %}الحصة التجريبية{% else %}Cours d’essai{% endif %}</strong>
@@ -35,12 +47,14 @@
         </article>
         {% endfor %}
     </div>
+    {% if record.pk %}
     <div class="family-time">
         <strong><span class="material-symbols-outlined" aria-hidden="true">schedule</span>{% if lang == 'ar' %}التوقيت المختار{% else %}Horaires choisis{% endif %}</strong>
         <div class="family-days">{% for day in record.selected_days %}<span>{{ day }}</span>{% endfor %}</div>
         <div class="family-hours">{% for hour in record.selected_hours %}<bdi dir="ltr">{{ hour }}</bdi>{% endfor %}</div>
         {% if record.schedule_notes %}<p>{{ record.schedule_notes|linebreaksbr }}</p>{% endif %}
     </div>
+    {% endif %}
 </section>
 {% endwith %}
 {% endfor %}

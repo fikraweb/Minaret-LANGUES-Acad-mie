@@ -614,7 +614,12 @@ class Platform(TestCase):
         registration = self.register()
         student = Student.objects.first()
         trial = student.trial
+        parent_id = registration.parent_id
         registration.delete()
+        for path in (f"parent/{parent_id}", f"student/{student.pk}"):
+            details = self.client.get(f"/admin/school/{path}/change/")
+            self.assertContains(details, "Parent Test")
+            self.assertContains(details, student.name)
         url = f"/admin/school/student/{student.pk}/delete/"
         self.assertContains(self.client.get("/admin/school/student/"), url)
         self.assertEqual(self.client.get(url).status_code, 200)
@@ -1183,10 +1188,9 @@ class Platform(TestCase):
             self.assertContains(response, "https://wa.me/212600000000")
             self.assertContains(response, "First")
             self.assertContains(response, "Anglais")
-            if model == "student":
-                self.assertNotContains(response, "Second</bdi>")
-            else:
-                self.assertContains(response, "Second</bdi>")
+            self.assertContains(response, "Second</bdi>")
+            self.assertContains(response, "Basic")
+            self.assertContains(response, "Read")
         self.assertContains(
             self.client.get(root + "registration/", {"q": record.parent.email}), "First"
         )

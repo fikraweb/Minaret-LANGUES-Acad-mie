@@ -1,10 +1,22 @@
+from types import SimpleNamespace
+
 from django.contrib import admin
+from django.urls import reverse
+from django.utils.html import format_html, format_html_join
 from django.db.models import Prefetch
 from django.utils.translation import get_language
 
 from .models import Enrollment, Parent, Registration, Student, Trial
 from .office_language import translated
 from .registration import COMMUNICATION_LANGUAGES
+
+
+def family_link(pk, name):
+    return format_html(
+        '<a class="family-link" href="{}"><bdi>{}</bdi></a>',
+        reverse("admin:school_registration_change", args=[pk]),
+        name,
+    )
 
 
 def allowed(request, model):
@@ -34,7 +46,7 @@ def family_cards(request, obj):
         if not show_children(request):
             return []
         records = records.filter(pupils__student=obj)
-        pupils = pupils.filter(student=obj)
+
     elif isinstance(obj, Parent):
         records = records.filter(parent=obj)
     else:
@@ -84,6 +96,28 @@ def family_cards(request, obj):
                 languages[0 if lang == "ar" else 1] if languages else entry.language
             )
         cards.append(record)
+    # A trial may survive the original registration. Show only its own family.
+    if (
+        isinstance(obj, (Student, Parent))
+        and allowed(request, Trial)
+        and allowed(request, Student)
+    ):
+        trials = Trial.objects.select_related("parent", "student")
+        if isinstance(obj, Student):
+            trials = trials.filter(student=obj)
+        else:
+            trials = trials.filter(parent=obj)
+        by_parent = {card.parent_id: card for card in cards}
+        for trial in trials:
+            card = by_parent.get(trial.parent_id)
+            if card is None:
+                card = SimpleNamespace(visible_parent=trial.parent, children=[])
+                cards.append(card)
+                by_parent[trial.parent_id] = card
+            if not any(e.student.pk == trial.student_id for e in card.children):
+                card.children.append(
+                    SimpleNamespace(student=trial.student, lesson=trial)
+                )
     return cards
 
 
@@ -114,4 +148,14 @@ class FamilyOverview:
         )
         if not record:
             return "—"
-        return " · ".join(e.student.name for e in record.pupils.all()) or "—"
+        return (
+            format_html_join(
+                " · ",
+                "{}",
+                (
+                    (family_link(record.pk, e.student.name),)
+                    for e in record.pupils.all()
+                ),
+            )
+            or "—"
+        )

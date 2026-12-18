@@ -228,7 +228,10 @@ class Browser(StaticLiveServerTestCase):
                 if width == 390:
                     page.locator("dialog[open] [data-dismiss]").click()
             page.locator("dialog[open] button").click()
-            page.wait_for_url("**/admin/school/trial/")
+            page.wait_for_url("**/admin/school/trial/?status__exact=all")
+            page.locator("#result_list .field-child_name a").first.click()
+            page.locator(".family-summary .parent-card").wait_for()
+            self.assertEqual(page.locator(".family-summary .child-card").count(), 2)
             browser.close()
         self.assertEqual(Student.objects.count(), 2)
         self.assertEqual(Registration.objects.count(), 3)

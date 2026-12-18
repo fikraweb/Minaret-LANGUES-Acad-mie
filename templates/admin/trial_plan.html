@@ -8,7 +8,7 @@
     <header>
         <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
         <h1>{{ title }}</h1>
-        <bdi>{{ trial.student.name|upper }}</bdi>
+        <a href="{% url 'admin:school_parent_change' trial.parent_id %}"><bdi>{{ trial.student.name|upper }}</bdi></a>
     </header>
     <div>
         <p>{% if lang == 'ar' %}اختَر التاريخ والساعة بتوقيت الأسرة. مدة الحصة 60 دقيقة.{% else %}Choisissez la date et l’heure locale de la famille. Durée du cours : 60 minutes.{% endif %}</p>
