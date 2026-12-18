@@ -559,14 +559,23 @@ class Platform(TestCase):
         self.client.force_login(get_user_model().objects.create_superuser("owner"))
         self.client.cookies["minaret_admin_language"] = "ar"
         registration = self.register()
-        url = f"{root}registration/{registration.pk}/delete/"
-        for section in (
-            "parent/",
-            "student/",
-            "trial/?status__exact=all",
-            "registration/",
+        student = Student.objects.first()
+        trial = student.trial
+        for record in (
+            registration,
+            registration.parent,
+            student,
+            trial,
+            student.applications.first(),
+            registration.notification_set.first(),
         ):
-            self.assertContains(self.client.get(root + section), url)
+            section = record._meta.model_name
+            query = "?status__exact=all" if section == "trial" else ""
+            url = f"{root}{section}/{record.pk}/delete/"
+            self.assertContains(self.client.get(f"{root}{section}/{query}"), url)
+            confirmation = self.client.get(url)
+            self.assertFalse(confirmation.context["perms_lacking"])
+            self.assertFalse(confirmation.context["protected"])
         for model in (Candidate, Contact):
             fields = (
                 {"token": uuid.uuid4(), "cv": b"test"} if model == Candidate else {}
@@ -585,6 +594,35 @@ class Platform(TestCase):
             self.assertFalse(model.objects.filter(pk=record.pk).exists())
             self.assertFalse(Notification.objects.filter(pk=notification.pk).exists())
             self.assertTrue(registration.notification_set.exists())
+
+    def test_completed_trial_blocks_related_deletion(self):
+        self.client.force_login(get_user_model().objects.create_superuser("owner"))
+        self.register()
+        trial = Trial.objects.first()
+        now = timezone.now()
+        Trial.objects.filter(pk=trial.pk).update(
+            status="completed", start=now, end=now + timedelta(hours=1)
+        )
+        for obj in (trial, trial.student, trial.parent):
+            url = f"/admin/school/{obj._meta.model_name}/{obj.pk}/delete/"
+            self.assertTrue(self.client.get(url).context["protected"])
+            self.client.post(url, {"post": "yes"})
+            self.assertTrue(type(obj).objects.filter(pk=obj.pk).exists())
+
+    def test_delete_student_after_registration_removal(self):
+        self.client.force_login(get_user_model().objects.create_superuser("owner"))
+        registration = self.register()
+        student = Student.objects.first()
+        trial = student.trial
+        registration.delete()
+        url = f"/admin/school/student/{student.pk}/delete/"
+        self.assertContains(self.client.get("/admin/school/student/"), url)
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertTrue(Student.objects.filter(pk=student.pk).exists())
+        self.assertEqual(self.client.post(url, {"post": "yes"}).status_code, 302)
+        self.assertFalse(Trial.objects.filter(pk=trial.pk).exists())
+        self.assertEqual(Student.objects.count(), 1)
+        self.assertEqual(Parent.objects.count(), 1)
 
     def test_request_removal_permissions(self):
         from .models import Candidate

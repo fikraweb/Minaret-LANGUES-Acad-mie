@@ -103,86 +103,50 @@ def dashboard(request, context):
 class ModelAdmin(UnfoldModelAdmin):
     actions = None
 
+    def get_list_display(self, request):
+        columns = super().get_list_display(request)
+        if not self.has_delete_permission(request):
+            return columns
+        return (*columns, "remove_record")
+
+    @admin.display(description=translated("Suppression"))
+    def remove_record(self, obj):
+        return format_html(
+            '<a class="remove-request" href="{}" aria-label="{} · {}">{}</a>',
+            reverse(
+                f"admin:school_{self.model._meta.model_name}_delete", args=[obj.pk]
+            ),
+            localize("Supprimer"),
+            obj.pk,
+            localize("Supprimer"),
+        )
+
+    def get_deleted_objects(self, objs, request):
+        deleted, counts, missing, protected = super().get_deleted_objects(objs, request)
+        # The database locks completed trials, including indirect deletions.
+        if self.model in (Student, Parent, Trial):
+            field = {Student: "student", Parent: "parent", Trial: "pk"}[self.model]
+            ids = [obj.pk for obj in objs]
+            if Trial.objects.filter(
+                status="completed", **{f"{field}__in": ids}
+            ).exists():
+                protected.append(
+                    bilingual(
+                        "Un cours d’essai effectué ne peut pas être supprimé.",
+                        "لا يمكن حذف حصة تجريبية تمّت بالفعل.",
+                    )
+                )
+        return deleted, counts, missing, protected
+
 
 class Existing(ModelAdmin):
     def has_add_permission(self, request):
         return False
 
     def has_delete_permission(self, request, obj=None):
-        return False
-
-
-class RequestChild(Existing):
-    def has_delete_permission(self, request, obj=None):
-        # A dependent row can only be removed with its owning request.
-        match = request.resolver_match
-        if not match or not obj:
+        if self.model in (Settings, Content):
             return False
-        owners = {"registration": "request_id"}
-        if self.model is Notification:
-            owners.update(candidate="candidate_id", contact="contact_id")
-        for model, field in owners.items():
-            if match.url_name == f"school_{model}_delete":
-                owner = getattr(obj, field)
-                return bool(
-                    owner
-                    and str(owner) == match.kwargs.get("object_id")
-                    and request.user.has_perm(f"school.delete_{model}")
-                    and request.user.has_perm(
-                        f"school.delete_{self.model._meta.model_name}"
-                    )
-                )
-        return False
-
-
-class RequestRemoval:
-    """Link to Django's permission-checked confirmation for a single request."""
-
-    def get_list_display(self, request):
-        columns = super().get_list_display(request)
-        owner = self.model if self.model in (Candidate, Contact) else Registration
-        target = self.admin_site.get_model_admin(owner)
-        if not target.has_delete_permission(request) or not target.has_view_permission(
-            request
-        ):
-            return columns
-        if self.model is Student and not request.user.has_perm(
-            "school.view_enrollment"
-        ):
-            return columns
-        return (*columns, "remove_request")
-
-    @admin.display(description=translated("Suppression"))
-    def remove_request(self, obj):
-        if isinstance(obj, Student):
-            records = [entry.request for entry in obj.applications.all()]
-        elif isinstance(obj, (Parent, Trial)):
-            parent = obj.parent if isinstance(obj, Trial) else obj
-            record = getattr(parent, "registration", None)
-            records = [record] if record else []
-        else:
-            records = [obj]
-        if not records:
-            return "—"
-        return format_html_join(
-            " ",
-            '<a class="remove-request" href="{}">{}</a>',
-            (
-                (
-                    reverse(
-                        f"admin:school_{record._meta.model_name}_delete",
-                        args=[record.pk],
-                    ),
-                    (
-                        localize("Supprimer l’inscription")
-                        if self.model in (Student, Parent, Trial)
-                        else localize("Supprimer")
-                    )
-                    + (f" #{record.pk}" if len(records) > 1 else ""),
-                )
-                for record in records
-            ),
-        )
+        return super().has_delete_permission(request, obj)
 
 
 class EditorialFields:
@@ -426,7 +390,7 @@ def family_location(parent):
 
 
 @admin.register(Parent)
-class Parents(RequestRemoval, FamilyOverview, Existing):
+class Parents(FamilyOverview, Existing):
     change_form_template = "admin/parent_detail.html"
 
     def has_change_permission(self, request, obj=None):
@@ -455,7 +419,7 @@ class Choices(StackedInline):
 
 
 @admin.register(Enrollment)
-class Profiles(RequestChild):
+class Profiles(Existing):
     form = PathForm
     fieldsets = (
         (translated("Dossier"), {"fields": ("student", "request")}),
@@ -575,7 +539,7 @@ class ResidenceFilter(admin.SimpleListFilter):
 
 
 @admin.register(Registration)
-class Requests(RequestRemoval, FamilyOverview, ModelAdmin):
+class Requests(FamilyOverview, ModelAdmin):
     list_display = ("parent", "country", "registered", "open_file")
     list_before_template = "admin/registration_tools.html"
     search_help_text = translated("Nom, e-mail ou WhatsApp")
@@ -640,7 +604,7 @@ class Requests(RequestRemoval, FamilyOverview, ModelAdmin):
 
 
 @admin.register(Student)
-class Students(RequestRemoval, FamilyOverview, Existing):
+class Students(FamilyOverview, Existing):
     change_form_template = "admin/student_detail.html"
 
     def has_change_permission(self, request, obj=None):
@@ -800,7 +764,7 @@ class PlanForm(forms.Form):
 
 
 @admin.register(Trial)
-class Trials(RequestRemoval, Existing):
+class Trials(Existing):
     def formfield_for_choice_field(self, db_field, request, **kwargs):
         field = super().formfield_for_choice_field(db_field, request, **kwargs)
         if db_field.name == "status":
@@ -1045,7 +1009,7 @@ class Trials(RequestRemoval, Existing):
 
 
 @admin.register(Notification)
-class Notifications(RequestChild):
+class Notifications(Existing):
     list_display = ("created", "channel", "state", "source", "read")
     list_editable = ("read",)
     list_filter = ("read", "channel", "state")
@@ -1058,7 +1022,7 @@ class Notifications(RequestChild):
 
 
 @admin.register(Contact)
-class Contacts(RequestRemoval, ModelAdmin):
+class Contacts(ModelAdmin):
     list_display = ("name", "kind", "email", "language", "created")
     readonly_fields = ("name", "kind", "email", "language", "message", "created")
     fields = readonly_fields
@@ -1070,7 +1034,7 @@ class Contacts(RequestRemoval, ModelAdmin):
 
 
 @admin.register(Candidate)
-class Candidates(RequestRemoval, ModelAdmin):
+class Candidates(ModelAdmin):
     list_display = ("name", "subject", "email", "created", "download")
     readonly_fields = ("name", "email", "subject", "experience", "created", "download")
     fields = readonly_fields

@@ -279,7 +279,7 @@ class Registration(Record):
     }
     reference = m.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     token = m.UUIDField(unique=True, editable=False, default=uuid.uuid4)
-    parent = m.OneToOneField(Parent, on_delete=m.PROTECT)
+    parent = m.OneToOneField(Parent, on_delete=m.CASCADE)
     days = m.CharField(max_length=40)
     hours = m.CharField(max_length=160)
     schedule_notes = m.TextField(blank=True)
@@ -329,12 +329,12 @@ class Student(Record):
 
 
 class Identity(m.Model):
-    student = m.ForeignKey(Student, on_delete=m.PROTECT)
+    student = m.ForeignKey(Student, on_delete=m.CASCADE)
     key = m.CharField(max_length=64, unique=True)
 
 
 class Enrollment(Record):
-    student = m.ForeignKey(Student, on_delete=m.PROTECT, related_name="applications")
+    student = m.ForeignKey(Student, on_delete=m.CASCADE, related_name="applications")
     request = m.ForeignKey(Registration, on_delete=m.CASCADE, related_name="pupils")
     gender = m.CharField(max_length=20, blank=True)
     language = m.CharField(max_length=80)
@@ -372,8 +372,8 @@ class Trial(Record):
         "completed": "Effectué",
         "cancelled": "Annulé",
     }
-    student = m.OneToOneField(Student, on_delete=m.PROTECT, related_name="trial")
-    parent = m.ForeignKey(Parent, on_delete=m.PROTECT)
+    student = m.OneToOneField(Student, on_delete=m.CASCADE, related_name="trial")
+    parent = m.ForeignKey(Parent, on_delete=m.CASCADE)
     teacher = m.ForeignKey(Teacher, on_delete=m.PROTECT, null=True, blank=True)
     start = m.DateTimeField(null=True, blank=True, verbose_name="Début UTC")
     end = m.DateTimeField(null=True, blank=True, verbose_name="Fin UTC")
@@ -429,7 +429,7 @@ class Trial(Record):
 
 
 class History(Record):
-    trial = m.ForeignKey(Trial, on_delete=m.PROTECT, related_name="history")
+    trial = m.ForeignKey(Trial, on_delete=m.CASCADE, related_name="history")
     status = m.CharField(max_length=15, choices=Trial.STATES)
     start = m.DateTimeField(null=True)
     end = m.DateTimeField(null=True)
