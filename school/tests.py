@@ -118,10 +118,13 @@ class Platform(TestCase):
 
     def test_alert_settings(self):
         self.client.force_login(get_user_model().objects.create_superuser("alerts"))
-        page = self.client.get("/admin/school/settings/1/change/")
-        self.assertContains(page, 'name="notify_whatsapp"')
-        self.assertContains(page, 'name="alert_phone"')
-        self.assertContains(page, "WA_TOKEN")
+        for lang in ("fr", "ar"):
+            self.client.cookies["minaret_admin_language"] = lang
+            page = self.client.get("/admin/school/settings/1/change/")
+            self.assertContains(page, 'name="whatsapp"')
+            self.assertNotContains(page, 'name="notify_whatsapp"')
+            self.assertNotContains(page, 'name="alert_phone"')
+            self.assertNotContains(page, "WA_TOKEN")
         Settings.objects.filter(pk=1).update(
             notify_whatsapp=True, alert_phone="+212600000002"
         )
