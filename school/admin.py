@@ -102,6 +102,14 @@ def dashboard(request, context):
 
 class ModelAdmin(UnfoldModelAdmin):
     actions = None
+    delete_confirmation_template = "admin/school/confirm.html"
+
+    def delete_view(self, request, object_id, extra_context=None):
+        response = super().delete_view(request, object_id, extra_context)
+        context = getattr(response, "context_data", None)
+        if context and "model_count" in context:
+            context["related_count"] = sum(n for _, n in context["model_count"]) - 1
+        return response
 
     def get_list_display(self, request):
         columns = super().get_list_display(request)
@@ -910,6 +918,7 @@ class Trials(Existing):
         "country",
         "subjects",
         "communication",
+        "parent_phone",
         "lesson_date",
         "lesson_time",
     )
@@ -944,7 +953,7 @@ class Trials(Existing):
                 str(c.level.program) for c in entry.choices.all()
             )
             if entry
-            else None
+            else bilingual("Non renseigné", "غير متوفر")
         )
 
     @admin.display(description=translated("Langue de communication"))
@@ -956,8 +965,9 @@ class Trials(Existing):
             if labels
             else (entry.language if entry else "")
         )
-        return format_html("{}{}", language, self.parent_phone(obj))
+        return language or bilingual("Non renseignée", "غير متوفرة")
 
+    @admin.display(description="WhatsApp")
     def parent_phone(self, obj):
         return render_to_string("admin/whatsapp.html", whatsapp(obj.parent, obj))
 

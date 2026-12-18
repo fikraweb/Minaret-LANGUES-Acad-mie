@@ -1,0 +1,34 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+{% block content %}
+{% get_current_language as lang %}
+<section class="record-confirm">
+  <h2 id="confirm-heading">
+    {% if protected or perms_lacking %}
+      {% if lang == "ar" %}تعذّر الحذف{% else %}Suppression impossible{% endif %}
+    {% elif lang == "ar" %}هل أنت متأكد من الحذف؟{% else %}Confirmer la suppression ?{% endif %}
+  </h2>
+  <strong>{{ object_name|capfirst }} · <bdi>{{ object }}</bdi></strong>
+  <p id="confirm-info">
+    {% if perms_lacking %}
+      {% if lang == "ar" %}لا تملك صلاحية حذف السجلات المرتبطة.{% else %}Droits insuffisants pour supprimer les éléments associés.{% endif %}
+    {% elif protected %}
+      {% if lang == "ar" %}هذا السجل مرتبط ببيانات محمية ولا يمكن حذفه.{% else %}Ce dossier est lié à des données protégées.{% endif %}
+    {% elif lang == "ar" %}
+      {% if related_count %}عدد السجلات المرتبطة التي ستُحذف معه هو {{ related_count }}. {% endif %}لا يمكن التراجع عن الحذف.
+    {% else %}
+      {% if related_count %}Éléments associés également supprimés · {{ related_count }}. {% endif %}Cette action est définitive.
+    {% endif %}
+  </p>
+  <form method="post" action="{{ request.get_full_path }}">
+    <a data-dismiss href="{% url opts|admin_urlname:'changelist' %}">{% if lang == "ar" %}رجوع{% else %}Retour{% endif %}</a>
+    {% if not protected and not perms_lacking %}
+      {% csrf_token %}
+      <input type="hidden" name="post" value="yes">
+      {% if is_popup %}<input type="hidden" name="{{ is_popup_var }}" value="1">{% endif %}
+      {% if to_field %}<input type="hidden" name="{{ to_field_var }}" value="{{ to_field }}">{% endif %}
+      <button type="submit">{% if lang == "ar" %}نعم، احذف{% else %}Oui, supprimer{% endif %}</button>
+    {% endif %}
+  </form>
+</section>
+{% endblock %}

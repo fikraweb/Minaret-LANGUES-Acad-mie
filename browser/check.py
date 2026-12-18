@@ -182,6 +182,10 @@ class Browser(StaticLiveServerTestCase):
             page.goto(self.live_server_url + "/admin/school/registration/")
             page.locator("#changelist-search input[name=q]").fill("Child")
             page.keyboard.press("Enter")
+            page.locator("#result_list a.remove-request").first.click()
+            page.locator("dialog[open] .record-confirm button").wait_for()
+            page.keyboard.press("Escape")
+            page.locator("dialog[open]").wait_for(state="hidden")
             parent = page.get_by_text("Example Parent").first
             self.assertEqual(parent.inner_text(), "EXAMPLE PARENT")
             self.assertIn("CHILD 0", page.locator("#result_list .field-children").first.inner_text())
@@ -212,6 +216,19 @@ class Browser(StaticLiveServerTestCase):
                             return box.width > 0 && box.left >= 0 && box.right <= innerWidth;
                         }""", arg=selector
                     )
+            page.goto(self.live_server_url + "/admin/school/trial/?status__exact=all")
+            for width in (390, 1366):
+                page.set_viewport_size({"width": width, "height": 820})
+                page.locator(".academy-list .field-parent_phone a").first.wait_for()
+                self.assertEqual(page.locator(".field-communication a.wa-contact").count(), 0)
+                self.assertTrue(page.locator("#result_list").evaluate("t=>t.scrollWidth<=t.parentElement.clientWidth+1"))
+                page.locator("#result_list a.remove-request").first.click()
+                box = page.locator("dialog[open]").bounding_box()
+                self.assertAlmostEqual(box["x"] + box["width"] / 2, width / 2, delta=2)
+                if width == 390:
+                    page.locator("dialog[open] [data-dismiss]").click()
+            page.locator("dialog[open] button").click()
+            page.wait_for_url("**/admin/school/trial/")
             browser.close()
         self.assertEqual(Student.objects.count(), 2)
         self.assertEqual(Registration.objects.count(), 3)
