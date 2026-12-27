@@ -16,7 +16,10 @@ from school.models import Contact, Registration, Student
 class Browser(StaticLiveServerTestCase):
     def check_scroll(self, browser, lang):
         page = browser.new_page(
-            viewport={"width": 360, "height": 640}, is_mobile=True, has_touch=True
+            viewport={"width": 360, "height": 640}, is_mobile=True, has_touch=True,
+            # Playwright's wait_for_function evaluates strings; bypass only
+            # in this legacy workflow harness, never in the served application.
+            bypass_csp=True,
         )
         page.set_default_timeout(3500)
         page.goto(f"{self.live_server_url}/{lang}/")
@@ -68,6 +71,27 @@ class Browser(StaticLiveServerTestCase):
         page.wait_for_function("scrollY===0")
         page.close()
 
+    def test_public_strict_csp(self):
+        # Real CSP remains enforced. Locator operations do not need eval.
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+            for lang, width in (("ar", 390), ("en", 768), ("fr", 1440)):
+                page = browser.new_page(viewport={"width": width, "height": 850})
+                problems = []
+                page.on("pageerror", lambda error: problems.append(str(error)))
+                page.on("console", lambda msg: problems.append(msg.text) if "Content Security Policy" in msg.text or "violates the following" in msg.text else None)
+                for path in ("", "careers/", "feedback/", "register/"):
+                    response = page.goto(f"{self.live_server_url}/{lang}/{path}")
+                    self.assertEqual(response.status, 200)
+                    self.assertIn("script-src 'self' 'nonce-", response.headers["content-security-policy"])
+                    page.locator("main").wait_for()
+                page.locator("#app form").wait_for()
+                page.locator("#app button[type=submit]").click()
+                page.locator("#app [role=alert]").wait_for()
+                self.assertEqual(problems, [])
+                page.close()
+            browser.close()
+
     @patch.dict(os.environ, {"RESEND_API_KEY": "", "WA_TOKEN": ""})
     def test_workflow(self):
         password = secrets.token_urlsafe(28)
@@ -76,7 +100,7 @@ class Browser(StaticLiveServerTestCase):
             browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
             for lang, width in [("ar", 390), ("en", 768), ("fr", 1440)]:
                 self.check_scroll(browser, lang)
-                page = browser.new_page(viewport={"width": width, "height": 920})
+                page = browser.new_page(viewport={"width": width, "height": 920}, bypass_csp=True)
                 page.set_default_timeout(4000)
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
@@ -195,7 +219,7 @@ class Browser(StaticLiveServerTestCase):
                 page.locator(".family-name").all_inner_texts(),
                 ["EXAMPLE PARENT", "CHILD 0", "CHILD 1"],
             )
-            self.assertEqual(page.locator('.family-summary a[href*="/enrollment/"]').count(), 0)
+            self.assertEqual(page.locator('.family-summary a[href*="/review-identity/"]').count(), 2)
             self.assertEqual(page.locator(".family-course").count(), 4)
             page.locator(".office-language button").click()
             page.locator("html[dir=rtl] .family-summary").wait_for()
@@ -233,6 +257,6 @@ class Browser(StaticLiveServerTestCase):
             page.locator(".family-summary .parent-card").wait_for()
             self.assertEqual(page.locator(".family-summary .child-card").count(), 2)
             browser.close()
-        self.assertEqual(Student.objects.count(), 2)
+        self.assertEqual(Student.objects.count(), 6)
         self.assertEqual(Registration.objects.count(), 3)
         self.assertEqual(Contact.objects.count(), 0)

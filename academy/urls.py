@@ -6,6 +6,9 @@ from django.views.i18n import set_language
 
 from school import seo, views
 from school.compose import compose
+from school.security import GuardedAdminLogin
+
+admin.site.login_form = GuardedAdminLogin
 
 urlpatterns = [
     path("robots.txt", seo.robots),

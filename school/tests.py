@@ -14,6 +14,7 @@ from django.utils import timezone
 from PIL import Image
 
 from .admin import export
+from .review_identity import verify_identity
 from .models import (
     FAQ,
     Choice,
@@ -305,6 +306,96 @@ class Platform(TestCase):
         response = export(None, None, Registration.objects.all())
         self.assertIn(b"First", response.content)
 
+    def test_unverified_registration_never_links_or_writes_alias(self):
+        from .models import Identity
+        first = self.register()
+        original = first.pupils.get(student__name="First")
+        old_student = original.student_id
+        old_trial = original.student.trial.pk
+        self.assertFalse(Identity.objects.exists())
+        self.assertEqual(original.identity_status, "pending")
+        self.client.force_login(get_user_model().objects.create_superuser("reviewer"))
+        path = f"/admin/school/enrollment/{original.pk}/review-identity/"
+        self.assertEqual(self.client.get(path).status_code, 200)
+        self.assertEqual(self.client.post(path, {"target": old_student, "confirmed": "on"}).status_code, 302)
+        original.refresh_from_db()
+        self.assertEqual(original.identity_status, "verified")
+        self.assertEqual(Identity.objects.filter(student_id=old_student).count(), 2)
+        self.client.logout()
+        self.data.update(token=str(uuid.uuid4()), email="new-contact@example.invalid")
+        second = self.register()
+        pending = second.pupils.get(student__name="First")
+        provisional = pending.student_id
+        provisional_trial = pending.student.trial.pk
+        self.assertNotEqual(provisional, old_student)
+        self.assertEqual(pending.identity_status, "pending")
+        self.assertEqual(Identity.objects.filter(student_id=old_student).count(), 2)
+        self.assertFalse(Identity.objects.filter(student_id=provisional).exists())
+        path = f"/admin/school/enrollment/{pending.pk}/review-identity/"
+        self.assertEqual(self.client.get(path).status_code, 302)
+        clerk = get_user_model().objects.create_user("clerk_review", is_staff=True)
+        self.client.force_login(clerk)
+        self.assertEqual(self.client.post(path, {"target": old_student, "confirmed": "on"}).status_code, 403)
+        self.client.force_login(get_user_model().objects.get(username="reviewer"))
+        self.assertEqual(self.client.post(path, {"target": old_student}).status_code, 200)
+        pending.refresh_from_db()
+        self.assertEqual(pending.student_id, provisional)
+        self.assertEqual(self.client.post(path, {"target": old_student, "confirmed": "on"}).status_code, 302)
+        pending.refresh_from_db()
+        self.assertEqual(pending.student_id, old_student)
+        self.assertEqual(pending.identity_status, "verified")
+        self.assertEqual(Trial.objects.get(pk=old_trial).status, "none")
+        self.assertEqual(Trial.objects.get(pk=provisional_trial).status, "cancelled")
+        self.assertTrue(Student.objects.filter(pk=provisional).exists())
+        self.assertEqual(Identity.objects.filter(student_id=old_student).count(), 3)
+
+    def test_student_only_permission_does_not_expose_family_or_trial(self):
+        record = self.register()
+        user = get_user_model().objects.create_user("student_reader", is_staff=True)
+        user.user_permissions.add(Permission.objects.get(content_type__app_label="school", codename="view_student"))
+        self.client.force_login(user)
+        path = "/admin/school/student/"
+        page = self.client.get(path)
+        self.assertContains(page, "First")
+        self.assertNotContains(page, "Parent Test")
+        self.assertNotContains(page, "Africa/Casablanca")
+        self.assertNotContains(page, "column-families")
+        self.assertNotContains(page, "column-eligibility")
+        self.assertNotContains(self.client.get(path, {"q": "Parent Test"}), "First")
+        self.assertEqual(self.client.get(f"/admin/school/parent/{record.parent_id}/change/").status_code, 403)
+        self.assertEqual(self.client.get(path, {"applications__request__parent__name": "Parent Test"}).status_code, 400)
+
+    def test_pending_identity_requires_review_before_trial_confirmation(self):
+        record = self.register()
+        entry = record.pupils.first()
+        trial = entry.student.trial
+        trial.verified = True
+        with self.assertRaises(ValidationError):
+            trial.save()
+        verify_identity(entry.pk, entry.student_id)
+        trial.save()
+        self.assertTrue(Trial.objects.get(pk=trial.pk).verified)
+
+    def test_security_headers_and_oversize_request(self):
+        response = self.client.get("/en/register/")
+        self.assertIn("default-src 'self'", response["Content-Security-Policy"])
+        self.assertIn("script-src 'self' 'nonce-", response["Content-Security-Policy"])
+        self.assertIn("frame-ancestors 'none'", response["Content-Security-Policy"])
+        self.assertIn("camera=()", response["Permissions-Policy"])
+        self.assertContains(response, 'nonce="')
+        response = self.client.post(self.url, "{}", content_type="application/json", CONTENT_LENGTH="400000")
+        self.assertEqual(response.status_code, 413)
+        self.assertFalse(Registration.objects.exists())
+
+    def test_unverified_recipient_email_quota(self):
+        from .delivery import deliver
+        record = self.register()
+        with patch.dict("os.environ", {"RESEND_API_KEY": "dummy"}), patch("school.delivery.send_email") as send:
+            for _ in range(4):
+                event = deliver("Parent", "synthetic-quota@example.invalid", request=record)
+            self.assertEqual(send.call_count, 3)
+            self.assertEqual(event.state, "Limite d’envoi")
+
     def test_invalid_communication_language(self):
         self.data["children"][1]["language"] = "unknown"
         self.assertEqual(self.post().status_code, 400)
@@ -341,6 +432,10 @@ class Platform(TestCase):
         self.assertFalse(Student.objects.exists())
         self.assertFalse(Parent.objects.exists())
 
+    def verified_fixture(self, trial):
+        entry = Enrollment.objects.get(student=trial.student, request__parent=trial.parent)
+        verify_identity(entry.pk, trial.student_id)
+
     def test_trial(self):
         self.register()
         trial = Trial.objects.first()
@@ -356,6 +451,7 @@ class Platform(TestCase):
         trial.meet = "https://meet.google.com/abc-defg-hij"
         with self.assertRaises(ValidationError):
             trial.save()
+        self.verified_fixture(trial)
         trial.verified = True
         trial.save()
         trial.status = "completed"
@@ -367,9 +463,9 @@ class Platform(TestCase):
             trial.save()
         self.data.update(token=str(uuid.uuid4()), email="changed@example.org")
         self.register()
-        self.assertEqual(Trial.objects.count(), 2)
+        self.assertEqual(Trial.objects.count(), 4)
         self.assertEqual(Trial.objects.get(pk=trial.pk).status, "completed")
-        self.assertEqual(Student.objects.count(), 2)
+        self.assertEqual(Student.objects.count(), 4)
 
     def test_access(self):
         self.assertEqual(
@@ -992,6 +1088,7 @@ class Platform(TestCase):
         trial.start = timezone.datetime.fromisoformat("2027-01-01T22:00:00+00:00")
         trial.end = trial.start + timedelta(hours=1)
         trial.meet = "https://meet.google.com/abc-defg-hij"
+        self.verified_fixture(trial)
         trial.verified = True
         trial.status = "scheduled"
         trial.save()
@@ -1022,6 +1119,7 @@ class Platform(TestCase):
         t.start = timezone.now()
         t.end = t.start + timedelta(hours=1)
         t.meet = "https://meet.google.com/abc-defg-hij"
+        self.verified_fixture(t)
         t.verified = True
         t.status = "scheduled"
         t.save()

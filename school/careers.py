@@ -1,4 +1,5 @@
 import uuid
+import re
 from typing import ClassVar
 
 from django import forms
@@ -72,6 +73,8 @@ class CandidateForm(forms.ModelForm):
         if upload.size > 2_000_000 or not upload.name.lower().endswith(".pdf"):
             raise forms.ValidationError("PDF")
         data = upload.read()
-        if not data.startswith(b"%PDF-") or b"%%EOF" not in data[-1024:]:
+        # Verify a recognised PDF header and terminal marker. This is only
+        # format validation, not a malware scan; keep downloads private.
+        if not re.match(rb"^%PDF-(?:1\.[0-7]|2\.0)(?:\r|\n)", data) or not data.rstrip(b" \t\r\n\x0c").endswith(b"%%EOF"):
             raise forms.ValidationError("PDF")
         return data

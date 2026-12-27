@@ -1,0 +1,13 @@
+{% extends 'admin/base_site.html' %}
+{% block content %}
+<div class="family-summary">
+<h2>{{ title }}</h2>
+<p><bdi>{{ entry.student.name }} · {{ entry.student.birth|date:"d/m/Y" }}</bdi></p>
+<p><bdi>{{ entry.request.parent.name }} · {{ entry.request.parent.email }} · {{ entry.request.parent.whatsapp }}</bdi></p>
+<p>{% if ar %}لا تربط الملف بمتعلم موجود إلا بعد التأكد من الأسرة. لا يحذف هذا الإجراء أي ملف أو حصة سابقة.{% else %}Ne rattachez ce dossier à un élève existant qu’après vérification auprès de la famille. Aucun dossier ni cours antérieur ne sera supprimé.{% endif %}</p>
+<form method="post">{% csrf_token %}{{ form.as_p }}
+<button type="submit" class="button default">{% if ar %}تأكيد الاختيار{% else %}Confirmer le choix{% endif %}</button>
+<a href="{% url 'admin:school_registration_change' entry.request_id %}">{% if ar %}رجوع{% else %}Retour{% endif %}</a>
+</form>
+</div>
+{% endblock %}

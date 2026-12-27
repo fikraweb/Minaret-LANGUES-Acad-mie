@@ -97,9 +97,40 @@ export default {
         },
       });
     }
+    const form = url.pathname.match(/^\/(ar|fr|en)\/(apply|careers|feedback)\/$/);
+    let formBody: ArrayBuffer | undefined;
+    if (request.method === "POST" && form) {
+      const declared = request.headers.get("Content-Length");
+      const limit = form[2] === "careers" ? 2_300_000 : 300_000;
+      if (declared !== null && (!/^\d+$/.test(declared) || Number(declared) > limit))
+        return new Response("Request too large", { status: 413 });
+      // Bound the real body even when Content-Length is absent (e.g. chunked).
+      if (request.body) {
+        const reader = request.body.getReader();
+        const chunks: Uint8Array[] = [];
+        let length = 0;
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            length += value.byteLength;
+            if (length > limit) {
+              await reader.cancel();
+              return new Response("Request too large", { status: 413 });
+            }
+            chunks.push(value);
+          }
+        } finally { reader.releaseLock(); }
+        const bytes = new Uint8Array(length);
+        let offset = 0;
+        for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+        formBody = bytes.buffer;
+      }
+    }
     if (!env.SECRET_KEY || !env.DATABASE_URL)
       return new Response("Service unavailable", { status: 503 });
-    const proxy = new Request(request);
+    const proxy = formBody === undefined ? new Request(request) :
+      new Request(request.url, { method: request.method, headers: request.headers, body: formBody });
     proxy.headers.set("X-Academy-Host", url.host);
     proxy.headers.delete("X-Academy-Mail");
     proxy.headers.delete("X-Academy-Mail-Configured");

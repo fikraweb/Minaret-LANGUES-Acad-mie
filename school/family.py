@@ -88,6 +88,7 @@ def family_cards(request, obj):
             if (
                 trial
                 and allowed(request, Trial)
+                and can_view_parent
                 and trial.parent_id == record.parent_id
             ):
                 entry.lesson = trial
@@ -101,6 +102,7 @@ def family_cards(request, obj):
         isinstance(obj, (Student, Parent))
         and allowed(request, Trial)
         and allowed(request, Student)
+        and can_view_parent
     ):
         trials = Trial.objects.select_related("parent", "student")
         if isinstance(obj, Student):

@@ -5,8 +5,8 @@ from typing import ClassVar
 
 from django import forms
 from django.contrib import admin, messages
-from django.core.exceptions import PermissionDenied
-from django.db import transaction
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import IntegrityError, transaction
 from django.db.models import Count
 from django.forms.utils import from_current_timezone
 from django.http import HttpResponse
@@ -23,7 +23,7 @@ from unfold.widgets import UnfoldAdminTextInputWidget
 
 from .countries import country_name
 from .delivery import deliver, meeting
-from .family import FamilyOverview, family_link
+from .family import FamilyOverview, allowed, family_link, show_children
 from .models import (
     FAQ,
     Candidate,
@@ -47,6 +47,7 @@ from .office_forms import PathForm
 from .office_language import bilingual, localize_models, translated
 from .office_language import label as localize
 from .registration import COMMUNICATION_LANGUAGES
+from .review_identity import candidates, verify_identity
 from .templatetags.appointment import whatsapp
 
 localize_models(Program._meta.app_config)
@@ -415,6 +416,61 @@ class Profiles(Existing):
 
     search_fields = ("student__name", "request__parent__name")
 
+    def has_view_permission(self, request, obj=None):
+        return (allowed(request, Student) and allowed(request, Registration)
+                and super().has_view_permission(request, obj))
+
+    def has_change_permission(self, request, obj=None):
+        return (allowed(request, Student) and allowed(request, Registration)
+                and super().has_change_permission(request, obj))
+
+    def get_search_fields(self, request):
+        return self.search_fields if allowed(request, Parent) else ("student__name",)
+
+    def get_urls(self):
+        return [path("<int:pk>/review-identity/", self.admin_site.admin_view(self.review),
+                     name="school_enrollment_review_identity"), *super().get_urls()]
+
+    def review(self, request, pk):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        if request.method not in ("GET", "POST"):
+            return HttpResponse(status=405)
+        entry = get_object_or_404(Enrollment.objects.select_related("student", "request__parent"), pk=pk)
+        if entry.identity_status != "pending":
+            return redirect("admin:school_registration_change", entry.request_id)
+        options = [entry.student, *candidates(entry)]
+        ar = get_language() == "ar"
+        form = forms.Form(request.POST if request.method == "POST" else None)
+        form.fields["target"] = forms.ChoiceField(
+            label=bilingual("Dossier à confirmer", "الملف المراد تأكيده"),
+            choices=[(str(student.pk), f"#{student.pk} · {student.name} ({student.birth})" + (
+                bilingual(" — nouveau dossier séparé", " — ملف جديد مستقل") if student.pk == entry.student_id else ""
+            )) for student in options], widget=forms.RadioSelect,
+        )
+        form.fields["confirmed"] = forms.BooleanField(label=bilingual(
+            "J’ai vérifié l’identité et la qualité du responsable légal hors ligne et je confirme ce rapprochement.",
+            "تحققت من الهوية وصفة ولي الأمر خارج الموقع، وأؤكد هذا الاختيار.",
+        ))
+        if form.is_valid():
+            try:
+                with transaction.atomic():
+                    entry, source_id, target_id = verify_identity(pk, form.cleaned_data["target"])
+                    self.log_change(request, entry, f"Identity reviewed: student {source_id} -> {target_id}")
+            except (ValidationError, IntegrityError):
+                form.add_error(None, bilingual(
+                    "Le dossier doit être revu manuellement; aucune modification n’a été faite.",
+                    "تجب مراجعة الملف يدوياً؛ لم يتم إجراء أي تعديل.",
+                ))
+            else:
+                self.message_user(request, bilingual("Identité vérifiée.", "تم التحقق من الهوية."))
+                return redirect("admin:school_registration_change", entry.request_id)
+        return TemplateResponse(request, "admin/review_identity.html", {
+            **self.admin_site.each_context(request), "opts": self.model._meta,
+            "title": bilingual("Vérification de l’identité", "التحقق من الهوية"),
+            "entry": entry, "form": form, "ar": ar,
+        })
+
 
 def safe(value):
     value = str(value)
@@ -559,6 +615,28 @@ class Requests(FamilyOverview, ModelAdmin):
             .prefetch_related("pupils__student")
         )
 
+    def get_list_display(self, request):
+        fields = super().get_list_display(request)
+        if not allowed(request, Parent):
+            fields = tuple("reference" if field == "parent" else field for field in fields if field != "country")
+        return fields
+
+    def get_search_fields(self, request):
+        fields = ["reference"]
+        if allowed(request, Parent):
+            fields.extend(("parent__name", "parent__email", "parent__whatsapp"))
+        if show_children(request):
+            fields.append("pupils__student__name")
+        return fields
+
+    def get_list_filter(self, request):
+        fields = ["status", "created"]
+        if allowed(request, Parent):
+            fields.append(ResidenceFilter)
+        if show_children(request):
+            fields.append("pupils__choices__level__program")
+        return fields
+
     search_fields = (
         "reference",
         "parent__name",
@@ -594,6 +672,26 @@ class Students(FamilyOverview, Existing):
 
     list_display = ("name", "age_years", "families", "eligibility")
     search_fields = ("name", "applications__request__parent__name")
+
+    def get_list_display(self, request):
+        fields = list(super().get_list_display(request))
+        if not (allowed(request, Parent) and allowed(request, Registration) and allowed(request, Enrollment)):
+            fields.remove("families")
+        if not (allowed(request, Trial) and allowed(request, Parent)):
+            fields.remove("eligibility")
+        return fields
+
+    def get_search_fields(self, request):
+        if allowed(request, Parent) and allowed(request, Registration) and allowed(request, Enrollment):
+            return self.search_fields
+        return ("name",)
+
+    def lookup_allowed(self, lookup, value, request):
+        if lookup.startswith("applications__") and not (allowed(request, Parent) and allowed(request, Registration) and allowed(request, Enrollment)):
+            return False
+        if lookup.startswith("trial__") and not (allowed(request, Trial) and allowed(request, Parent)):
+            return False
+        return super().lookup_allowed(lookup, value, request)
 
     def get_queryset(self, request):
         return (
@@ -994,10 +1092,17 @@ class Trials(Existing):
             else "—"
         )
 
+    def related_permissions(self, request):
+        return all(allowed(request, model) for model in (Parent, Student, Enrollment, Registration))
+
+    def has_view_permission(self, request, obj=None):
+        return self.related_permissions(request) and super().has_view_permission(request, obj)
+
     def has_change_permission(self, request, obj=None):
-        return (not obj or obj.status != "completed") and super().has_change_permission(
-            request, obj
-        )
+        return self.related_permissions(request) and (not obj or obj.status != "completed") and super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        return self.related_permissions(request) and super().has_delete_permission(request, obj)
 
 
 @admin.register(Notification)
@@ -1052,6 +1157,8 @@ class Candidates(ModelAdmin):
         )
 
     def cv(self, request, pk):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
         obj = get_object_or_404(Candidate, pk=pk)
         if not self.has_view_permission(request, obj):
             raise PermissionDenied

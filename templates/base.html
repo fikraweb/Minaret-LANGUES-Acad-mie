@@ -17,7 +17,7 @@
         <meta property="og:url" content="{{ seo.canonical }}">
         <meta property="og:image" content="{{ seo.image }}">
         <meta name="twitter:card" content="summary_large_image">
-        <script type="application/ld+json">{{ seo.schema|safe }}</script>
+        <script type="application/ld+json" nonce="{{ request.csp_nonce }}">{{ seo.schema|safe }}</script>
         <link rel="icon" href="{{ logo }}">
         <link rel="stylesheet" href="{% static 'site.css' %}">
         <script defer src="{% static 'navigation.js' %}"></script>

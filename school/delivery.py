@@ -5,6 +5,7 @@ import requests
 
 from .mail_content import ADMIN_EMAIL, message
 from .models import Notification, Settings
+from .security import consume
 
 
 def mail_token():
@@ -66,6 +67,17 @@ def deliver(channel, recipient, text="", **links):
     event = Notification.objects.create(channel=channel, state="Envoi", **links)
     if not configured(channel) or not recipient:
         event.state = "Non configuré"
+    elif channel in ("Parent", "Candidate", "Receipt") and (
+        not consume("recipient-hour", recipient.strip().casefold(), 3600, 3)
+        or not consume("recipient-day", recipient.strip().casefold(), 86400, 12)
+    ):
+        # Retain the actual submission but do not send repeat messages to an
+        # unverified public recipient. The admin can see the delivery state.
+        event.state = "Limite d’envoi"
+    elif channel in ("Administration", "Recruitment", "Feedback", "WhatsApp") and not consume(
+        "notification-hour", channel, 3600, 120
+    ):
+        event.state = "Limite d’envoi"
     else:
         try:
             if channel == "WhatsApp":

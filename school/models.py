@@ -339,6 +339,10 @@ class Enrollment(Record):
     gender = m.CharField(max_length=20, blank=True)
     language = m.CharField(max_length=80)
     information = m.TextField(blank=True)
+    identity_status = m.CharField(
+        max_length=12, default="pending", db_default="legacy", editable=False,
+        choices={"pending": "Identité à vérifier", "verified": "Identité vérifiée", "legacy": "Dossier antérieur"},
+    )
 
     class Meta:
         verbose_name = "profil inscrit"
@@ -402,6 +406,10 @@ class Trial(Record):
     def clean(self):
         if self.status in ("scheduled", "completed") and not self.verified:
             raise ValidationError("Vérifiez le parent et son adresse.")
+        if self.verified and self.student_id and self.parent_id and Enrollment.objects.filter(
+            student_id=self.student_id, request__parent_id=self.parent_id, identity_status="pending"
+        ).exists():
+            raise ValidationError("Vérifiez d’abord l’identité dans le dossier d’inscription.")
         if self.pk and Trial.objects.filter(pk=self.pk, status="completed").exists():
             raise ValidationError("Essai déjà effectué.")
         if self.status not in ("none", "cancelled") and (

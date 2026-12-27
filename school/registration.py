@@ -4,17 +4,16 @@ from datetime import date
 from django.db import transaction
 
 from .countries import COUNTRIES, RESIDENCE_CODES
-from .identity import identity
 from .models import (
     Choice,
     Enrollment,
-    Identity,
     Level,
     Notification,
     Parent,
     Registration,
     Student,
     Trial,
+    normalize,
 )
 
 
@@ -87,22 +86,19 @@ def submit(data, lang):
         hours=", ".join(f"{h:02}:00" for h in sorted(hours)),
         schedule_notes=field(data, "notes", 1500, True),
     )
+    submitted_pupils = set()
     for child in group(data, "children", 12):
         s = Student(
             name=field(child, "name"), birth=date.fromisoformat(field(child, "birth"))
         )
-        if not 0 <= s.age <= 115:
+        pupil_key = (normalize(s.name), s.birth)
+        if not 0 <= s.age <= 115 or pupil_key in submitted_pupils:
             raise ValueError()
-        keys = list(identity(s, p))
-        matches = list(Student.objects.filter(identity__key__in=keys).distinct())
-        if len(matches) > 1:
-            raise ValueError()
-        if matches:
-            s = matches[0]
-        else:
-            s.save()
-        for key in keys:
-            Identity.objects.get_or_create(key=key, student=s)
+        submitted_pupils.add(pupil_key)
+        # Public contact details are claims, not authentication. Never lookup,
+        # attach to, or add an alias for an existing child in a public request.
+        # The separate provisional record is reviewed by an authorized operator.
+        s.save()
         language = field(child, "language", 80)
         if language not in COMMUNICATION_LANGUAGES:
             raise ValueError()
