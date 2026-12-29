@@ -5,6 +5,7 @@
   "build": { "command": "npm run build && npm run cf:check" },
   "compatibility_date": "2026-06-01",
   "workers_dev": true,
+  "keep_vars": true,
   "routes": [
     { "pattern": "www.minaretclass.com", "custom_domain": true },
     { "pattern": "minaretclass.com/*", "zone_name": "minaretclass.com" }

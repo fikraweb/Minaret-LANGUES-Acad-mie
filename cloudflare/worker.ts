@@ -10,6 +10,8 @@ const optional = [
   "WA_TEMPLATE",
   "WA_LANGUAGE",
   "WA_VERSION",
+  "FEEDBACK_TURNSTILE_SITE_KEY",
+  "FEEDBACK_TURNSTILE_SECRET_KEY",
 ] as const;
 
 type Env = {

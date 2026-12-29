@@ -1,5 +1,8 @@
 import uuid
 
+import requests
+from django.conf import settings
+
 from django import forms
 
 from .models import Contact
@@ -14,6 +17,8 @@ COPY = {
         "message": "نص الرسالة",
         "send": "إرسال الرسالة",
         "error": "يرجى مراجعة الحقول المحددة.",
+        "challenge_error": "تعذر التحقق من الأمان. أعد المحاولة بعد إتمام التحقق.",
+        "challenge_unavailable": "خدمة التحقق غير متاحة مؤقتًا. حاول لاحقًا.",
         "success": "شكرًا لتواصلكم. استلمنا رسالتكم وسنردّ عليكم في أقرب وقت ممكن.",
     },
     "fr": {
@@ -25,6 +30,8 @@ COPY = {
         "message": "Votre message",
         "send": "Envoyer le message",
         "error": "Vérifiez les champs indiqués.",
+        "challenge_error": "La vérification de sécurité a échoué. Veuillez réessayer.",
+        "challenge_unavailable": "La vérification est temporairement indisponible. Réessayez plus tard.",
         "success": "Merci pour votre message. Nous l’avons bien reçu et vous répondrons dans les meilleurs délais.",
     },
     "en": {
@@ -36,9 +43,53 @@ COPY = {
         "message": "Your message",
         "send": "Send message",
         "error": "Please check the highlighted fields.",
+        "challenge_error": "Security verification failed. Please complete the check and try again.",
+        "challenge_unavailable": "Security verification is temporarily unavailable. Please try again later.",
         "success": "Thank you for reaching out. We’ve received your message and will respond as soon as possible.",
     },
 }
+
+
+def turnstile_required():
+    return bool(
+        settings.FEEDBACK_TURNSTILE_REQUIRED
+        or settings.FEEDBACK_TURNSTILE_SITE_KEY
+        or settings.FEEDBACK_TURNSTILE_SECRET_KEY
+    )
+
+
+def verify_turnstile(request):
+    """Validate only server-side, bind the widget to feedback and the actual host."""
+    if not turnstile_required():
+        return True
+    secret = settings.FEEDBACK_TURNSTILE_SECRET_KEY
+    site = settings.FEEDBACK_TURNSTILE_SITE_KEY
+    if not secret or not site:
+        return False
+    values = request.POST.getlist("cf-turnstile-response")
+    if len(values) != 1 or not isinstance(values[0], str) or not 1 <= len(values[0]) <= 2048:
+        return False
+    try:
+        result = requests.post(
+            "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+            data={"secret": secret, "response": values[0]},
+            timeout=(3, 5),
+            allow_redirects=False,
+        )
+        result.raise_for_status()
+        if result.status_code != 200:
+            return False
+        data = result.json()
+        host = request.get_host().split(":", 1)[0].rstrip(".").lower()
+        return (
+            isinstance(data, dict)
+            and data.get("success") is True
+            and data.get("action") == "feedback"
+            and data.get("hostname") == host
+        )
+    except (requests.RequestException, ValueError, TypeError):
+        # Avoid exposing or logging tokens, credentials or visitor details.
+        return False
 
 
 class FeedbackForm(forms.ModelForm):

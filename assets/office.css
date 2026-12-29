@@ -941,3 +941,14 @@ textarea[name$=ar] { direction: rtl; }
 .official-slot { white-space: normal; line-height: 1.5; }
 .official-slot small { display: block; font-size: .8rem; }
 .official-slot + .official-slot { margin-top: .5rem; }
+
+/* Explicitly destructive, all-feedback action, separate from record controls. */
+.feedback-tools { flex-wrap: wrap; gap: 12px; }
+.feedback-tools .feedback-delete-all {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 8px 14px; border-radius: 8px; border: 1px solid #b82d30;
+  color: #b82d30; background: #fff; font-weight: 700; font-size: 13px;
+}
+.feedback-tools .feedback-delete-all:hover { background: #b82d30; color: #fff; }
+.feedback-tools .feedback-delete-all:focus-visible { outline: 2px solid #b58734; outline-offset: 3px; }
+.feedback-tools .feedback-delete-all .material-symbols-outlined { font-size: 19px; }

@@ -138,6 +138,10 @@ SECURE_HSTS_SECONDS = 0 if DEBUG else 31536000
 if os.getenv("TRUST_PROXY") == "1":
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 DATA_UPLOAD_MAX_MEMORY_SIZE = 300000
+# Never accept an unverified public complaint in production. Keys are runtime secrets.
+FEEDBACK_TURNSTILE_REQUIRED = not DEBUG
+FEEDBACK_TURNSTILE_SITE_KEY = os.getenv("FEEDBACK_TURNSTILE_SITE_KEY", "").strip()
+FEEDBACK_TURNSTILE_SECRET_KEY = os.getenv("FEEDBACK_TURNSTILE_SECRET_KEY", "").strip()
 UNFOLD = {
     "SITE_TITLE": "Minaret",
     "SITE_HEADER": "Minaret LANGUES",

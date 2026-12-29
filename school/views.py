@@ -2,6 +2,7 @@ import json
 import time
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import IntegrityError
 from django.db.models import Count, F, Prefetch
 from django.http import Http404, JsonResponse
@@ -21,7 +22,7 @@ from .countries import residence_options
 from .delivery import deliver, notify
 from .family_guide import GUIDE, SUBJECTS
 from .feedback import COPY as FEEDBACK
-from .feedback import FeedbackForm
+from .feedback import FeedbackForm, turnstile_required, verify_turnstile
 from .models import (
     FAQ,
     LANG,
@@ -142,7 +143,8 @@ def academy_stats(config, lang, teachers):
 
 
 def render_site(
-    request, lang, page="", pk=None, application=None, received=False, throttled=False
+    request, lang, page="", pk=None, application=None, received=False, throttled=False,
+    feedback_sitekey="", feedback_challenge_error="", feedback_unavailable=False, response_status=None
 ):
     if lang not in LANG:
         raise Http404
@@ -308,7 +310,7 @@ def render_site(
     )
     public_context = {**locals(), "seo": seo}
     return render(
-        request, "site.html", public_context, status=429 if throttled else 200
+        request, "site.html", public_context, status=response_status or (429 if throttled else 200)
     )
 
 
@@ -357,7 +359,18 @@ def feedback(request, lang):
         raise Http404
     throttled = request.method == "POST" and limited(request)
     form = FeedbackForm(lang, request.POST if request.method == "POST" else None)
-    if not throttled and form.is_valid():
+    required = turnstile_required()
+    sitekey = settings.FEEDBACK_TURNSTILE_SITE_KEY if required else ""
+    unavailable = required and not (sitekey and settings.FEEDBACK_TURNSTILE_SECRET_KEY)
+    challenge_error = ""
+    if request.method == "POST" and not throttled and form.is_valid():
+        if unavailable or not verify_turnstile(request):
+            challenge_error = FEEDBACK[lang]["challenge_unavailable" if unavailable else "challenge_error"]
+            return render_site(
+                request, lang, "feedback/", application=form,
+                feedback_sitekey=sitekey, feedback_challenge_error=challenge_error,
+                feedback_unavailable=unavailable, response_status=503 if unavailable else 400,
+            )
         contact, created = Contact.objects.get_or_create(
             token=form.cleaned_data["token"],
             defaults={
@@ -378,4 +391,7 @@ def feedback(request, lang):
         throttled=throttled,
         received=request.method == "GET"
         and request.session.pop(f"feedback_received_{lang}", False),
+        feedback_sitekey=sitekey,
+        feedback_unavailable=unavailable,
+        feedback_challenge_error=FEEDBACK[lang]["challenge_unavailable"] if unavailable else "",
     )

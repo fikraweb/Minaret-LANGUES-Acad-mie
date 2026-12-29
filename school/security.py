@@ -54,6 +54,8 @@ def guardrails(get_response):
             response = get_response(request)
         baseline = "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
         public = f"default-src 'self'; script-src 'self' 'nonce-{nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; {baseline}"
+        if form and form.group(2) == "feedback":
+            public = public.replace("script-src 'self'", "script-src 'self' https://challenges.cloudflare.com").replace("frame-src 'none'", "frame-src https://challenges.cloudflare.com").replace("connect-src 'self'", "connect-src 'self' https://challenges.cloudflare.com")
         if is_admin:
             # Unfold uses inline framework scripts. Enforce the compatible
             # isolation directives; test stricter script policy in staging

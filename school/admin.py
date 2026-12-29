@@ -5,16 +5,18 @@ from typing import ClassVar
 
 from django import forms
 from django.contrib import admin, messages
+from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Count
+from django.db.models import Count, Max
 from django.forms.utils import from_current_timezone
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect
 from django.template.loader import render_to_string
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 from django.utils.html import format_html, format_html_join
 from django.utils.translation import get_language
 from unfold.admin import ModelAdmin as UnfoldModelAdmin
@@ -1159,9 +1161,94 @@ class Contacts(ModelAdmin):
     fields = readonly_fields
     ordering = ("-created",)
     list_filter = ("kind",)
+    # Enable Django's selected-record action only on the feedback list.
+    # Its own confirmation and related-object permissions remain in force.
+    actions = ("delete_selected",)
+    list_before_template = "admin/feedback_tools.html"
+    _delete_all_salt = "school.contact.delete-all.v1"
 
     def has_add_permission(self, request):
         return False
+
+    def get_urls(self):
+        return [
+            path("delete-all/", self.admin_site.admin_view(self.delete_all),
+                 name="school_contact_delete_all"),
+            *super().get_urls(),
+        ]
+
+    def changelist_view(self, request, extra_context=None):
+        return super().changelist_view(request, {
+            **(extra_context or {}),
+            "can_delete_all_feedback": self.has_view_permission(request) and self.has_delete_permission(request),
+        })
+
+    def _session_binding(self, request):
+        return salted_hmac(self._delete_all_salt, request.session.session_key or "").hexdigest()
+
+    def delete_all(self, request):
+        if not (self.has_view_permission(request) and self.has_delete_permission(request)):
+            raise PermissionDenied
+        if request.method not in ("GET", "POST"):
+            return HttpResponseNotAllowed(["GET", "POST"])
+        listing = reverse("admin:school_contact_changelist")
+        tickets = self.get_queryset(request).order_by("pk")
+        if request.method == "POST":
+            # The signed, expiring snapshot is bound to this staff session.
+            # New feedback arriving after confirmation is never included.
+            try:
+                snapshot = signing.loads(request.POST.get("snapshot", ""), salt=self._delete_all_salt, max_age=300)
+                if (snapshot["user"] != request.user.pk or
+                    snapshot["session"] != self._session_binding(request) or
+                    request.POST.get("confirm") != "yes" or
+                    type(snapshot["last"]) is not int or snapshot["last"] < 1 or
+                    type(snapshot["count"]) is not int or snapshot["count"] < 1):
+                    raise ValueError
+            except (signing.BadSignature, ValueError, TypeError, KeyError):
+                return HttpResponseBadRequest(bilingual(
+                    "Confirmation invalide ou expirée. Rouvrez la liste.",
+                    "التأكيد غير صالح أو انتهت مدته. افتح القائمة من جديد.",
+                ))
+            with transaction.atomic():
+                queryset = tickets.filter(pk__lte=snapshot["last"]).select_for_update()
+                # Evaluate the lock before checking the confirmed record count.
+                records = list(queryset)
+                if len(records) != snapshot["count"]:
+                    self.message_user(request, bilingual(
+                        "Les dossiers ont changé. Confirmez la nouvelle liste.",
+                        "تغيّرت السجلات. يرجى تأكيد القائمة الجديدة.",
+                    ), messages.WARNING)
+                    return redirect("admin:school_contact_delete_all")
+                _, _, perms_lacking, protected = self.get_deleted_objects(records, request)
+                if perms_lacking or protected:
+                    raise PermissionDenied
+                self.log_deletions(request, records)
+                self.delete_queryset(request, queryset)
+            self.message_user(request, bilingual(
+                f"{snapshot['count']} réclamations et remarques supprimées.",
+                f"تم حذف {snapshot['count']} من الشكايات والملاحظات.",
+            ), messages.SUCCESS)
+            return redirect(listing)
+
+        snapshot = tickets.aggregate(last=Max("pk"), count=Count("pk"))
+        count = snapshot["count"]
+        _, counts, perms_lacking, protected = self.get_deleted_objects(
+            tickets.filter(pk__lte=snapshot["last"]) if count else tickets.none(), request
+        )
+        token = signing.dumps({
+            **snapshot, "user": request.user.pk, "session": self._session_binding(request),
+        }, salt=self._delete_all_salt) if count and not perms_lacking and not protected else ""
+        return TemplateResponse(request, "admin/feedback_delete_all.html", {
+            **self.admin_site.each_context(request),
+            "opts": self.model._meta,
+            "title": bilingual("Supprimer toutes les réclamations et remarques", "حذف كل الشكايات والملاحظات"),
+            "count": count,
+            "related_count": max(0, sum(counts.values()) - count),
+            "snapshot": token,
+            "perms_lacking": perms_lacking,
+            "protected": protected,
+            "listing": listing,
+        })
 
 
 @admin.register(Candidate)

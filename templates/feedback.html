@@ -19,7 +19,12 @@
                 {{ application.kind }}
             </fieldset>
             <label class="feedback-body {% if application.message.errors %}invalid{% endif %}">{{ feedback_copy.message }}{{ application.message }}</label>
-            <button class="btn" type="submit">{{ feedback_copy.send }} <i class="arrow"></i></button>
+            {% if feedback_challenge_error %}<p role="alert">{{ feedback_challenge_error }}</p>{% endif %}
+            {% if feedback_sitekey and not feedback_unavailable %}
+                <div class="cf-turnstile" data-sitekey="{{ feedback_sitekey }}" data-action="feedback" data-language="{{ lang }}" data-size="flexible" data-appearance="interaction-only"></div>
+                <script nonce="{{ request.csp_nonce }}" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+            {% endif %}
+            <button class="btn" type="submit"{% if feedback_unavailable %} disabled{% endif %}>{{ feedback_copy.send }} <i class="arrow"></i></button>
         </form>
     {% endif %}
 </section>

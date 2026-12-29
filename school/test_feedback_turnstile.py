@@ -1,0 +1,103 @@
+from unittest.mock import patch
+
+import requests
+from django.test import TestCase, override_settings
+
+from .models import Contact
+
+
+@override_settings(
+    FEEDBACK_TURNSTILE_REQUIRED=True,
+    FEEDBACK_TURNSTILE_SITE_KEY="public-test-key",
+    FEEDBACK_TURNSTILE_SECRET_KEY="server-test-key",
+)
+class FeedbackTurnstile(TestCase):
+    def payload(self, lang="en"):
+        page = self.client.get(f"/{lang}/feedback/")
+        return {
+            "token": str(page.context["application"]["token"].value()),
+            "name": "Synthetic test",
+            "email": "reader@example.invalid",
+            "kind": "complaint",
+            "message": "Synthetic message",
+        }
+
+    def test_widget_available_in_all_languages_and_csp_is_scoped(self):
+        for lang in ("ar", "fr", "en"):
+            page = self.client.get(f"/{lang}/feedback/")
+            self.assertContains(page, 'data-sitekey="public-test-key"')
+            self.assertContains(page, 'data-action="feedback"')
+            self.assertContains(page, f'data-language="{lang}"')
+            self.assertNotContains(page, "server-test-key")
+            self.assertIn("frame-src https://challenges.cloudflare.com", page["Content-Security-Policy"])
+        other = self.client.get("/en/")
+        self.assertNotIn("challenges.cloudflare.com", other["Content-Security-Policy"])
+        self.assertNotContains(other, "cf-turnstile")
+
+    @patch("school.views.deliver")
+    @patch("school.feedback.requests.post")
+    def test_missing_duplicate_overlong_token_no_write_or_email(self, post, deliver):
+        payload = self.payload()
+        for token in (None, "", "a" * 2049, ["first", "second"]):
+            data = payload.copy()
+            if token is not None:
+                data["cf-turnstile-response"] = token
+            response = self.client.post("/en/feedback/", data)
+            self.assertContains(response, "Security verification failed", status_code=400)
+            self.assertContains(response, "Synthetic message", status_code=400)
+        post.assert_not_called()
+        deliver.assert_not_called()
+        self.assertEqual(Contact.objects.count(), 0)
+
+    @patch("school.views.deliver")
+    @patch("school.feedback.requests.post")
+    def test_invalid_action_hostname_response_and_expiry_fail_closed(self, post, deliver):
+        payload = {**self.payload(), "cf-turnstile-response": "opaque-token"}
+        post.return_value.status_code = 200
+        for result in [
+            {"success": False, "error-codes": ["timeout-or-duplicate"]},
+            {"success": True, "action": "other", "hostname": "testserver"},
+            {"success": True, "action": "feedback", "hostname": "fake.example"},
+            {"success": "true", "action": "feedback", "hostname": "testserver"},
+            ["unexpected"],
+        ]:
+            post.return_value.json.return_value = result
+            self.assertEqual(self.client.post("/en/feedback/", payload).status_code, 400)
+        self.assertEqual(Contact.objects.count(), 0)
+        deliver.assert_not_called()
+
+    @patch("school.views.deliver")
+    @patch("school.feedback.requests.post", side_effect=requests.Timeout)
+    def test_verification_network_failure_no_write(self, post, deliver):
+        payload = {**self.payload(), "cf-turnstile-response": "opaque-token"}
+        self.assertEqual(self.client.post("/en/feedback/", payload).status_code, 400)
+        self.assertEqual(Contact.objects.count(), 0)
+        deliver.assert_not_called()
+
+    @override_settings(FEEDBACK_TURNSTILE_SECRET_KEY="")
+    @patch("school.views.deliver")
+    @patch("school.feedback.requests.post")
+    def test_missing_production_secret_disables_form_and_prevents_writes(self, post, deliver):
+        page = self.client.get("/en/feedback/")
+        self.assertContains(page, "Security verification is temporarily unavailable")
+        payload = {**self.payload(), "cf-turnstile-response": "opaque-token"}
+        self.assertEqual(self.client.post("/en/feedback/", payload).status_code, 503)
+        self.assertEqual(Contact.objects.count(), 0)
+        post.assert_not_called()
+        deliver.assert_not_called()
+
+    @patch("school.views.deliver")
+    @patch("school.feedback.requests.post")
+    def test_valid_token_accepts_once_and_replay_rejected(self, post, deliver):
+        payload = {**self.payload("fr"), "cf-turnstile-response": "opaque-token"}
+        post.return_value.status_code = 200
+        post.return_value.json.side_effect = [
+            {"success": True, "action": "feedback", "hostname": "testserver"},
+            {"success": False, "error-codes": ["timeout-or-duplicate"]},
+        ]
+        self.assertEqual(self.client.post("/fr/feedback/", payload).status_code, 302)
+        self.assertEqual(self.client.post("/fr/feedback/", payload).status_code, 400)
+        self.assertEqual(Contact.objects.count(), 1)
+        self.assertEqual(deliver.call_count, 2)
+        self.assertEqual(post.call_args.kwargs["data"], {"secret": "server-test-key", "response": "opaque-token"})
+        self.assertFalse(post.call_args.kwargs["allow_redirects"])
