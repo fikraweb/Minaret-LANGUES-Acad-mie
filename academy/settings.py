@@ -140,6 +140,7 @@ if os.getenv("TRUST_PROXY") == "1":
 DATA_UPLOAD_MAX_MEMORY_SIZE = 300000
 # Never accept an unverified public complaint in production. Keys are runtime secrets.
 FEEDBACK_TURNSTILE_REQUIRED = not DEBUG
+FEEDBACK_TURNSTILE_EDGE = os.getenv("CF_ACADEMY") == "1"
 FEEDBACK_TURNSTILE_SITE_KEY = os.getenv("FEEDBACK_TURNSTILE_SITE_KEY", "").strip()
 FEEDBACK_TURNSTILE_SECRET_KEY = os.getenv("FEEDBACK_TURNSTILE_SECRET_KEY", "").strip()
 UNFOLD = {

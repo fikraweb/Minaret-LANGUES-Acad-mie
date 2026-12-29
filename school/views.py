@@ -2,7 +2,6 @@ import json
 import time
 from datetime import timedelta
 
-from django.conf import settings
 from django.db import IntegrityError
 from django.db.models import Count, F, Prefetch
 from django.http import Http404, JsonResponse
@@ -22,7 +21,7 @@ from .countries import residence_options
 from .delivery import deliver, notify
 from .family_guide import GUIDE, SUBJECTS
 from .feedback import COPY as FEEDBACK
-from .feedback import FeedbackForm, turnstile_required, verify_turnstile
+from .feedback import FeedbackForm, turnstile_required, turnstile_status, verify_turnstile
 from .models import (
     FAQ,
     LANG,
@@ -360,8 +359,8 @@ def feedback(request, lang):
     throttled = request.method == "POST" and limited(request)
     form = FeedbackForm(lang, request.POST if request.method == "POST" else None)
     required = turnstile_required()
-    sitekey = settings.FEEDBACK_TURNSTILE_SITE_KEY if required else ""
-    unavailable = required and not (sitekey and settings.FEEDBACK_TURNSTILE_SECRET_KEY)
+    sitekey, available = turnstile_status(request) if required else ("", False)
+    unavailable = required and not available
     challenge_error = ""
     if request.method == "POST" and not throttled and form.is_valid():
         if unavailable or not verify_turnstile(request):

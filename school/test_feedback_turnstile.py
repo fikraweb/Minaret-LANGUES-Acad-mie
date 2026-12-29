@@ -101,3 +101,36 @@ class FeedbackTurnstile(TestCase):
         self.assertEqual(deliver.call_count, 2)
         self.assertEqual(post.call_args.kwargs["data"], {"secret": "server-test-key", "response": "opaque-token"})
         self.assertFalse(post.call_args.kwargs["allow_redirects"])
+
+class FeedbackEdgeAttestation(TestCase):
+    @override_settings(FEEDBACK_TURNSTILE_EDGE=True, SECRET_KEY="synthetic-edge-secret",
+                       ALLOWED_HOSTS=["testserver"])
+    def test_encrypted_attestation_rejects_missing_tampering_wrong_scope_and_expiry(self):
+        import base64
+        import hashlib
+        import json
+        import os
+        import time
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        from django.conf import settings
+        from django.test import RequestFactory
+        from academy.cloud import Edge
+        from school.feedback import turnstile_status, verify_turnstile
+
+        outcome = {"sitekey": "test-public", "available": True, "verified": True}
+        def seal(prefix="feedback ", method="POST", path="/fr/feedback/", age=0):
+            key = hashlib.sha256(("academy-mail-v1:"+settings.SECRET_KEY).encode()).digest()
+            iv = os.urandom(12)
+            payload = json.dumps([int(time.time())-age, json.dumps(outcome)]).encode()
+            encrypted = AESGCM(key).encrypt(iv, payload, f"{prefix}{method} {path}".encode())
+            return base64.b64encode(iv+encrypted).decode()
+
+        def evaluate(header):
+            request = RequestFactory().post("/fr/feedback/", HTTP_X_ACADEMY_HOST="testserver",
+                                            HTTP_X_ACADEMY_FEEDBACK=header)
+            return Edge(lambda r: (turnstile_status(r), verify_turnstile(r)))(request)
+
+        self.assertEqual(evaluate(seal()), (("test-public", True), True))
+        for header in ["", json.dumps(outcome), seal(prefix=""), seal(method="GET"),
+                       seal(path="/en/feedback/"), seal(age=121), seal()[:-8]+"aaaaaaaa"]:
+            self.assertEqual(evaluate(header), (("", False), False))

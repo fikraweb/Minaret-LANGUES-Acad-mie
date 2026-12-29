@@ -10,8 +10,6 @@ const optional = [
   "WA_TEMPLATE",
   "WA_LANGUAGE",
   "WA_VERSION",
-  "FEEDBACK_TURNSTILE_SITE_KEY",
-  "FEEDBACK_TURNSTILE_SECRET_KEY",
 ] as const;
 
 type Env = {
@@ -19,6 +17,8 @@ type Env = {
   IMAGES: R2Bucket;
   HOSTS?: string;
   RESEND_API_KEY?: string;
+  FEEDBACK_TURNSTILE_SITE_KEY?: string;
+  FEEDBACK_TURNSTILE_SECRET_KEY?: string;
   SECRET_KEY: string;
   DATABASE_URL: string;
 } & Partial<Record<(typeof optional)[number], string>>;
@@ -69,6 +69,36 @@ async function sealMail(secret: string, token: string, scope: string) {
     { name: "AES-GCM", iv, additionalData: utf8.encode(scope) }, key, utf8.encode(payload),
   );
   return btoa(String.fromCharCode(...iv, ...new Uint8Array(cipher)));
+}
+
+// Keep the Turnstile credential in the Worker. Only a short-lived authenticated
+// outcome and the public site key cross the private container boundary.
+async function feedbackCheck(proxy: Request, env: Env, url: URL) {
+  const sitekey = env.FEEDBACK_TURNSTILE_SITE_KEY?.trim() || "";
+  const secret = env.FEEDBACK_TURNSTILE_SECRET_KEY?.trim() || "";
+  const available = Boolean(sitekey && secret);
+  let verified = false;
+  if (available && proxy.method === "POST") {
+    try {
+      const body = await proxy.clone().formData();
+      const tokens = body.getAll("cf-turnstile-response");
+      const token = tokens.length === 1 ? tokens[0] : null;
+      if (typeof token === "string" && token.length > 0 && token.length <= 2048) {
+        const result = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+          method: "POST",
+          headers: {"Content-Type": "application/x-www-form-urlencoded"},
+          body: new URLSearchParams({secret, response: token}),
+          redirect: "error",
+          signal: AbortSignal.timeout(8000),
+        });
+        if (result.ok) {
+          const data = await result.json() as {success?: unknown; action?: unknown; hostname?: unknown};
+          verified = data?.success === true && data.action === "feedback" && data.hostname === url.hostname;
+        }
+      }
+    } catch { /* Fail closed; never log user tokens or credentials. */ }
+  }
+  return sealMail(env.SECRET_KEY, JSON.stringify({sitekey, available, verified}), "feedback " + proxy.method + " " + url.pathname);
 }
 
 export default {
@@ -136,6 +166,11 @@ export default {
     proxy.headers.set("X-Academy-Host", url.host);
     proxy.headers.delete("X-Academy-Mail");
     proxy.headers.delete("X-Academy-Mail-Configured");
+    proxy.headers.delete("X-Academy-Feedback");
+    if (form?.[2] === "feedback") {
+      proxy.headers.set("X-Academy-Feedback", await feedbackCheck(proxy, env, url));
+    }
+
     const needsMail = url.pathname === "/admin/compose/" ||
       (request.method === "POST" && (url.pathname.startsWith("/admin/") ||
         /^\/(ar|fr|en)\/(apply|careers|feedback)\/$/.test(url.pathname)));

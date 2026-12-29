@@ -52,14 +52,27 @@ COPY = {
 
 def turnstile_required():
     return bool(
-        settings.FEEDBACK_TURNSTILE_REQUIRED
+        settings.FEEDBACK_TURNSTILE_EDGE
+        or settings.FEEDBACK_TURNSTILE_REQUIRED
         or settings.FEEDBACK_TURNSTILE_SITE_KEY
         or settings.FEEDBACK_TURNSTILE_SECRET_KEY
     )
 
 
+def turnstile_status(request):
+    if settings.FEEDBACK_TURNSTILE_EDGE:
+        result = getattr(request, "feedback_turnstile", {})
+        sitekey = result.get("sitekey", "")
+        return sitekey, bool(sitekey and result.get("available") is True)
+    sitekey = settings.FEEDBACK_TURNSTILE_SITE_KEY
+    return sitekey, bool(sitekey and settings.FEEDBACK_TURNSTILE_SECRET_KEY)
+
+
 def verify_turnstile(request):
     """Validate only server-side, bind the widget to feedback and the actual host."""
+    if settings.FEEDBACK_TURNSTILE_EDGE:
+        result = getattr(request, "feedback_turnstile", {})
+        return result.get("available") is True and result.get("verified") is True
     if not turnstile_required():
         return True
     secret = settings.FEEDBACK_TURNSTILE_SECRET_KEY
