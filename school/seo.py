@@ -7,10 +7,14 @@ from django.utils.text import Truncator
 from django.views.decorators.http import require_safe
 
 from .family_guide import GUIDE
-from .models import LANG, Program
+from .models import LANG, Program, Settings
 
 SITE = "https://www.minaretclass.com"
 BRAND = "Minaret Langues Academy"
+SEARCH_BRAND = "MinaretClass"
+SITE_ALIASES = [SEARCH_BRAND, "Minaret Class", "minaretclass.com"]
+XHTML = "http://www.w3.org/1999/xhtml"
+ET.register_namespace("xhtml", XHTML)
 PAGES = (
     "",
     "about/",
@@ -28,6 +32,11 @@ HOME = {
     "ar": "تعليم العربية والقرآن والإنجليزية عن بُعد",
     "fr": "Cours d’arabe, de Coran et d’anglais en ligne",
     "en": "Online Arabic, Quran and English classes",
+}
+HOME_DESCRIPTION = {
+    "ar": "MinaretClass أكاديمية لتعليم اللغات: دروس فردية في العربية والقرآن والإنجليزية والتربية الإسلامية للأطفال والكبار عن بُعد. حصة تجريبية مجانية لمدة 60 دقيقة.",
+    "fr": "MinaretClass : cours particuliers d’arabe, de Coran, d’anglais et d’éducation islamique en ligne, pour enfants et adultes. Essai gratuit de 60 min.",
+    "en": "MinaretClass offers live private Arabic, Quran, Islamic studies and English lessons online for children and adults. Book a free 60-minute trial.",
 }
 CONTACT = {
     "ar": "تواصلوا مع إدارة أكاديمية Minaret Langues Academy للاستفسار عن الدروس عن بُعد، ومواعيد الحصص التجريبية، وخطوات التسجيل.",
@@ -55,23 +64,33 @@ def sitemap(request):
     ids = (
         Program.objects.filter(active=True).order_by("pk").values_list("pk", flat=True)
     )
+    default_language = Settings.objects.values_list("default_language", flat=True).get(pk=1)
     for page in [*PAGES, *(f"programs/{pk}/" for pk in ids)]:
+        urls = language_urls(page, default_language)
         for lang in LANG:
-            ET.SubElement(
-                ET.SubElement(root, "url"), "loc"
-            ).text = f"{SITE}/{lang}/{page}"
+            entry = ET.SubElement(root, "url")
+            ET.SubElement(entry, "loc").text = urls[lang]
+            for code, href in urls.items():
+                ET.SubElement(entry, f"{{{XHTML}}}link", {
+                    "rel": "alternate", "hreflang": code, "href": href,
+                })
     return HttpResponse(
         ET.tostring(root, encoding="utf-8", xml_declaration=True),
         content_type="application/xml",
     )
 
 
+def language_urls(page, default_language):
+    urls = {key: f"{SITE}/{key}/{page}" for key in LANG}
+    urls["x-default"] = urls[default_language]
+    return urls
+
+
 def metadata(
     lang, page, title, t, course, career, feedback_copy, logo, hero, default_language
 ):
-    urls = {key: f"{SITE}/{key}/{page}" for key in LANG}
+    urls = language_urls(page, default_language)
     canonical = urls[lang]
-    urls["x-default"] = urls[default_language]
     image = urljoin(SITE, hero)
     if course:
         title = (
@@ -87,7 +106,7 @@ def metadata(
             image = urljoin(SITE, course.image.url)
     else:
         description = {
-            "": t["intro"],
+            "": HOME_DESCRIPTION[lang],
             "about/": t["identity"],
             "faq/": t["faqIntro"],
             "programs/": t["programIntro"],
@@ -114,6 +133,7 @@ def metadata(
         "@type": "EducationalOrganization",
         "@id": SITE + "/#academy",
         "name": BRAND,
+        "alternateName": SITE_ALIASES[:2],
         "url": SITE + "/",
         "logo": urljoin(SITE, logo),
     }
@@ -124,6 +144,7 @@ def metadata(
             "@id": SITE + "/#website",
             "url": SITE + "/",
             "name": BRAND,
+            "alternateName": SITE_ALIASES,
             "inLanguage": list(LANG),
             "publisher": {"@id": org["@id"]},
         },
@@ -171,8 +192,9 @@ def metadata(
         "<", "\\u003c"
     )
     return {
-        "title": f"{title} | {BRAND}",
+        "title": f"{title} | {SEARCH_BRAND if not page else BRAND}",
         "description": description,
+        "search_brand": SEARCH_BRAND,
         "canonical": canonical,
         "crumbs": crumbs,
         "urls": urls,

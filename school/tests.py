@@ -183,7 +183,7 @@ class Platform(TestCase):
     def test_search_metadata(self):
         from xml.etree import ElementTree as ET
 
-        from .seo import SITE
+        from .seo import SITE, SITE_ALIASES, XHTML
 
         self.assertContains(
             self.client.get("/robots.txt"), f"Sitemap: {SITE}/sitemap.xml"
@@ -193,6 +193,16 @@ class Platform(TestCase):
         self.assertEqual(
             len(urls), (11 + Program.objects.filter(active=True).count()) * 3
         )
+        # Every localized URL lists itself and the same reciprocal language cluster.
+        for node in root.findall(".//{*}url"):
+            url = node.find("{*}loc").text
+            lang, page = url.removeprefix(SITE + "/").split("/", 1)
+            links = {link.attrib["hreflang"]: link.attrib["href"]
+                     for link in node.findall(f"{{{XHTML}}}link")}
+            self.assertEqual(links, {
+                code: f"{SITE}/{code}/{page}" for code in ("ar", "fr", "en")
+            } | {"x-default": f"{SITE}/ar/{page}"})
+            self.assertEqual(links[lang], url)
         titles = set()
         for url in urls:
             path = url.removeprefix(SITE)
@@ -204,7 +214,14 @@ class Platform(TestCase):
             self.assertTrue(seo["description"])
             self.assertNotIn(seo["title"], titles)
             titles.add(seo["title"])
-            entry = json.loads(seo["schema"])["@graph"][-1]
+            graph = json.loads(seo["schema"])["@graph"]
+            entry = graph[-1]
+            website = next(item for item in graph if item["@type"] == "WebSite")
+            self.assertEqual(website["alternateName"], SITE_ALIASES)
+            if path in ("/ar/", "/fr/", "/en/"):
+                self.assertIn("MinaretClass", seo["title"])
+                self.assertIn("MinaretClass", seo["description"])
+                self.assertContains(response, "<bdi>MinaretClass</bdi>", html=True)
             self.assertEqual(entry["url"], url)
             if "/programs/" in path and not path.endswith("/programs/"):
                 self.assertEqual(entry["mainEntity"]["@type"], "Course")
