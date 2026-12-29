@@ -71,50 +71,85 @@ async function sealMail(secret: string, token: string, scope: string) {
   return btoa(String.fromCharCode(...iv, ...new Uint8Array(cipher)));
 }
 
-// Keep the Turnstile credential in the Worker. Only a short-lived authenticated
-// outcome and the public site key cross the private container boundary.
-async function feedbackCheck(proxy: Request, env: Env, url: URL) {
+// Only fixed categories can reach the logs. Never include request or response data.
+type FeedbackFailure =
+  | "configuration" | "form_parse" | "missing" | "duplicate" | "invalid_length"
+  | "timeout" | "network" | "redirect" | "http" | "json" | "invalid_secret"
+  | "expired_or_duplicate" | "rejected" | "action_mismatch" | "hostname_mismatch";
+
+function rejectFeedback(reason: FeedbackFailure): false {
+  console.warn("feedback: " + reason);
+  return false;
+}
+
+async function verifyFeedback(
+  bytes: ArrayBuffer | undefined, contentType: string, secret: string, hostname: string,
+): Promise<boolean> {
+  if (!bytes?.byteLength) return rejectFeedback("missing");
+  let token: FormDataEntryValue;
+  try {
+    const type = contentType.split(";")[0].trim().toLowerCase();
+    const form = type === "application/x-www-form-urlencoded"
+      ? new URLSearchParams(new TextDecoder().decode(bytes))
+      : await new Response(bytes, { headers: { "Content-Type": contentType } }).formData();
+    const tokens = form.getAll("cf-turnstile-response");
+    if (!tokens.length) return rejectFeedback("missing");
+    if (tokens.length !== 1) return rejectFeedback("duplicate");
+    token = tokens[0];
+    if (typeof token !== "string" || !token.trim() || token.length > 2048)
+      return rejectFeedback("invalid_length");
+  } catch {
+    return rejectFeedback("form_parse");
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const result = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ secret, response: token }),
+      // At compatibility_date 2026-06-01 workerd rejects redirect: "error".
+      // Never follow a redirect carrying the credential.
+      redirect: "manual",
+      signal: controller.signal,
+    });
+    if (result.status >= 300 && result.status < 400) return rejectFeedback("redirect");
+    if (!result.ok) return rejectFeedback("http");
+    let data: { success?: unknown; action?: unknown; hostname?: unknown; "error-codes"?: unknown };
+    try {
+      data = await result.json();
+    } catch {
+      return rejectFeedback(controller.signal.aborted ? "timeout" : "json");
+    }
+    if (data?.success !== true) {
+      const codes = data?.["error-codes"];
+      if (Array.isArray(codes)) {
+        if (codes.includes("invalid-input-secret")) return rejectFeedback("invalid_secret");
+        if (codes.includes("timeout-or-duplicate")) return rejectFeedback("expired_or_duplicate");
+      }
+      return rejectFeedback("rejected");
+    }
+    if (data.action !== "feedback") return rejectFeedback("action_mismatch");
+    if (data.hostname !== hostname) return rejectFeedback("hostname_mismatch");
+    return true;
+  } catch {
+    return rejectFeedback(controller.signal.aborted ? "timeout" : "network");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Send only a short-lived authenticated verdict and the public key to Django.
+async function feedbackCheck(proxy: Request, env: Env, url: URL, bytes?: ArrayBuffer) {
   const sitekey = env.FEEDBACK_TURNSTILE_SITE_KEY?.trim() || "";
   const secret = env.FEEDBACK_TURNSTILE_SECRET_KEY?.trim() || "";
   const available = Boolean(sitekey && secret);
   let verified = false;
-  if (available && proxy.method === "POST") {
-    try {
-      // Browsers submit this form URL-encoded. Avoid multipart parsing for
-      // that path, preserving repeated fields and literal "+" in encoded tokens.
-      const type = proxy.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
-      const body = type === "application/x-www-form-urlencoded"
-        ? new URLSearchParams(await proxy.clone().text())
-        : await proxy.clone().formData();
-      const tokens = body.getAll("cf-turnstile-response");
-      const token = tokens.length === 1 ? tokens[0] : null;
-      if (typeof token === "string" && token.trim().length > 0 && token.length <= 2048) {
-        const result = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-          method: "POST",
-          headers: {"Content-Type": "application/x-www-form-urlencoded"},
-          body: new URLSearchParams({secret, response: token}),
-          redirect: "error",
-          signal: AbortSignal.timeout(8000),
-        });
-        if (result.ok) {
-          const data = await result.json() as {
-            success?: unknown; action?: unknown; hostname?: unknown; "error-codes"?: unknown;
-          };
-          verified = data?.success === true && data.action === "feedback" && data.hostname === url.hostname;
-          // Only fixed diagnostics: never log tokens, keys, response bodies or PII.
-          const codes = data?.["error-codes"];
-          if (data?.success === true && !verified) {
-            console.warn(data.action !== "feedback" ? "feedback: action mismatch" : "feedback: hostname mismatch");
-          } else if (Array.isArray(codes) && codes.includes("invalid-input-secret")) {
-            console.warn("feedback: Siteverify rejected credential");
-          }
-        } else {
-          console.warn("feedback: Siteverify unavailable");
-        }
-      }
-    } catch {
-      console.warn("feedback: verification request failed");
-    }
+  if (proxy.method === "POST") {
+    verified = available
+      ? await verifyFeedback(bytes, proxy.headers.get("content-type") || "", secret, url.hostname)
+      : rejectFeedback("configuration");
   }
   return sealMail(env.SECRET_KEY, JSON.stringify({sitekey, available, verified}), "feedback " + proxy.method + " " + url.pathname);
 }
@@ -186,7 +221,7 @@ export default {
     proxy.headers.delete("X-Academy-Mail-Configured");
     proxy.headers.delete("X-Academy-Feedback");
     if (form?.[2] === "feedback") {
-      proxy.headers.set("X-Academy-Feedback", await feedbackCheck(proxy, env, url));
+      proxy.headers.set("X-Academy-Feedback", await feedbackCheck(proxy, env, url, formBody));
     }
 
     const needsMail = url.pathname === "/admin/compose/" ||
