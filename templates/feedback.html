@@ -1,3 +1,4 @@
+{% load static %}
 <section class="careers narrow feedback">
     <div class="career-heading">
         <img src="{{ logo }}" width="72" height="72" alt="">
@@ -21,10 +22,17 @@
             <label class="feedback-body {% if application.message.errors %}invalid{% endif %}">{{ feedback_copy.message }}{{ application.message }}</label>
             {% if feedback_challenge_error %}<p role="alert">{{ feedback_challenge_error }}</p>{% endif %}
             {% if feedback_sitekey and not feedback_unavailable %}
-                <div class="cf-turnstile" data-sitekey="{{ feedback_sitekey }}" data-action="feedback" data-language="{{ lang }}" data-size="flexible" data-appearance="interaction-only"></div>
-                <script nonce="{{ request.csp_nonce }}" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+                <div id="feedback-check" data-sitekey="{{ feedback_sitekey }}" data-action="feedback" data-language="{{ lang }}"
+                     data-wait="{{ feedback_copy.wait }}" data-ready="{{ feedback_copy.ready }}"
+                     data-refresh="{{ feedback_copy.refresh }}" data-error="{{ feedback_copy.challenge_error }}"></div>
+                <input type="hidden" name="cf-turnstile-response" autocomplete="off">
+                <div class="check-help">
+                    <span role="status" aria-live="polite">{{ feedback_copy.wait }}</span>
+                    <button type="button" hidden>{{ feedback_copy.retry }}</button>
+                </div>
+                <script nonce="{{ request.csp_nonce }}" src="{% static 'feedback.js' %}" defer></script>
             {% endif %}
-            <button class="btn" type="submit"{% if feedback_unavailable %} disabled{% endif %}>{{ feedback_copy.send }} <i class="arrow"></i></button>
+            <button class="btn" type="submit"{% if feedback_sitekey or feedback_unavailable %} disabled{% endif %}>{{ feedback_copy.send }} <i class="arrow"></i></button>
         </form>
     {% endif %}
 </section>

@@ -80,10 +80,15 @@ async function feedbackCheck(proxy: Request, env: Env, url: URL) {
   let verified = false;
   if (available && proxy.method === "POST") {
     try {
-      const body = await proxy.clone().formData();
+      // Browsers submit this form URL-encoded. Avoid multipart parsing for
+      // that path, preserving repeated fields and literal "+" in encoded tokens.
+      const type = proxy.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+      const body = type === "application/x-www-form-urlencoded"
+        ? new URLSearchParams(await proxy.clone().text())
+        : await proxy.clone().formData();
       const tokens = body.getAll("cf-turnstile-response");
       const token = tokens.length === 1 ? tokens[0] : null;
-      if (typeof token === "string" && token.length > 0 && token.length <= 2048) {
+      if (typeof token === "string" && token.trim().length > 0 && token.length <= 2048) {
         const result = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
           method: "POST",
           headers: {"Content-Type": "application/x-www-form-urlencoded"},
@@ -92,11 +97,24 @@ async function feedbackCheck(proxy: Request, env: Env, url: URL) {
           signal: AbortSignal.timeout(8000),
         });
         if (result.ok) {
-          const data = await result.json() as {success?: unknown; action?: unknown; hostname?: unknown};
+          const data = await result.json() as {
+            success?: unknown; action?: unknown; hostname?: unknown; "error-codes"?: unknown;
+          };
           verified = data?.success === true && data.action === "feedback" && data.hostname === url.hostname;
+          // Only fixed diagnostics: never log tokens, keys, response bodies or PII.
+          const codes = data?.["error-codes"];
+          if (data?.success === true && !verified) {
+            console.warn(data.action !== "feedback" ? "feedback: action mismatch" : "feedback: hostname mismatch");
+          } else if (Array.isArray(codes) && codes.includes("invalid-input-secret")) {
+            console.warn("feedback: Siteverify rejected credential");
+          }
+        } else {
+          console.warn("feedback: Siteverify unavailable");
         }
       }
-    } catch { /* Fail closed; never log user tokens or credentials. */ }
+    } catch {
+      console.warn("feedback: verification request failed");
+    }
   }
   return sealMail(env.SECRET_KEY, JSON.stringify({sitekey, available, verified}), "feedback " + proxy.method + " " + url.pathname);
 }

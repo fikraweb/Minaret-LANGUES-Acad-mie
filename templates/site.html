@@ -69,7 +69,7 @@
             {% for p in programs %}
                 <a class="card course" href="/{{ lang }}/programs/{{ p.pk }}/">
                     <span class="subject-medal" aria-hidden="true"><i style="--icon:url('{% static 'icons/' %}{{ p.icon }}.svg')"></i></span>
-                    <img src="{% if p.image %}{{ p.image.url }}{% elif p.icon == 'languages' %}{% static 'programs/arabic-card.webp' %}{% else %}/static/programs/{{ p.icon }}.webp{% endif %}" alt="" loading="lazy">
+                    <img src="{{ p.display_image_url }}" alt="" loading="lazy">
                     <h3>{{ p.label }}</h3><span>{{ t.details }} <i class="arrow"></i></span></a>{% empty %}{{ t.none }}{% endfor %}</div>
         {% if page %}
             <div class="study-info">

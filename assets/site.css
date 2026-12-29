@@ -2614,3 +2614,8 @@ main .course-path + h1.page {
   main .course-path, main .course-path li { gap: 6px; font-size: 12px; }
   .course-path [aria-current] { padding-inline: 7px; }
 }
+
+.feedback .btn:disabled { opacity: .55; cursor: not-allowed; }
+.feedback .check-help { font-size: .925rem; line-height: 1.6; }
+.feedback .check-help button { color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.feedback .check-help button[hidden] { display: none; }

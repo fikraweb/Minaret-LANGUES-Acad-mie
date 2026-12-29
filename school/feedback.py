@@ -9,6 +9,10 @@ from .models import Contact
 
 COPY = {
     "ar": {
+        "wait": "أكمل التحقق الأمني لتفعيل زر الإرسال.",
+        "ready": "تم التحقق. يمكنك الآن إرسال الرسالة.",
+        "refresh": "انتهت صلاحية التحقق. جارٍ تجديده دون فقدان رسالتك.",
+        "retry": "إعادة التحقق",
         "title": "الشكايات والملاحظات",
         "intro": "نصغي إليكم باهتمام. شاركونا ملاحظاتكم أو أخبرونا بما حدث لنتمكّن من مساعدتكم. سنردّ عليكم عبر البريد الإلكتروني.",
         "kind": "نوع الرسالة",
@@ -22,6 +26,10 @@ COPY = {
         "success": "شكرًا لتواصلكم. استلمنا رسالتكم وسنردّ عليكم في أقرب وقت ممكن.",
     },
     "fr": {
+        "wait": "Terminez la vérification pour activer l’envoi.",
+        "ready": "Vérification réussie. Vous pouvez envoyer votre message.",
+        "refresh": "Vérification expirée. Nouveau contrôle en cours, votre texte est conservé.",
+        "retry": "Réessayer",
         "title": "Réclamations et remarques",
         "intro": "Votre avis compte. Partagez une remarque ou décrivez la situation pour que nous puissions vous aider. Nous vous répondrons par e-mail.",
         "kind": "Type de message",
@@ -35,6 +43,10 @@ COPY = {
         "success": "Merci pour votre message. Nous l’avons bien reçu et vous répondrons dans les meilleurs délais.",
     },
     "en": {
+        "wait": "Complete the security check to enable sending.",
+        "ready": "Check complete. You can send your message.",
+        "refresh": "The check expired. Checking again without losing your message.",
+        "retry": "Retry verification",
         "title": "Complaints and feedback",
         "intro": "We’re here to listen. Share your feedback or tell us what happened so we can help. We’ll respond by email.",
         "kind": "Message type",
@@ -70,17 +82,17 @@ def turnstile_status(request):
 
 def verify_turnstile(request):
     """Validate only server-side, bind the widget to feedback and the actual host."""
-    if settings.FEEDBACK_TURNSTILE_EDGE:
-        result = getattr(request, "feedback_turnstile", {})
-        return result.get("available") is True and result.get("verified") is True
     if not turnstile_required():
         return True
+    values = request.POST.getlist("cf-turnstile-response")
+    if len(values) != 1 or not values[0].strip() or len(values[0]) > 2048:
+        return False
+    if settings.FEEDBACK_TURNSTILE_EDGE:
+        result = getattr(request, "feedback_turnstile", {})
+        return turnstile_status(request)[1] and result.get("verified") is True
     secret = settings.FEEDBACK_TURNSTILE_SECRET_KEY
     site = settings.FEEDBACK_TURNSTILE_SITE_KEY
     if not secret or not site:
-        return False
-    values = request.POST.getlist("cf-turnstile-response")
-    if len(values) != 1 or not isinstance(values[0], str) or not 1 <= len(values[0]) <= 2048:
         return False
     try:
         result = requests.post(

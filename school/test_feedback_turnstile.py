@@ -29,6 +29,9 @@ class FeedbackTurnstile(TestCase):
             self.assertContains(page, 'data-action="feedback"')
             self.assertContains(page, f'data-language="{lang}"')
             self.assertNotContains(page, "server-test-key")
+            self.assertContains(page, 'type="submit" disabled')
+            self.assertContains(page, 'name="cf-turnstile-response"', count=1)
+            self.assertContains(page, "feedback.js")
             self.assertIn("frame-src https://challenges.cloudflare.com", page["Content-Security-Policy"])
         other = self.client.get("/en/")
         self.assertNotIn("challenges.cloudflare.com", other["Content-Security-Policy"])
@@ -125,12 +128,26 @@ class FeedbackEdgeAttestation(TestCase):
             encrypted = AESGCM(key).encrypt(iv, payload, f"{prefix}{method} {path}".encode())
             return base64.b64encode(iv+encrypted).decode()
 
-        def evaluate(header):
-            request = RequestFactory().post("/fr/feedback/", HTTP_X_ACADEMY_HOST="testserver",
+        def evaluate(header, values=("opaque",)):
+            request = RequestFactory().post("/fr/feedback/", {"cf-turnstile-response": values}, HTTP_X_ACADEMY_HOST="testserver",
                                             HTTP_X_ACADEMY_FEEDBACK=header)
             return Edge(lambda r: (turnstile_status(r), verify_turnstile(r)))(request)
 
         self.assertEqual(evaluate(seal()), (("test-public", True), True))
+        for values in ([], [" "], ["a", "b"], ["x" * 2049]):
+            self.assertFalse(evaluate(seal(), values)[1])
         for header in ["", json.dumps(outcome), seal(prefix=""), seal(method="GET"),
                        seal(path="/en/feedback/"), seal(age=121), seal()[:-8]+"aaaaaaaa"]:
             self.assertEqual(evaluate(header), (("", False), False))
+
+
+class ArabicProgramImage(TestCase):
+    def test_shared_photo_on_cards_and_program(self):
+        from .models import Program
+
+        arabic = Program.objects.get(icon="languages")
+        for lang in ("ar", "fr", "en"):
+            for path in ("", "programs/", f"programs/{arabic.pk}/"):
+                page = self.client.get(f"/{lang}/{path}")
+                self.assertContains(page, arabic.display_image_url)
+                self.assertNotContains(page, "programs/languages.webp")

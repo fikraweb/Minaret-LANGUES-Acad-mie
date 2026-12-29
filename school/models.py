@@ -155,6 +155,16 @@ class Program(Publication):
     image = photo()
     minimum_age = m.PositiveSmallIntegerField(default=0)
 
+    @property
+    def display_image_url(self):
+        from django.templatetags.static import static
+
+        if self.image:
+            return self.image.url
+        if self.icon == "languages":
+            return static("programs/arabic-card.webp")
+        return f"/static/programs/{self.icon}.webp"
+
     class Meta:
         verbose_name_plural = "Programmes"
 
