@@ -21,11 +21,13 @@ from unfold.admin import ModelAdmin as UnfoldModelAdmin
 from unfold.admin import StackedInline, TabularInline
 from unfold.widgets import UnfoldAdminTextInputWidget
 
+from .admissions import can_decide, can_read, decide, decision_link
 from .countries import country_name
 from .delivery import deliver, meeting
 from .family import FamilyOverview, allowed, family_link, show_children
 from .models import (
     FAQ,
+    Admission,
     Candidate,
     Choice,
     Contact,
@@ -33,6 +35,7 @@ from .models import (
     Credential,
     Enrollment,
     History,
+    LessonSlot,
     Notification,
     Parent,
     Program,
@@ -105,6 +108,13 @@ def dashboard(request, context):
 class ModelAdmin(UnfoldModelAdmin):
     actions = None
     delete_confirmation_template = "admin/school/confirm.html"
+
+    def lookup_allowed(self, lookup, value, request):
+        # Reverse relation lookups must not reveal decisions to trial-only staff.
+        if {"admission", "lessonslot", "slots"}.intersection(lookup.split("__")):
+            if not can_read(request):
+                return False
+        return super().lookup_allowed(lookup, value, request)
 
     def response_delete(self, request, obj_display, obj_id):
         response = super().response_delete(request, obj_display, obj_id)
@@ -857,8 +867,23 @@ class Trials(Existing):
             ]
         return field
 
+    def get_list_display(self, request):
+        columns = super().get_list_display(request)
+        if not can_read(request) or request.GET.get("status__exact") not in ("all", "completed"):
+            return columns
+
+        writable = can_decide(request)
+
+        @admin.display(description=translated("Admission"))
+        def outcome(obj):
+            return decision_link(obj, writable, trial_profile(obj))
+
+        return (*columns, outcome)
+
     def get_urls(self):
         return [
+            path("<int:pk>/decide/", self.admin_site.admin_view(decide),
+                 name="school_trial_decide"),
             path(
                 "<int:pk>/plan/",
                 self.admin_site.admin_view(self.plan),
@@ -984,6 +1009,14 @@ class Trials(Existing):
             and Trial.objects.filter(pk=object_id, status="none").exists()
         ):
             return self.plan(request, int(object_id))
+        if request.method == "GET" and object_id.isdecimal() and can_read(request):
+            trial = self.get_queryset(request).filter(pk=object_id, status="completed").first()
+            if trial:
+                extra_context = {
+                    **(extra_context or {}),
+                    "decision_link": decision_link(trial, can_decide(request), trial_profile(trial)),
+                    "decision": getattr(trial, "admission", None),
+                }
         return super().change_view(request, object_id, form_url, extra_context)
 
     list_before_template = "admin/trial_tabs.html"
@@ -1002,10 +1035,11 @@ class Trials(Existing):
     ordering = ("start", "pk")
 
     def get_queryset(self, request):
+        rows = super().get_queryset(request)
+        if can_read(request):
+            rows = rows.select_related("admission")
         return (
-            super()
-            .get_queryset(request)
-            .select_related("student", "parent", "parent__registration")
+            rows.select_related("student", "parent", "parent__registration")
             .prefetch_related("parent__registration__pupils__choices__level__program")
         )
 
@@ -1166,3 +1200,83 @@ class Candidates(ModelAdmin):
         response["Content-Disposition"] = f'attachment; filename="CV-{pk}.pdf"'
         response["Cache-Control"] = "private, no-store"
         return response
+
+
+class RequestedSubject(admin.RelatedFieldListFilter):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.title = localize("Matières demandées")
+
+
+class ConfirmedLessons(StackedInline):
+    model = LessonSlot
+    extra = 0
+    fields = (("program", "teacher"), ("day", "start", "timezone"))
+
+
+@admin.register(Admission)
+class OfficialStudents(Existing):
+    list_display = ("pupil", "registered", "admitted", "requested", "timetable")
+    list_filter = (
+        ("enrollment__choices__level__program", RequestedSubject),
+        "slots__program", "slots__teacher", "decided_at",
+    )
+    search_fields = ("trial__student__name",)
+    list_per_page = 30
+    readonly_fields = ("profile", "audit", "requested", "timetable")
+    fields = (*readonly_fields, "notes")
+    inlines = (ConfirmedLessons,)
+
+    def has_view_permission(self, request, obj=None):
+        return can_read(request) and super().has_view_permission(request, obj)
+
+    def has_change_permission(self, request, obj=None):
+        return can_read(request) and super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def get_queryset(self, request):
+        return (
+            super().get_queryset(request).filter(accepted=True)
+            .select_related("trial__student", "enrollment__request__parent", "decided_by")
+            .prefetch_related("slots__program", "slots__teacher",
+                              "enrollment__choices__level__program")
+        )
+
+    @admin.display(description=translated("Élève"), ordering="trial__student__name")
+    def pupil(self, obj):
+        return format_html('<bdi class="family-link">{}</bdi>', obj.trial.student.name)
+
+    @admin.display(description=translated("Date d’inscription"), ordering="enrollment__request__created")
+    def registered(self, obj):
+        return timezone.localdate(obj.enrollment.request.created).strftime("%d/%m/%Y")
+
+    @admin.display(description=translated("Date d’admission"), ordering="decided_at")
+    def admitted(self, obj):
+        return timezone.localdate(obj.decided_at).strftime("%d/%m/%Y")
+
+    @admin.display(description=translated("Matières demandées"))
+    def requested(self, obj):
+        return " · ".join(str(c.level.program) for c in obj.enrollment.choices.all()) or "—"
+
+    @admin.display(description=translated("Horaire confirmé"))
+    def timetable(self, obj):
+        return format_html_join(
+            "", '<div class="official-slot"><strong>{}</strong> · {} <bdi dir="ltr">{} · {}</bdi>'
+            '<small>{}</small></div>',
+            ((s.program, s.get_day_display(), s.start.strftime("%H:%M"), s.timezone, s.teacher)
+             for s in obj.slots.all()),
+        ) or bilingual("À définir", "لم يحدد بعد")
+
+    @admin.display(description=translated("Dossier de l’élève"))
+    def profile(self, obj):
+        return render_to_string("admin/official_profile.html", {
+            "entry": obj.enrollment, "trial": obj.trial,
+            "history": obj.trial.history.select_related("teacher").order_by("-created"),
+        })
+
+    @admin.display(description=translated("Décision"))
+    def audit(self, obj):
+        return format_html("{} · {} · {}", timezone.localtime(obj.decided_at).strftime(
+            "%d/%m/%Y %H:%M %Z"), obj.decided_by, obj.reason or "—")

@@ -7,3 +7,13 @@
     <button type="submit" name="_send_link" value="teacher">{% if lang == "ar" %}إرسال رابط الحصة للأستاذ{% else %}Envoyer le lien à l’enseignant{% endif %}</button>
 </form>
 {% endif %}
+{% if decision_link %}
+<section class="trial-delivery admission-summary">
+    <strong>{% if lang == 'ar' %}قرار القبول{% else %}Admission{% endif %}</strong>
+    {{ decision_link }}
+    {% if decision %}
+        <span>{{ decision.decided_by }} · {{ decision.decided_at|date:"d/m/Y H:i T" }}</span>
+        {% if decision.reason %}<p>{{ decision.reason }}</p>{% endif %}
+    {% endif %}
+</section>
+{% endif %}

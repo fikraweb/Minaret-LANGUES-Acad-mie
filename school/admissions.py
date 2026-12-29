@@ -1,0 +1,108 @@
+from django import forms
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.shortcuts import get_object_or_404, redirect
+from django.template.response import TemplateResponse
+from django.urls import reverse
+from django.utils.html import format_html
+from django.views.decorators.http import require_http_methods
+
+from .family import allowed
+from .models import (
+    Admission, Choice, Enrollment, History, Parent, Program, Registration,
+    Student, Teacher, Trial,
+)
+from .office_language import bilingual, translated
+
+
+def can_read(request):
+    return all(allowed(request, model) for model in (
+        Admission, Trial, Student, Parent, Registration, Enrollment,
+        Choice, History, Teacher, Program,
+    ))
+
+
+def can_decide(request):
+    return can_read(request) and request.user.has_perms(
+        ("school.change_trial", "school.decide_admission")
+    )
+
+
+def decision_link(trial, writable, entry):
+    if trial.status != "completed":
+        return "—"
+    decision = getattr(trial, "admission", None)
+    if decision:
+        if not decision.accepted:
+            return bilingual("Refusé", "مرفوض")
+        return format_html(
+            '<a class="family-link" href="{}">{}</a>',
+            reverse("admin:school_admission_change", args=[decision.pk]),
+            bilingual("Admis", "مقبول"),
+        )
+    if not trial.verified or not entry or entry.identity_status != "verified":
+        return bilingual("Dossier à vérifier", "الملف في انتظار التحقق")
+    if not writable:
+        return bilingual("En attente", "في الانتظار")
+    return format_html(
+        '<a class="trial-state" href="{}">{}</a>',
+        reverse("admin:school_trial_decide", args=[trial.pk]),
+        bilingual("Décider", "اتخاذ القرار"),
+    )
+
+
+class DecisionForm(forms.Form):
+    outcome = forms.ChoiceField(widget=forms.RadioSelect, choices=[
+        ("accept", translated("Accepter")), ("refuse", translated("Refuser")),
+    ])
+    reason = forms.CharField(required=False, max_length=1500, widget=forms.Textarea(attrs={"rows": 3}))
+    confirm = forms.BooleanField()
+
+
+def eligible(trial, lock=False):
+    if trial.status != "completed" or not trial.verified:
+        return None
+    rows = Enrollment.objects.filter(
+        student_id=trial.student_id, request__parent_id=trial.parent_id,
+        identity_status="verified",
+    )
+    return (rows.select_for_update() if lock else rows).first()
+
+
+@require_http_methods(["GET", "POST"])
+@transaction.atomic
+def decide(request, pk):
+    from django.contrib import admin
+
+    if not can_decide(request):
+        raise PermissionDenied
+    post = request.method == "POST"
+    rows = Trial.objects.select_related("student")
+    trial = get_object_or_404(rows.select_for_update() if post else rows, pk=pk)
+    entry = eligible(trial, lock=post)
+    target = "admin:school_trial_change"
+    if not entry:
+        messages.error(request, bilingual(
+            "Cours effectué et dossier vérifié du même parent requis.",
+            "يجب إتمام الحصة والتحقق من ملف التلميذ لنفس ولي الأمر.",
+        ))
+        return redirect(target, trial.pk)
+    if Admission.objects.filter(trial=trial).exists():
+        messages.warning(request, bilingual("Décision déjà enregistrée.", "سبق تسجيل القرار."))
+        return redirect(target, trial.pk)
+    form = DecisionForm(request.POST if post else None)
+    if post and form.is_valid():
+        decision = Admission.objects.create(
+            trial=trial, enrollment=entry, decided_by=request.user,
+            accepted=form.cleaned_data["outcome"] == "accept",
+            reason=form.cleaned_data["reason"],
+        )
+        messages.success(request, bilingual("Décision enregistrée.", "تم تسجيل القرار."))
+        if decision.accepted:
+            return redirect("admin:school_admission_change", decision.pk)
+        return redirect(target, trial.pk)
+    return TemplateResponse(request, "admin/admission.html", {
+        **admin.site.each_context(request), "trial": trial, "form": form,
+        "title": bilingual("Décision d’admission", "قرار القبول"),
+    })

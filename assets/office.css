@@ -929,3 +929,15 @@ textarea[name$=ar] { direction: rtl; }
 #result_list .family-link { color: #124c76; font-weight: 600; text-underline-offset: 4px; }
 #result_list .family-link:is(:hover,:focus-visible) { text-decoration: underline; }
 .family-subjects p { overflow-wrap: anywhere; }
+
+.admission-form #id_outcome { display: flex; gap: 1rem; margin-block: 1rem; }
+.admission-form #id_outcome label { display: flex; align-items: center; gap: .5rem; padding: .5rem 1rem; border: 1px solid #b8c8d9; border-radius: 10px; cursor: pointer; }
+.admission-form #id_outcome label:has(:checked) { background: #e6f6f1; color: #075d52; border-color: currentColor; }
+.admission-form textarea { display: block; width: 100%; border: 1px solid #b8c8d9; border-radius: 10px; padding: .6rem; margin-block: .5rem 1rem; }
+.admission-form footer { margin-top: 1rem; }
+.admission-summary, .official-profile { overflow-wrap: anywhere; line-height: 1.8; }
+.official-profile a { text-decoration: underline; font-weight: 600; }
+.model-admission #result_list :is(td,th) { padding-block: .65rem; }
+.official-slot { white-space: normal; line-height: 1.5; }
+.official-slot small { display: block; font-size: .8rem; }
+.official-slot + .official-slot { margin-top: .5rem; }

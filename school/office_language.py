@@ -26,6 +26,24 @@ def label(text):
 translated = lazy(label, str)
 
 AR = {
+    "Enseignant": "الأستاذ", "Programme": "المادة", "Fuseau horaire": "المنطقة الزمنية",
+    "Élèves officiels": "التلاميذ الرسميون",
+    "Admission": "القبول",
+    "Accepter": "قبول",
+    "Refuser": "رفض",
+    "Élève": "التلميذ",
+    "Cours confirmés": "الحصص المؤكدة",
+    "Notes de suivi": "ملاحظات المتابعة",
+    "Jour": "اليوم",
+    "Heure locale": "التوقيت المحلي",
+    "Lundi": "الاثنين", "Mardi": "الثلاثاء", "Mercredi": "الأربعاء",
+    "Jeudi": "الخميس", "Vendredi": "الجمعة", "Samedi": "السبت", "Dimanche": "الأحد",
+    "Décision": "القرار",
+    "Dossier de l’élève": "ملف التلميذ",
+    "Matières demandées": "المواد المطلوبة",
+    "Horaire confirmé": "التوقيت المؤكد",
+    "Date d’admission": "تاريخ القبول",
+
     "Chiffres de l’académie":"الأكاديمية بالأرقام",
     "Apprenants inscrits":"المتعلمون المسجلون",
     "Pays représentés":"الدول",
@@ -197,6 +215,8 @@ AR = {
 }
 
 NAMES = {
+    "admission": ("تلميذ رسمي", "التلاميذ الرسميون"),
+    "lessonslot": ("حصة مؤكدة", "الحصص المؤكدة"),
     "candidate": ("طلب ترشيح", "طلبات الترشيح"),
     "program": ("مادة دراسية", "المواد الدراسية"),
     "level": ("مستوى", "المستويات"),

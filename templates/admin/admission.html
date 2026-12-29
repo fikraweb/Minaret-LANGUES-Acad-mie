@@ -1,0 +1,26 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block content %}
+{% get_current_language as lang %}
+<form method="post" class="plan-lesson admission-form">
+    {% csrf_token %}
+    <header>
+        <span class="material-symbols-outlined" aria-hidden="true">school</span>
+        <h1>{{ title }}</h1>
+        <bdi>{{ trial.student.name }}</bdi>
+    </header>
+    <div>
+        <p>{{ trial.start|date:"d/m/Y H:i T" }} · {{ trial.teacher }} · #{{ trial.pk }}</p>
+        <p>{% if lang == 'ar' %}القرار نهائي ويخص هذا التلميذ وحده. القبول يضيفه إلى التلاميذ الرسميين.{% else %}Décision définitive pour cet élève uniquement. L’acceptation l’ajoute aux élèves officiels.{% endif %}</p>
+        {{ form.outcome.errors }}{{ form.outcome }}
+        <label for="{{ form.reason.id_for_label }}">{% if lang == 'ar' %}ملاحظة داخلية (اختيارية){% else %}Note interne (facultative){% endif %}</label>
+        {{ form.reason.errors }}{{ form.reason }}
+        {{ form.confirm.errors }}
+        <label>{{ form.confirm }} {% if lang == 'ar' %}أؤكد قراري بشأن{% else %}Je confirme ma décision pour{% endif %} <bdi>{{ trial.student.name }}</bdi></label>
+        <footer>
+            <button type="submit">{% if lang == 'ar' %}تسجيل القرار{% else %}Enregistrer la décision{% endif %}</button>
+            <a href="{% url 'admin:school_trial_change' trial.pk %}">{% if lang == 'ar' %}إلغاء{% else %}Annuler{% endif %}</a>
+        </footer>
+    </div>
+</form>
+{% endblock %}

@@ -500,3 +500,63 @@ class Candidate(Record):
 
     def __str__(self):
         return self.name
+
+
+class Admission(m.Model):
+    trial = m.OneToOneField(Trial, on_delete=m.PROTECT, editable=False)
+    enrollment = m.OneToOneField(Enrollment, on_delete=m.PROTECT, editable=False)
+    accepted = m.BooleanField(editable=False)
+    decided_by = m.ForeignKey("auth.User", on_delete=m.PROTECT, editable=False, related_name="+")
+    decided_at = m.DateTimeField("Date d’admission", auto_now_add=True, db_index=True)
+    reason = m.TextField(blank=True, editable=False)
+    notes = m.TextField("Notes de suivi", blank=True)
+
+    class Meta:
+        verbose_name = "élève officiel"
+        verbose_name_plural = "Élèves officiels"
+        default_permissions = ("view", "change")
+        permissions = [("decide_admission", "Décider après un cours d’essai")]
+        ordering = ["-decided_at", "-pk"]
+
+    def __str__(self):
+        return self.trial.student.name
+
+    def save(self, *args, **kwargs):
+        if self._state.adding:
+            trial = self.trial
+            if not (trial.status == "completed" and trial.verified and
+                    self.enrollment.student_id == trial.student_id and
+                    self.enrollment.request.parent_id == trial.parent_id and
+                    self.enrollment.identity_status == "verified"):
+                raise ValidationError("Dossier non admissible.")
+            kwargs["force_insert"] = True
+        else:
+            kwargs["update_fields"] = ["notes"]
+        super().save(*args, **kwargs)
+
+
+class LessonSlot(m.Model):
+    admission = m.ForeignKey(Admission, on_delete=m.CASCADE, related_name="slots")
+    program = m.ForeignKey(Program, on_delete=m.PROTECT, verbose_name="Programme")
+    teacher = m.ForeignKey(Teacher, on_delete=m.PROTECT, verbose_name="Enseignant")
+    day = m.PositiveSmallIntegerField("Jour", choices=list(enumerate(
+        ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
+    )))
+    start = m.TimeField("Heure locale")
+    timezone = m.CharField("Fuseau horaire", max_length=80, validators=[zone],
+                           help_text="Africa/Casablanca · Europe/Paris · America/Montreal")
+
+    class Meta:
+        verbose_name = "cours confirmé"
+        verbose_name_plural = "Cours confirmés"
+        ordering = ["day", "start"]
+        constraints = [m.UniqueConstraint(
+            fields=["admission", "day", "start", "timezone"], name="unique_official_slot"
+        )]
+
+    def clean(self):
+        if self.admission_id and not self.admission.accepted:
+            raise ValidationError("Admission requise.")
+
+    def __str__(self):
+        return f"{self.program} · {self.get_day_display()} {self.start:%H:%M} ({self.timezone})"
