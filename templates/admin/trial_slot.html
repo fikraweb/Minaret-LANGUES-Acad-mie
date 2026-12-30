@@ -11,6 +11,8 @@
     {% timezone trial.parent.timezone %}
     <time dir="ltr" datetime="{{ trial.start|date:'c' }}">{{ trial.start|date:"d/m/Y" }} · <strong>{{ trial.start|date:"H:i" }}</strong></time>
     {% endtimezone %}
+{% elif trial.booked_at %}
+    {% if lang == 'ar' %}مبرمجة · التوقيت لم يحدد بعد{% else %}Programmé · horaire à définir{% endif %}
 {% elif trial.status == "none" %}
     {% if lang == 'ar' %}برمجة الحصة{% else %}Programmer{% endif %}
 {% else %}

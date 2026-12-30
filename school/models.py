@@ -378,6 +378,14 @@ class Choice(Record):
 
 
 class Trial(Record):
+    # Office confirmation is independent of an exact calendar slot.
+    booked_at = m.DateTimeField(null=True, editable=False)
+
+    @property
+    def confirmed(self):
+        return self.verified and (self.status in ("scheduled", "completed") or
+                                  self.booked_at is not None and self.status in ("none", "pending"))
+
     verified = m.BooleanField("Identité et e-mail du parent vérifiés", default=False)
     STATES = {
         "none": "Non planifié",
@@ -432,11 +440,13 @@ class Trial(Record):
             raise ValidationError("Enseignant et lien Meet requis.")
 
     def save(self, *a, **kw):
+        if self.status == "cancelled":
+            self.booked_at = None
         self.clean()
         super().save(*a, **kw)
         History.objects.create(
             trial=self,
-            status=self.status,
+            status="booked" if self.booked_at and self.status in ("none", "pending") else self.status,
             start=self.start,
             end=self.end,
             teacher=self.teacher,
@@ -448,7 +458,7 @@ class Trial(Record):
 
 class History(Record):
     trial = m.ForeignKey(Trial, on_delete=m.CASCADE, related_name="history")
-    status = m.CharField(max_length=15, choices=Trial.STATES)
+    status = m.CharField(max_length=15, choices={**Trial.STATES, "booked": "Programmée"})
     start = m.DateTimeField(null=True)
     end = m.DateTimeField(null=True)
     teacher = m.ForeignKey(Teacher, on_delete=m.PROTECT, null=True)
@@ -534,7 +544,7 @@ class Admission(m.Model):
     def save(self, *args, **kwargs):
         if self._state.adding:
             trial = self.trial
-            if not (trial.status == "completed" and trial.verified and
+            if not (trial.confirmed and
                     self.enrollment.student_id == trial.student_id and
                     self.enrollment.request.parent_id == trial.parent_id and
                     self.enrollment.identity_status == "verified"):

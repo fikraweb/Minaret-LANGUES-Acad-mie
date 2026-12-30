@@ -1018,3 +1018,30 @@ textarea[name$=ar] { direction: rtl; }
 }
 .pupil-contact { display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .pupil-contact a { display: inline-flex; min-height: 44px; align-items: center; color: #145482; max-width: 100%; }
+
+.summary-card { max-width: 720px; background: white; border: 1px solid #dbe5ee; border-radius: 20px; overflow: hidden; box-shadow: 0 16px 40px #0928440d; }
+.summary-card header { display: flex; gap: 18px; align-items: center; border-radius: 0; border-block-end: 3px solid var(--gold); }
+.summary-card .initial { flex: none; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: #fae5b4; color: var(--ink); font-weight: 700; font-size: 24px; }
+.summary-body { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 24px; }
+.summary-body h2 { font-weight: 700; color: #567086; margin-block-end: 6px; }
+.summary-body .subject-tag { display: inline-block; background: #edf4fb; border-radius: 8px; padding: 5px 10px; margin-block: 8px; }
+.summary-card .pupil-contact { display: grid; gap: 0; grid-template-columns: minmax(0,1fr); }
+.summary-card footer, .summary-card details { border-block-start: 1px solid #e1e9ef; padding: 16px 24px; }
+.summary-card footer { background: #f6f9fc; }
+.summary-card footer p { margin-block-end: 12px; font-size: 14px; }
+.summary-card summary, .summary-card a, .pupil-name { cursor: pointer; color: #18547d; font-weight: 600; }
+.pupil-row { position: relative; grid-template-columns: 1.2fr 1fr 1fr auto; }
+.pupil-name::after { content: ""; position: absolute; inset: 0; }
+.pupil-row :is(.quick,.desk-pill) { position: relative; }
+.quick { margin: 0; gap: 8px; }
+.quick button.approve { background: #096557; }
+@media (prefers-reduced-motion: no-preference) {
+  .pupil-row, .pupil-desk button { transition: background-color .15s, box-shadow .15s; }
+  .pupil-desk button:hover { box-shadow: 0 3px 12px #102e5233; }
+}
+@media (max-width: 800px) {
+  .summary-body, .pupil-row { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .summary-body, .summary-card footer, .summary-card details { padding: 16px; }
+  .pupil-row .desk-pill { grid-area: auto; }
+  .summary-card footer button { width: 100%; }
+}

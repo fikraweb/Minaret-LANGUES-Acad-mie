@@ -8,7 +8,7 @@ from django.contrib import admin, messages
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Max
+from django.db.models import Count, Max, Q
 from django.forms.utils import from_current_timezone
 from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect
@@ -89,6 +89,10 @@ def dashboard(request, context):
         rows = manager.get_queryset(request)
         if model in (Trial, Registration):
             counts = dict(rows.values_list("status").annotate(n=Count("id")).order_by())
+            if model is Trial:
+                booked = rows.filter(status="none", booked_at__isnull=False).count()
+                counts["none"] = counts.get("none", 0) - booked
+                counts["pending"] = counts.get("pending", 0) + booked
             plots.append((localize(title), [
                 (localize("Programmée" if model is Trial and key == "pending" else name), counts.get(key, 0),
                  max(1, sum(counts.values())), f"{url}?status__exact={key}")
@@ -800,7 +804,11 @@ class TrialStatus(admin.SimpleListFilter):
     def queryset(self, request, queryset):
         state = self.value() or "planned"
         if state == "planned":
-            return queryset.filter(status__in=("pending", "scheduled"))
+            return queryset.filter(Q(status__in=("pending", "scheduled")) | Q(status="none", booked_at__isnull=False))
+        if state == "none":
+            return queryset.filter(status="none", booked_at__isnull=True)
+        if state == "pending":
+            return queryset.filter(Q(status="pending") | Q(status="none", booked_at__isnull=False))
         return queryset if state == "all" else queryset.filter(status=state)
 
     def choices(self, changelist):

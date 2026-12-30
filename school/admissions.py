@@ -31,7 +31,7 @@ def can_decide(request):
 
 
 def decision_link(trial, writable, entry):
-    if trial.status != "completed":
+    if not trial.confirmed:
         return "—"
     decision = getattr(trial, "admission", None)
     if decision:
@@ -65,17 +65,19 @@ def confirmed_dossier():
     return Q(
         identity_status="verified",
         student__trial__parent_id=F("request__parent_id"),
-        student__trial__status__in=("scheduled", "completed"),
         student__trial__verified=True,
-        student__trial__start__isnull=False,
+    ) & (
+        Q(student__trial__status__in=("scheduled", "completed"), student__trial__start__isnull=False)
+        | Q(student__trial__status__in=("none", "pending"), student__trial__booked_at__isnull=False)
     ) & (Q(request__parent__email__regex=r"\S") | Q(request__parent__whatsapp__regex=r"\S"))
 
 
-def eligible(trial, lock=False, *, for_refusal=False):
-    if not for_refusal and trial.status != "completed":
+def eligible(trial, lock=False):
+    if not trial.confirmed:
         return None
     rows = Enrollment.objects.filter(confirmed_dossier(), student__trial=trial)
-    return (rows.select_for_update() if lock else rows).first()
+    matches = list((rows.select_for_update() if lock else rows)[:2])
+    return matches[0] if len(matches) == 1 else None
 
 
 @require_http_methods(["GET", "POST"])
@@ -92,8 +94,8 @@ def decide(request, pk):
     target = "admin:school_trial_change"
     if not entry:
         messages.error(request, bilingual(
-            "Cours effectué et dossier vérifié du même parent requis.",
-            "يجب إتمام الحصة والتحقق من ملف التلميذ لنفس ولي الأمر.",
+            "Essai confirmé et dossier vérifié du même parent requis.",
+            "يجب تأكيد الحصة والتحقق من ملف التلميذ لنفس ولي الأمر.",
         ))
         return redirect(target, trial.pk)
     if Admission.objects.filter(trial=trial).exists():
@@ -109,6 +111,8 @@ def decide(request, pk):
             reason=form.cleaned_data["reason"],
         )
         messages.success(request, bilingual("Décision enregistrée.", "تم تسجيل القرار."))
+        if request.POST.get("queue"):
+            return redirect("admin:school_admission_changelist")
         return redirect("admin:school_admission_change", decision.pk)
     return TemplateResponse(request, "admin/admission.html", {
         **admin.site.each_context(request), "trial": trial, "form": form,

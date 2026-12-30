@@ -12,6 +12,7 @@ from django.utils.crypto import salted_hmac
 from django.views.decorators.http import require_GET, require_http_methods
 
 from .admissions import can_decide, can_read, confirmed_dossier, eligible
+from .booking import CHANNEL, fingerprint, may_book, possible
 from .models import (
     Admission, Choice, Enrollment, History, Identity, Notification, Program,
     RefusalReceipt, Student, Trial,
@@ -62,6 +63,7 @@ def listing(request, stage):
     params.pop("page", None)
     return TemplateResponse(request, "admin/pupil_queue.html", context(
         request, title=label(STAGES[stage]), page=page, q=q, stage=stage,
+        decide=can_decide(request), refuse=may_refuse(request),
         programs=Program.objects.all(), selected=program, filters=params.urlencode(),
     ))
 
@@ -88,11 +90,15 @@ def profile(request, pk):
     decision = getattr(trial, "admission", None)
     ready = (trial is not None and not decision and can_decide(request)
              and Enrollment.objects.filter(confirmed_dossier(), pk=entry.pk).exists())
+    check = None
+    notice = None
+    if not decision and may_book(request) and possible(entry, trial, request.user):
+        check = fingerprint(entry, trial, request.user)
+    if trial and trial.booked_at and may_book(request):
+        notice = trial.notification_set.filter(channel=CHANNEL, created__gte=trial.booked_at).first()
     return TemplateResponse(request, "admin/pupil_profile.html", context(
         request, title=entry.student.name, entry=entry, trial=trial, decision=decision,
-        history=trial.history.select_related("teacher").order_by("-created") if trial else (),
-        slots=decision.slots.select_related("teacher", "program") if decision and decision.accepted else (),
-        decide=ready and trial.status == "completed", refuse=ready and may_refuse(request),
+        check=check, notice=notice, decide=ready, refuse=ready and may_refuse(request),
     ))
 
 
@@ -131,7 +137,7 @@ def refuse(request, pk):
     post = request.method == "POST"
     rows = Trial.objects.select_related("student", "parent")
     trial = get_object_or_404(rows.select_for_update() if post else rows, pk=pk)
-    entry = eligible(trial, lock=post, for_refusal=True)
+    entry = eligible(trial, lock=post)
     if not entry or Admission.objects.filter(trial=trial).exists():
         raise PermissionDenied
     plan = preview(trial, entry, post)

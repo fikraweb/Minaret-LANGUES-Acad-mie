@@ -57,9 +57,7 @@ def sidebar(request):
     section("Suivi des élèves",
             item("Nouvelles inscriptions", "person_add", reverse("pupil_queue", args=["new"])) if access else None,
             item("En attente", "hourglass_top", reverse("pupil_queue", args=["waiting"])) if access else None,
-            model("admission", "Élèves officiels", "verified"),
-            model("trial", "Cours d’essai", "calendar_month"),
-            model("student", "Répertoire", "contacts"))
+            model("admission", "Élèves officiels", "verified"))
     section("Enseignants",
             model("candidate", "Candidatures", "work"),
             model("teacher", "Enseignants actifs", "co_present", "?active__exact=1"))

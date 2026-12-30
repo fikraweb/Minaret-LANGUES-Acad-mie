@@ -14,6 +14,9 @@ from school.models import Contact, Registration, Student
 
 
 class Browser(StaticLiveServerTestCase):
+    # Restore the seed migration between browser scenarios.
+    serialized_rollback = True
+
     def check_scroll(self, browser, lang):
         page = browser.new_page(
             viewport={"width": 360, "height": 640}, is_mobile=True, has_touch=True,
@@ -83,7 +86,10 @@ class Browser(StaticLiveServerTestCase):
                 for path in ("", "careers/", "feedback/", "register/"):
                     response = page.goto(f"{self.live_server_url}/{lang}/{path}")
                     self.assertEqual(response.status, 200)
-                    self.assertIn("script-src 'self' 'nonce-", response.headers["content-security-policy"])
+                    csp = response.headers["content-security-policy"]
+                    turnstile = " https://challenges.cloudflare.com" if path == "feedback/" else ""
+                    self.assertIn(f"script-src 'self'{turnstile} 'nonce-", csp)
+                    self.assertEqual("https://challenges.cloudflare.com" in csp, path == "feedback/")
                     page.locator("main").wait_for()
                 page.locator("#app form").wait_for()
                 page.locator("#app button[type=submit]").click()

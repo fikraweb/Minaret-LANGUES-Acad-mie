@@ -5,7 +5,7 @@
 <form method="post" class="pupil-desk refusal">
     {% csrf_token %}
     <input type="hidden" name="preview" value="{{ preview }}">
-    <header><h1>{{ title }}</h1><p><bdi>{{ trial.student.name }}</bdi> · {{ trial.student.birth|date:"d/m/Y" }} · #{{ trial.pk }} · {{ trial.get_status_display }} · <bdi>{{ trial.start|date:"d/m/Y H:i T" }}</bdi></p></header>
+    <header><h1>{{ title }}</h1><p><bdi>{{ trial.student.name }}</bdi> · {{ trial.student.birth|date:"d/m/Y" }} · #{{ trial.pk }} · {% if trial.booked_at %}{% if lang == 'ar' %}تمت البرمجة{% else %}Programmé{% endif %}{% else %}{{ trial.get_status_display }}{% endif %}{% if trial.start %} · <bdi>{{ trial.start|date:"d/m/Y H:i T" }}</bdi>{% endif %}</p></header>
     <article>
         {% if lang == 'ar' %}
             <h2>حذف نهائي لا يمكن التراجع عنه</h2>

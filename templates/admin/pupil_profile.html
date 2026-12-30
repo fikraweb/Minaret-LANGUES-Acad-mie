@@ -2,75 +2,66 @@
 {% load i18n %}
 {% block content %}
 {% get_current_language as lang %}
-<section class="pupil-desk">
+{% with child=entry.student parent=entry.request.parent %}
+<section class="pupil-desk summary-card">
     <header>
-        <h1><bdi>{{ entry.student.name }}</bdi></h1>
-        <p>{% if lang == 'ar' %}التسجيل{% else %}Inscription{% endif %} {{ entry.request }} · {{ entry.get_identity_status_display }}</p>
-        <div class="desk-actions">
-            <a href="{% url 'admin:school_enrollment_change' entry.pk %}">{% if lang == 'ar' %}المسار الدراسي{% else %}Parcours{% endif %}</a>
-            <a href="{% url 'admin:school_registration_change' entry.request_id %}">{% if lang == 'ar' %}ملف الأسرة{% else %}Dossier familial{% endif %}</a>
-            {% if entry.identity_status == 'pending' and request.user.is_superuser %}<a href="{% url 'admin:school_enrollment_review_identity' entry.pk %}">{% if lang == 'ar' %}التحقق من الهوية{% else %}Vérifier l’identité{% endif %}</a>{% endif %}
-            {% if trial %}<a href="{% url 'admin:school_trial_change' trial.pk %}">{% if lang == 'ar' %}الحصة التجريبية{% else %}Cours d’essai{% endif %}</a>{% endif %}
-        </div>
+        <span class="initial" aria-hidden="true">{{ child.name|first }}</span>
+        <div><h1><bdi>{{ child.name }}</bdi></h1>
+        <p>{% if lang == 'ar' %}تاريخ التسجيل{% else %}Inscription{% endif %} · <bdi>{{ entry.request.created|date:"d/m/Y" }}</bdi></p></div>
     </header>
-    {% if not decision %}
-        <section class="decision-strip">
-        {% if decide or refuse %}
-          {% if decide %}<strong>{% if lang == 'ar' %}الحصة منجزة والهوية مؤكدة{% else %}Essai effectué et identité vérifiée{% endif %}</strong>
-          {% else %}<strong>{% if lang == 'ar' %}الحصة مؤكدة. يمكن الرفض في حال الغياب، ولا يمكن القبول قبل إنجاز الحصة.{% else %}Essai confirmé. Refus possible en cas d’absence. L’admission exige un essai effectué.{% endif %}</strong>{% endif %}
-          <div class="desk-actions">
-            {% if decide %}<a class="approve" href="{% url 'admin:school_trial_decide' trial.pk %}">{% if lang == 'ar' %}قبول{% else %}Accepter{% endif %}</a>{% endif %}
-            {% if refuse %}<a class="danger-link" href="{% url 'pupil_refuse' trial.pk %}">{% if lang == 'ar' %}رفض وحذف الملف{% else %}Refuser et supprimer{% endif %}</a>{% endif %}
-          </div>
-        {% else %}
-          {% if lang == 'ar' %}قرار القبول متاح للمسؤول المخول بعد إنجاز الحصة التجريبية والتحقق من الهوية.{% else %}Décision réservée aux responsables habilités après un essai effectué et une identité vérifiée.{% endif %}
-        {% endif %}
-        </section>
-    {% endif %}
-    <div class="desk-grid">
-        <article>
+    <div class="summary-body">
+        <div>
             <h2>{% if lang == 'ar' %}التلميذ{% else %}Élève{% endif %}</h2>
-            <p>{{ entry.student.birth|date:"d/m/Y" }} · {{ entry.student.age }} {% if lang == 'ar' %}سنة{% else %}ans{% endif %} · {{ entry.language }} {{ entry.gender }}</p>
-            <p>{{ entry.information|linebreaksbr }}</p><p>{{ entry.student.notes|linebreaksbr }}</p>
-            {% for choice in entry.choices.all %}
-                <h3>{{ choice.level }}</h3>
-                {% if choice.experience %}<p>{% if lang == 'ar' %}الخبرة{% else %}Expérience{% endif %} · {{ choice.experience }}</p>{% endif %}
-                {% if choice.goals %}<p>{% if lang == 'ar' %}الأهداف{% else %}Objectifs{% endif %} · {{ choice.goals }}</p>{% endif %}
-            {% endfor %}
-        </article>
-        {% with parent=entry.request.parent %}
-        <article>
+            <p>{{ child.age }} {% if lang == 'ar' %}سنة{% else %}ans{% endif %} · <bdi>{{ child.birth|date:"d/m/Y" }}</bdi></p>
+            {% for choice in entry.choices.all %}<p class="subject-tag">{{ choice.level }}</p>{% endfor %}
+            <p>{{ entry.language }} {{ entry.gender }}</p>
+        </div>
+        <div>
             <h2>{% if lang == 'ar' %}ولي الأمر{% else %}Responsable légal{% endif %}</h2>
-            <strong>{{ parent.name }}</strong>
-            <p>{{ parent.place }} · {{ parent.get_language_display }} · <bdi>{{ parent.timezone }}</bdi></p>
+            <strong><bdi>{{ parent.name }}</bdi></strong>
             <div class="pupil-contact">
                 {% if parent.email %}<a href="mailto:{{ parent.email|urlencode:'@' }}"><bdi>{{ parent.email }}</bdi></a>{% endif %}
                 {% if parent.whatsapp %}<a href="tel:{{ parent.whatsapp|urlencode:'+' }}"><bdi dir="ltr">{{ parent.whatsapp }}</bdi></a>{% endif %}
             </div>
-            <h3>{% if lang == 'ar' %}الأوقات المقترحة من الأسرة{% else %}Disponibilités de la famille{% endif %}</h3>
-            <p><bdi>{{ entry.request.days }} · {{ entry.request.hours }}</bdi></p>
-            <p>{{ entry.request.schedule_notes|linebreaksbr }}</p>
-            <p>{{ entry.request.notes|linebreaksbr }}</p>
-        </article>
-        {% endwith %}
-        <article>
-            <h2>{% if lang == 'ar' %}الحصة التجريبية{% else %}Cours d’essai{% endif %}</h2>
-            {% if trial %}<strong>{{ trial.get_status_display }}</strong>
-            {% if trial.start %}<p><bdi>{{ trial.start|date:"d/m/Y H:i T" }} – {{ trial.end|date:"H:i" }}</bdi> · {{ trial.teacher|default:"—" }}</p>{% endif %}
-            <details><summary>{% if lang == 'ar' %}سجل التغييرات{% else %}Historique{% endif %}</summary>
-              {% for event in history %}<p><bdi>{{ event.created|date:"d/m/Y H:i T" }}</bdi> · {{ event.get_status_display }} · {{ event.teacher|default:"—" }}</p>{% endfor %}
-            </details>{% else %}—{% endif %}
-        </article>
-        <article>
-            <h2>{% if lang == 'ar' %}القرار والحصص المؤكدة{% else %}Décision et cours confirmés{% endif %}</h2>
-            {% if decision %}
-            {% if decision.accepted %}<a href="{% url 'admin:school_admission_change' decision.pk %}">{% if lang == 'ar' %}مقبول · تدبير الحصص{% else %}Admis · Gérer les cours{% endif %}</a>
-            {% else %}{% if lang == 'ar' %}مرفوض{% else %}Refusé{% endif %}{% endif %}
-            <p>{{ decision.decided_at|date:"d/m/Y H:i T" }} · {{ decision.decided_by }}</p>
-            <p>{{ decision.reason }}</p><p>{{ decision.notes }}</p>
-            {% else %}<p>{% if lang == 'ar' %}لم يتخذ قرار بعد{% else %}Aucune décision{% endif %}</p>{% endif %}
-            {% for slot in slots %}<p>{{ slot }} · {{ slot.teacher }}</p>{% empty %}<p>{% if lang == 'ar' %}لم يحدد بعد{% else %}À définir{% endif %}</p>{% endfor %}
-        </article>
+            <p>{{ parent.place }} · <bdi>{{ parent.timezone }}</bdi></p>
+        </div>
     </div>
+    <footer>
+        {% if decision %}
+            {% if decision.accepted %}<a href="{% url 'admin:school_admission_change' decision.pk %}">{% if lang == 'ar' %}تلميذ رسمي · تدبير الحصص{% else %}Élève officiel · Gérer les cours{% endif %}</a>
+            {% else %}{% if lang == 'ar' %}مرفوض{% else %}Refusé{% endif %}{% endif %}
+        {% elif check %}
+            <form method="post" action="{% url 'pupil_book' entry.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="check" value="{{ check }}">
+                <p>{% if lang == 'ar' %}بالضغط، أؤكد أنني تحققت من هوية التلميذ وولي الأمر وبريده الإلكتروني. سيُرسل إشعار البرمجة إلى ولي الأمر.{% else %}En programmant, je confirme avoir vérifié l’identité de l’élève, du responsable légal et son e-mail. Il recevra une notification.{% endif %}</p>
+                <button>{% if lang == 'ar' %}برمجة الحصة التجريبية{% else %}Programmer le cours d’essai{% endif %}</button>
+            </form>
+        {% elif decide %}
+            {% include "admin/pupil_buttons.html" %}
+        {% elif trial.confirmed %}
+            {% if lang == 'ar' %}في الانتظار{% else %}En attente{% endif %}
+        {% else %}
+            {% if lang == 'ar' %}مراجعة الملف من طرف مسؤول مخوّل مطلوبة قبل البرمجة.{% else %}Un responsable habilité doit vérifier le dossier avant la programmation.{% endif %}
+            {% if entry.identity_status == 'pending' and request.user.is_superuser %}<a href="{% url 'admin:school_enrollment_review_identity' entry.pk %}">{% if lang == 'ar' %}التحقق من الهوية{% else %}Vérifier l’identité{% endif %}</a>{% endif %}
+        {% endif %}
+        {% if notice and notice.state != "Envoyé" %}
+        <form method="post" action="{% url 'pupil_retry' notice.pk %}">{% csrf_token %}
+            <p>{% if lang == 'ar' %}إرسال البريد غير مؤكد. راجع حالة الإرسال والإعدادات.{% else %}Envoi non confirmé. Vérifiez la configuration et le suivi des envois.{% endif %}</p>
+            {% if notice.state != 'À contrôler' %}<button>{% if lang == 'ar' %}إعادة المحاولة{% else %}Réessayer l’envoi{% endif %}</button>{% endif %}
+        </form>
+        {% endif %}
+    </footer>
+    <details>
+        <summary>{% if lang == 'ar' %}تفاصيل التسجيل والتوفر{% else %}Inscription et disponibilités{% endif %}</summary>
+        <p>{{ entry.information|linebreaksbr }} {{ child.notes|linebreaksbr }}</p>
+        {% for choice in entry.choices.all %}<p>{{ choice.level }} · {{ choice.experience }} {{ choice.goals }}</p>{% endfor %}
+        <p>{{ entry.request.days }} · {{ entry.request.hours }} {{ entry.request.schedule_notes }} {{ entry.request.notes }}</p>
+        {% if trial.booked_at %}<p>{% if lang == 'ar' %}تاريخ البرمجة{% else %}Programmation{% endif %} · {{ trial.booked_at|date:"d/m/Y" }}</p>{% endif %}
+        {% if trial.start %}<p>{{ trial.start|date:"d/m/Y H:i T" }} {{ trial.teacher|default:"" }}</p>{% endif %}
+        <a href="{% url 'admin:school_registration_change' entry.request_id %}">{% if lang == 'ar' %}ملف الأسرة{% else %}Dossier familial{% endif %}</a>
+        {% if trial %} · <a href="{% url 'admin:school_trial_change' trial.pk %}">{% if lang == 'ar' %}سجل الحصة{% else %}Historique du cours{% endif %}</a>{% endif %}
+    </details>
 </section>
+{% endwith %}
 {% endblock %}

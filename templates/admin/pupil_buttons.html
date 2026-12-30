@@ -1,0 +1,10 @@
+<div class="desk-actions quick">
+    <form method="post" action="{% url 'admin:school_trial_decide' trial.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="outcome" value="accept">
+        <input type="hidden" name="confirm" value="on">
+        <input type="hidden" name="queue" value="1">
+        <button class="approve">{% if lang == 'ar' %}قبول{% else %}Accepter{% endif %}</button>
+    </form>
+    {% if refuse %}<a class="danger-link" href="{% url 'pupil_refuse' trial.pk %}">{% if lang == 'ar' %}رفض{% else %}Refuser{% endif %}</a>{% endif %}
+</div>
