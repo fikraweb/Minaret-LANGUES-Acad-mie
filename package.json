@@ -6,7 +6,8 @@
     "test": "python manage.py test",
     "build": "tsc --noEmit --jsx react-jsx --target es2022 --moduleResolution bundler --module esnext --skipLibCheck frontend/form.tsx && esbuild frontend/form.tsx --bundle --minify --outfile=assets/form.js",
     "cf:check": "tsc --noEmit --strict --target es2022 --module esnext --moduleResolution bundler --types @cloudflare/workers-types --skipLibCheck cloudflare/worker.ts",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test:phone": "esbuild frontend/phone.test.ts --bundle --platform=node --outfile=node_modules/.cache/minaret-phone-test.cjs && node node_modules/.cache/minaret-phone-test.cjs"
   },
   "repository": {
     "type": "git",
@@ -17,6 +18,7 @@
     "@cloudflare/containers": "^0.3.7",
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource-variable/noto-sans-arabic": "^5.3.1",
+    "libphonenumber-js": "1.13.19",
     "lucide-static": "^1.92.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

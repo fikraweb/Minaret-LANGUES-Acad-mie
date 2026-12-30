@@ -76,6 +76,20 @@ class Platform(TestCase):
         self.assertEqual(result.status_code, 201)
         return Registration.objects.get(reference=result.json()["reference"])
 
+    def test_whatsapp_is_one_canonical_ascii_number_independent_of_residence(self):
+        # The public API keeps one international value, not a country-code pair.
+        self.data["whatsapp"] = "+390212345678"
+        request = self.register()
+        self.assertEqual(request.parent.whatsapp, "+390212345678")
+        self.assertEqual(request.parent.country, "MA")
+        for number in ("0612345678", "+212 612345678", "+212612345678 ext 9",
+                       "+212٦١٢٣٤٥٦٧٨", "+212+212612345678"):
+            with self.subTest(number=number):
+                self.data["token"] = str(uuid.uuid4())
+                self.data["whatsapp"] = number
+                self.assertEqual(self.post().status_code, 400)
+        self.assertEqual(Registration.objects.count(), 1)
+
     def test_registration_alert(self):
         Settings.objects.filter(pk=1).update(
             notify_whatsapp=True, alert_phone="+212777734170", whatsapp="+212600000001"

@@ -1,5 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { PhoneField, type PhoneState } from "./phone-field";
+import { internationalRegion, isPhoneRegion, normalizeWhatsApp } from "./phone";
 
 type Place = { id: string; city: string; minutes: number };
 type Program = {
@@ -57,6 +59,7 @@ const consent = tr(
   "I consent to data processing and confirm I am authorized to register these students under the",
 );
 const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const allowedPhoneRegions = new Set(Object.keys(countries));
 const countryOptions = Object.entries(countries).sort(([, a], [, b]) =>
   a.label.localeCompare(b.label, lang),
 );
@@ -149,7 +152,6 @@ const init = () => ({
 const labels = {
   name: t.name,
   email: t.email,
-  whatsapp: "WhatsApp (+…)",
   country: tr("بلد الإقامة", "Pays de résidence", "Country of residence"),
   timezone: zone,
 };
@@ -174,6 +176,7 @@ function App() {
     [error, warn] = useState(""),
     [loading, busy] = useState(false),
     [ref, done] = useState("");
+  const [phone, setPhone] = useState<PhoneState>({ region: "", raw: "", manual: false });
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
   const form = useRef<HTMLFormElement>(null);
@@ -183,15 +186,19 @@ function App() {
     const target = problem.current;
     if (!target || !error) return;
     target.setAttribute("aria-invalid", "true");
-    target.setAttribute("aria-describedby", "form-error");
+    const described = target.getAttribute("aria-describedby");
+    target.setAttribute("aria-describedby", [described, "form-error"].filter(Boolean).join(" "));
     const hint = document.createElement("span");
     hint.className = "field-warning";
     hint.textContent = error;
     hint.setAttribute("aria-hidden", "true");
-    target.closest("label")?.after(hint);
+    const phoneGroup = target.closest(".whatsapp-field");
+    if (phoneGroup) phoneGroup.append(hint);
+    else target.closest("label")?.after(hint);
     return () => {
       target.removeAttribute("aria-invalid");
-      target.removeAttribute("aria-describedby");
+      if (described) target.setAttribute("aria-describedby", described);
+      else target.removeAttribute("aria-describedby");
       hint.remove();
       problem.current = null;
     };
@@ -228,6 +235,9 @@ function App() {
               onChange={(e) => {
                 data.country = e.target.value;
                 data.timezone = chooseZone(data.country);
+                const residenceCode = data.country;
+                setPhone((p) => !p.manual && (!p.raw.trim() || !p.region) && isPhoneRegion(residenceCode)
+                  ? { ...p, region: residenceCode } : p);
                 update();
               }}
             >
@@ -379,9 +389,9 @@ function App() {
       const message =
         invalid?.type === "tel"
           ? tr(
-              "أدخل الرقم الدولي دون مسافات",
-              "Numéro international sans espaces",
-              "Use international format without spaces",
+              "يرجى إدخال رقم واتساب صحيح",
+              "Saisissez un numéro WhatsApp valide",
+              "Enter a valid WhatsApp number",
             )
           : invalid?.type === "email"
             ? tr(
@@ -395,6 +405,23 @@ function App() {
                 "Please complete the required fields",
               );
       return warn(message);
+    }
+    if (step === 0) {
+      const normalized = normalizeWhatsApp(phone.raw, phone.region, allowedPhoneRegions);
+      if ("error" in normalized) {
+        const target = e.currentTarget.querySelector<HTMLInputElement>("#whatsapp-national");
+        problem.current = target;
+        target?.focus({ preventScroll: true });
+        target?.scrollIntoView({ block: "center" });
+        const messages = {
+          country: tr("اختر رمز دولة رقمك", "Choisissez l’indicatif de votre numéro", "Choose the calling code for your number"),
+          number: tr("أدخل رقم واتساب صحيحًا", "Saisissez un numéro WhatsApp valide", "Enter a valid WhatsApp number"),
+          mismatch: tr("الرمز الدولي لا يطابق الدولة المختارة", "L’indicatif international ne correspond pas au pays choisi", "The international code does not match the selected country"),
+          unsupported: tr("رمز هذا الرقم غير متاح. يرجى اختيار رقم من إحدى الدول الموجودة في القائمة.", "L’indicatif de ce numéro n’est pas proposé. Utilisez un numéro d’un pays de la liste.", "This number is from a country not offered in the list. Use a number from one of the listed countries."),
+        };
+        return warn(messages[normalized.error]);
+      }
+      data.whatsapp = normalized.number;
     }
     if (
       step === 1 &&
@@ -517,12 +544,16 @@ function App() {
         <div className="panel">
           {field(data, "name", t.name)}
           {field(data, "email", t.email, "email")}
-          {field(
-            data,
-            "whatsapp",
-            <bdi dir="ltr">{labels.whatsapp}</bdi>,
-            "tel",
-          )}
+          <PhoneField value={phone} lang={lang} countryLabels={countries} tr={tr}
+            onRegion={(region) => {
+              setPhone((p) => ({ ...p, region, manual: true }));
+              warn("");
+            }}
+            onRaw={(raw) => {
+              const suggested = internationalRegion(raw);
+              setPhone((p) => ({ ...p, raw, region: !p.manual && suggested && allowedPhoneRegions.has(suggested) ? suggested : p.region }));
+              warn("");
+            }} />
           {residence()}
         </div>
       )}

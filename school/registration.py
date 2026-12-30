@@ -1,3 +1,4 @@
+import re
 import uuid
 from datetime import date
 
@@ -71,6 +72,9 @@ def submit(data, lang):
         or p.timezone not in COUNTRIES[p.country]["zones"]
     ):
         raise ValueError()
+    # The public API accepts only the single canonical ASCII E.164 field.
+    if re.fullmatch(r"\+[1-9][0-9]{6,14}", p.whatsapp) is None:
+        raise ValueError("whatsapp")
     p.full_clean()
     p.save()
     days = group(data, "days", 7)
