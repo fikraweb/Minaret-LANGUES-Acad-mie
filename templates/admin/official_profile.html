@@ -1,6 +1,7 @@
 {% load i18n %}
 {% get_current_language as lang %}
 <section class="official-profile">
+    <a href="{% url 'pupil_profile' entry.pk %}">{% if lang == "ar" %}الملف الكامل{% else %}Fiche complète{% endif %}</a><br>
     <strong><bdi>{{ trial.student.name }}</bdi> · {{ trial.student.birth|date:"d/m/Y" }}</strong>
     <p><bdi>{{ entry.request.parent.name }}</bdi> · <bdi>{{ entry.request.parent.email }}</bdi> · <bdi dir="ltr">{{ entry.request.parent.whatsapp }}</bdi> · {{ entry.request.parent.timezone }}</p>
     <a href="{% url 'admin:school_enrollment_change' entry.pk %}">{% if lang == "ar" %}ملف التسجيل{% else %}Inscription{% endif %} {{ entry.request }}</a>

@@ -512,7 +512,7 @@ class Platform(TestCase):
             self.assertContains(response, f'dir="{direction}"')
             self.assertContains(response, heading)
             self.assertContains(response, "/admin/school/contact/")
-            self.assertNotContains(response, "/admin/school/content/")
+            self.assertContains(response, "/admin/school/content/")
             self.assertContains(response, "/admin/school/parent/")
             self.assertIn(
                 field,
@@ -1039,8 +1039,10 @@ class Platform(TestCase):
         record.parent.save()
         self.client.force_login(get_user_model().objects.create_superuser("planner"))
         home = self.client.get("/admin/")
-        for item in ["school/notification/", "school/faq/", "Accès et sécurité"]:
-            self.assertNotContains(home, item)
+        for item in ["school/notification/", "school/faq/"]:
+            self.assertContains(home, item)
+        self.assertNotContains(home, "Accès et sécurité")
+        self.assertNotContains(home, "/admin/password_change/")
         url = f"/admin/school/trial/{trial.pk}/plan/"
         self.assertContains(self.client.get("/admin/school/student/"), url)
         self.assertContains(self.client.get(url), 'type="time"')

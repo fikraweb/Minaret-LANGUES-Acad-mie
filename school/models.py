@@ -570,3 +570,16 @@ class LessonSlot(m.Model):
 
     def __str__(self):
         return f"{self.program} · {self.get_day_display()} {self.start:%H:%M} ({self.timezone})"
+
+
+class RefusalReceipt(m.Model):
+    """Non-content audit trail, deliberately independent of the deleted records."""
+    pending_delete = m.BooleanField(default=False, editable=False)
+    trial_number = m.PositiveBigIntegerField(unique=True)
+    pupil_number = m.PositiveBigIntegerField()
+    operator_number = m.PositiveBigIntegerField()
+    recorded_at = m.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        default_permissions = ()
+        permissions = [("purge_refused_pupil", "Refuser et supprimer un dossier individuel")]

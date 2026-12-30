@@ -4,7 +4,7 @@ from django.contrib import admin
 from django.urls import path
 from django.views.i18n import set_language
 
-from school import seo, views
+from school import pupil_office, seo, views
 from school.compose import compose
 from school.security import GuardedAdminLogin
 
@@ -15,6 +15,9 @@ urlpatterns = [
     path("sitemap.xml", seo.sitemap),
     path("admin/language/", set_language, name="set_language"),
     path("admin/compose/", admin.site.admin_view(compose), name="compose"),
+    path("admin/pupils/file/<int:pk>/", admin.site.admin_view(pupil_office.profile), name="pupil_profile"),
+    path("admin/pupils/refuse/<int:pk>/", admin.site.admin_view(pupil_office.refuse), name="pupil_refuse"),
+    path("admin/pupils/<str:stage>/", admin.site.admin_view(pupil_office.listing), name="pupil_queue"),
     path("admin/", admin.site.urls),
     path("", views.index),
     path("<str:lang>/careers/", views.careers),

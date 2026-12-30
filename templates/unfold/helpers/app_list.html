@@ -1,0 +1,17 @@
+<div id="nav-sidebar-apps" class="h-0 grow overflow-auto scrollbar-default-hover">
+    {% for group in sidebar_navigation %}
+        <details class="office-nav" {% if group.expanded %}open{% endif %}>
+            <summary>{{ group.title }} <span class="material-symbols-outlined" aria-hidden="true">expand_more</span></summary>
+            <ul>
+                {% for item in group.items %}
+                    {% if item.has_permission %}
+                        <li><a href="{{ item.link }}" {% if item.active %}class="active" aria-current="page"{% endif %}>
+                            <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
+                            {{ item.title }}
+                        </a></li>
+                    {% endif %}
+                {% endfor %}
+            </ul>
+        </details>
+    {% endfor %}
+</div>

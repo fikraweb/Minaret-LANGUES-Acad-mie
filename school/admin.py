@@ -67,42 +67,38 @@ def link(obj):
 
 
 def dashboard(request, context):
+    from .pupil_office import STAGES, queue
+
     cards, plots = [], []
+    if can_read(request):
+        for stage, icon in (("new", "person_add"), ("waiting", "hourglass_top")):
+            cards.append((localize(STAGES[stage]), queue(stage).count(), icon,
+                          reverse("pupil_queue", args=[stage])))
+        cards.append((localize("Élèves officiels"), Admission.objects.filter(accepted=True).count(),
+                      "verified", reverse("admin:school_admission_changelist")))
     for model, title, icon in [
-        (Registration, "Demandes", "assignment"),
-        (Student, "Élèves", "school"),
         (Trial, "Cours d’essai", "calendar_month"),
+        (Registration, "Demandes familiales", "folder_shared"),
+        (Teacher, "Enseignants actifs", "co_present"),
+        (Contact, "Boîte de réception", "inbox"),
     ]:
-        title = localize(title)
-        name = model._meta.model_name
-        if not request.user.has_perm(f"school.view_{name}"):
+        manager = admin.site._registry[model]
+        if not manager.has_view_or_change_permission(request):
             continue
-        url = reverse(f"admin:school_{name}_changelist")
-        if model in (Registration, Trial):
-            counts = dict(
-                model.objects.values_list("status").annotate(n=Count("id")).order_by()
-            )
-            total = sum(counts.values())
-            plots.append(
-                (
-                    title,
-                    [
-                        (
-                            localize("Programmée" if key == "pending" else label),
-                            counts.get(key, 0),
-                            max(1, total),
-                            f"{url}?status__exact={key}",
-                        )
-                        for key, label in model.STATES.items()
-                    ],
-                )
-            )
-        else:
-            total = model.objects.count()
-        if model is Trial:
-            title = localize("Essais programmés")
-            total = counts.get("scheduled", 0) + counts.get("pending", 0)
-        cards.append((title, total, icon, url))
+        url = reverse(f"admin:school_{model._meta.model_name}_changelist")
+        rows = manager.get_queryset(request)
+        if model in (Trial, Registration):
+            counts = dict(rows.values_list("status").annotate(n=Count("id")).order_by())
+            plots.append((localize(title), [
+                (localize("Programmée" if model is Trial and key == "pending" else name), counts.get(key, 0),
+                 max(1, sum(counts.values())), f"{url}?status__exact={key}")
+                for key, name in model.STATES.items()
+            ]))
+            continue
+        if model is Teacher:
+            rows = rows.filter(active=True)
+            url += "?active__exact=1"
+        cards.append((localize(title), rows.count(), icon, url))
     context.update(title=localize("Tableau de bord"), cards=cards, plots=plots)
     return context
 
@@ -1018,6 +1014,7 @@ class Trials(Existing):
                     **(extra_context or {}),
                     "decision_link": decision_link(trial, can_decide(request), trial_profile(trial)),
                     "decision": getattr(trial, "admission", None),
+                    "pupil_entry": trial_profile(trial),
                 }
         return super().change_view(request, object_id, form_url, extra_context)
 

@@ -26,6 +26,18 @@ def label(text):
 translated = lazy(label, str)
 
 AR = {
+    "Demandes familiales": "طلبات الأسر",
+    "Identité à vérifier": "الهوية في انتظار التحقق",
+    "Identité vérifiée": "الهوية مؤكدة",
+    "Dossier antérieur": "ملف سابق",
+    "Dossiers familiaux": "ملفات الأسر",
+    "Suivi des élèves": "شؤون التلاميذ",
+    "Nouvelles inscriptions": "التسجيلات الجديدة",
+    "Répertoire": "دليل التلاميذ",
+    "Enseignants actifs": "الأساتذة النشطون",
+    "Boîte de réception": "صندوق الوارد",
+    "Changer mon mot de passe": "تغيير كلمة المرور",
+
     "Enseignant": "الأستاذ", "Programme": "المادة", "Fuseau horaire": "المنطقة الزمنية",
     "Élèves officiels": "التلاميذ الرسميون",
     "Admission": "القبول",

@@ -2,6 +2,7 @@ from django import forms
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import F, Q
 from django.shortcuts import get_object_or_404, redirect
 from django.template.response import TemplateResponse
 from django.urls import reverse
@@ -53,20 +54,27 @@ def decision_link(trial, writable, entry):
 
 
 class DecisionForm(forms.Form):
-    outcome = forms.ChoiceField(widget=forms.RadioSelect, choices=[
-        ("accept", translated("Accepter")), ("refuse", translated("Refuser")),
-    ])
+    outcome = forms.ChoiceField(widget=forms.HiddenInput, initial="accept",
+                                choices=[("accept", translated("Accepter"))])
     reason = forms.CharField(required=False, max_length=1500, widget=forms.Textarea(attrs={"rows": 3}))
     confirm = forms.BooleanField()
 
 
-def eligible(trial, lock=False):
-    if trial.status != "completed" or not trial.verified:
-        return None
-    rows = Enrollment.objects.filter(
-        student_id=trial.student_id, request__parent_id=trial.parent_id,
+def confirmed_dossier():
+    """Enrollment predicate shared by the queue, profile and locked actions."""
+    return Q(
         identity_status="verified",
-    )
+        student__trial__parent_id=F("request__parent_id"),
+        student__trial__status__in=("scheduled", "completed"),
+        student__trial__verified=True,
+        student__trial__start__isnull=False,
+    ) & (Q(request__parent__email__regex=r"\S") | Q(request__parent__whatsapp__regex=r"\S"))
+
+
+def eligible(trial, lock=False, *, for_refusal=False):
+    if not for_refusal and trial.status != "completed":
+        return None
+    rows = Enrollment.objects.filter(confirmed_dossier(), student__trial=trial)
     return (rows.select_for_update() if lock else rows).first()
 
 
@@ -91,18 +99,19 @@ def decide(request, pk):
     if Admission.objects.filter(trial=trial).exists():
         messages.warning(request, bilingual("Décision déjà enregistrée.", "سبق تسجيل القرار."))
         return redirect(target, trial.pk)
+    from .pupil_office import may_refuse
+
     form = DecisionForm(request.POST if post else None)
     if post and form.is_valid():
         decision = Admission.objects.create(
             trial=trial, enrollment=entry, decided_by=request.user,
-            accepted=form.cleaned_data["outcome"] == "accept",
+            accepted=True,
             reason=form.cleaned_data["reason"],
         )
         messages.success(request, bilingual("Décision enregistrée.", "تم تسجيل القرار."))
-        if decision.accepted:
-            return redirect("admin:school_admission_change", decision.pk)
-        return redirect(target, trial.pk)
+        return redirect("admin:school_admission_change", decision.pk)
     return TemplateResponse(request, "admin/admission.html", {
         **admin.site.each_context(request), "trial": trial, "form": form,
+        "may_refuse": may_refuse(request),
         "title": bilingual("Décision d’admission", "قرار القبول"),
     })

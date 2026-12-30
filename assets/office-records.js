@@ -1,5 +1,21 @@
 (() => {
   function setup() {
+    const sidebar = document.getElementById("nav-sidebar");
+    if (sidebar) {
+      const ar = document.documentElement.dir === "rtl";
+      for (const toggle of document.querySelectorAll('[x-on\\:click="sidebarToggle()"]')) {
+        toggle.tabIndex = 0;
+        toggle.setAttribute("role", "button");
+        toggle.setAttribute("aria-controls", sidebar.id);
+        toggle.setAttribute("aria-label", ar ? "فتح أو إغلاق القائمة" : "Afficher ou masquer le menu");
+        toggle.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            toggle.click();
+          }
+        });
+      }
+    }
     const table = document.querySelector("#result_list");
     if (table) {
       const labels = Array.from(table.querySelectorAll("thead th"), th =>

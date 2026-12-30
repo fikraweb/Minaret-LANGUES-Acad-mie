@@ -11,6 +11,7 @@
 <section class="trial-delivery admission-summary">
     <strong>{% if lang == 'ar' %}قرار القبول{% else %}Admission{% endif %}</strong>
     {{ decision_link }}
+    {% if pupil_entry %}<a class="family-link" href="{% url 'pupil_profile' pupil_entry.pk %}">{% if lang == "ar" %}ملف التلميذ{% else %}Fiche élève{% endif %}</a>{% endif %}
     {% if decision %}
         <span>{{ decision.decided_by }} · {{ decision.decided_at|date:"d/m/Y H:i T" }}</span>
         {% if decision.reason %}<p>{{ decision.reason }}</p>{% endif %}

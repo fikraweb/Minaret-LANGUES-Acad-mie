@@ -57,7 +57,9 @@ class Admissions(TestCase):
         self.assertFalse(Admission.objects.exists())
         self.client.post(url(trial), ACCEPT)
         self.client.post(url(trial), dict(ACCEPT, outcome="refuse"))
-        self.client.post(url(self.second), dict(ACCEPT, outcome="refuse"))
+        # Existing historical refusals remain readable and cannot be promoted.
+        Admission.objects.create(trial=self.second, enrollment=self.second.student.applications.get(),
+                                 decided_by=self.actor, accepted=False, reason="private review")
         decision = Admission.objects.get(accepted=True)
         self.assertEqual(decision.trial, trial)
         self.assertEqual(decision.decided_by, self.actor)
@@ -153,11 +155,11 @@ class AdmissionRace(TransactionTestCase):
         def submit(i):
             try:
                 barrier.wait(timeout=10)
-                return clients[i].post(url(first), dict(ACCEPT, outcome=("accept", "refuse")[i])).status_code
+                return clients[i].post(url(first), ACCEPT).status_code
             finally:
                 connections.close_all()
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             self.assertEqual(list(pool.map(submit, range(2))), [302, 302])
         decision = Admission.objects.get()
-        self.assertEqual(decision.accepted, decision.decided_by.username == "manager0")
+        self.assertTrue(decision.accepted)

@@ -16,9 +16,10 @@
         <label for="{{ form.reason.id_for_label }}">{% if lang == 'ar' %}ملاحظة داخلية (اختيارية){% else %}Note interne (facultative){% endif %}</label>
         {{ form.reason.errors }}{{ form.reason }}
         {{ form.confirm.errors }}
-        <label>{{ form.confirm }} {% if lang == 'ar' %}أؤكد قراري بشأن{% else %}Je confirme ma décision pour{% endif %} <bdi>{{ trial.student.name }}</bdi></label>
+        <label>{{ form.confirm }} {% if lang == 'ar' %}أؤكد قبول{% else %}Je confirme l’admission de{% endif %} <bdi>{{ trial.student.name }}</bdi></label>
         <footer>
-            <button type="submit">{% if lang == 'ar' %}تسجيل القرار{% else %}Enregistrer la décision{% endif %}</button>
+            <button type="submit">{% if lang == 'ar' %}قبول التلميذ{% else %}Accepter{% endif %}</button>
+            {% if may_refuse %}<a class="danger-link" href="{% url 'pupil_refuse' trial.pk %}">{% if lang == 'ar' %}رفض وحذف الملف{% else %}Refuser et supprimer{% endif %}</a>{% endif %}
             <a href="{% url 'admin:school_trial_change' trial.pk %}">{% if lang == 'ar' %}إلغاء{% else %}Annuler{% endif %}</a>
         </footer>
     </div>

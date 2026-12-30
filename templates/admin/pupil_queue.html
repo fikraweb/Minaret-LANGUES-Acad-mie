@@ -1,0 +1,46 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block content %}
+{% get_current_language as lang %}
+<section class="pupil-desk">
+    <header><h1>{{ title }} <small>{{ page.paginator.count }}</small></h1>
+        {% if stage == 'waiting' %}
+        <p>{% if lang == 'ar' %}يمكن الرفض بعد تأكيد الحصة حتى في حال الغياب. القبول يتطلب إنجاز الحصة.{% else %}Le refus est possible dès confirmation, même en cas d’absence. L’admission exige un essai effectué.{% endif %}</p>
+        {% else %}
+        <p>{% if lang == 'ar' %}يبقى الموعد غير المؤكد هنا. ينتقل الملف بعد تأكيد الحصة والتحقق من الهوية وولي الأمر وتوفر وسيلة للتواصل.{% else %}Une date seule ne suffit pas. Le dossier passe en attente après confirmation de l’essai et vérification de l’élève et du parent joignable.{% endif %}</p>
+        {% endif %}
+    </header>
+    <form method="get" class="desk-filter">
+        <label>{% if lang == 'ar' %}اسم التلميذ{% else %}Nom de l’élève{% endif %}
+            <input name="q" type="search" maxlength="100" value="{{ q }}">
+        </label>
+        <label>{% if lang == 'ar' %}المادة{% else %}Matière{% endif %}
+            <select name="program">
+                <option value="">{% if lang == 'ar' %}كل المواد{% else %}Toutes les matières{% endif %}</option>
+                {% for program in programs %}<option value="{{ program.pk }}" {% if program.pk|stringformat:"s" == selected %}selected{% endif %}>{{ program }}</option>{% endfor %}
+            </select>
+        </label>
+        <button>{% if lang == 'ar' %}بحث{% else %}Rechercher{% endif %}</button>
+        {% if q or selected %}<a href="{{ request.path }}">{% if lang == 'ar' %}مسح{% else %}Effacer{% endif %}</a>{% endif %}
+    </form>
+    <div class="pupil-list">
+        <div class="pupil-head" aria-hidden="true">
+            {% if lang == 'ar' %}<span>التلميذ</span><span>المواد</span><span>الحصة التجريبية</span><span>الملف</span>
+            {% else %}<span>Élève</span><span>Matières</span><span>Cours d’essai</span><span>Dossier</span>{% endif %}
+        </div>
+        {% for entry in page %}
+        <a class="pupil-row" href="{% url 'pupil_profile' entry.pk %}">
+            <span><strong><bdi>{{ entry.student.name }}</bdi></strong><small>{% if lang == 'ar' %}التسجيل{% else %}Inscription{% endif %} · {{ entry.request.created|date:"d/m/Y" }}</small></span>
+            <span>{% for choice in entry.choices.all %}{{ choice.level.program }}{% if not forloop.last %} · {% endif %}{% empty %}—{% endfor %}</span>
+            <span>{% if entry.lesson %}{{ entry.lesson.get_status_display }}{% if entry.lesson.start %}<small><bdi>{{ entry.lesson.start|date:"d/m/Y H:i T" }}</bdi></small>{% endif %}{% else %}—{% endif %}</span>
+            <span class="desk-pill">{% if entry.lesson.status == "completed" and entry.lesson.verified and entry.identity_status == "verified" %}{% if lang == 'ar' %}اتخاذ القرار{% else %}Décision{% endif %}{% else %}{% if lang == 'ar' %}فتح الملف{% else %}Voir la fiche{% endif %}{% endif %}</span>
+        </a>
+        {% empty %}<p class="desk-empty">{% if lang == 'ar' %}لا توجد ملفات في هذه اللائحة.{% else %}Aucun dossier dans cette liste.{% endif %}</p>{% endfor %}
+    </div>
+    {% if page.has_other_pages %}<nav class="desk-actions">
+        {% if page.has_previous %}<a href="?{{ filters }}&amp;page={{ page.previous_page_number }}">{% if lang == 'ar' %}السابق{% else %}Précédent{% endif %}</a>{% endif %}
+        <bdi>{{ page.number }} / {{ page.paginator.num_pages }}</bdi>
+        {% if page.has_next %}<a href="?{{ filters }}&amp;page={{ page.next_page_number }}">{% if lang == 'ar' %}التالي{% else %}Suivant{% endif %}</a>{% endif %}
+    </nav>{% endif %}
+</section>
+{% endblock %}
