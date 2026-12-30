@@ -27,7 +27,7 @@
         <div class="pupil-row"><a class="pupil-name" href="{% url 'pupil_profile' entry.pk %}">
             <span><strong><bdi>{{ entry.student.name }}</bdi></strong><small>{% if lang == 'ar' %}التسجيل{% else %}Inscription{% endif %} · {{ entry.request.created|date:"d/m/Y" }}</small></span></a>
             <span>{% for choice in entry.choices.all %}{{ choice.level.program }}{% if not forloop.last %} · {% endif %}{% empty %}—{% endfor %}</span>
-            <span>{% if stage == 'waiting' %}{% if lang == 'ar' %}تمت البرمجة{% else %}Programmé{% endif %}{% else %}{% if lang == 'ar' %}بانتظار البرمجة{% else %}À programmer{% endif %}{% endif %}</span>
+            <span>{% if entry.appointment %}<strong><bdi>{{ entry.appointment.date }} · {{ entry.appointment.time }}</bdi></strong><small class="queue-zone"><bdi>{{ entry.appointment.zone }}</bdi></small>{% elif stage == 'waiting' %}{% if lang == 'ar' %}تمت البرمجة{% else %}Programmé{% endif %}{% else %}{% if lang == 'ar' %}بانتظار البرمجة{% else %}À programmer{% endif %}{% endif %}</span>
             {% if stage == 'waiting' and decide %}
                 {% include "admin/pupil_buttons.html" with trial=entry.lesson %}
             {% else %}

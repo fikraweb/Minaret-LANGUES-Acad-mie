@@ -1,5 +1,22 @@
 (() => {
   function setup() {
+    const booking = document.querySelector("#booking-dialog");
+    const openBooking = document.querySelector("[data-book-open]");
+    if (booking && openBooking) {
+      openBooking.addEventListener("click", () => {
+        if (typeof booking.showModal === "function") booking.showModal();
+        else booking.setAttribute("open", "");
+      });
+      booking.querySelector("[data-book-close]")?.addEventListener("click", () => {
+        if (typeof booking.close === "function") booking.close();
+        else booking.removeAttribute("open");
+        openBooking.focus();
+      });
+      booking.addEventListener("close", () => openBooking.focus());
+      booking.querySelector("form")?.addEventListener("submit", (event) => {
+        event.target.querySelector("[type=submit]").disabled = true;
+      });
+    }
     const sidebar = document.getElementById("nav-sidebar");
     if (sidebar) {
       const ar = document.documentElement.dir === "rtl";

@@ -1,6 +1,9 @@
 """Confirm an individual trial, independently of the detailed calendar."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone as utc_zone
+from urllib.parse import urlencode
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+import re
 
 import requests
 from django.contrib import admin, messages
@@ -16,10 +19,12 @@ from . import delivery
 from .admissions import can_read, eligible
 from .mail_content import letter
 from .models import Admission, Enrollment, Notification, Trial
+from .countries import COUNTRIES
 from .office_language import bilingual
 from .review_identity import candidates, verify_identity
 
 CHANNEL = "Invitation essai"
+UTC = utc_zone.utc
 COPY = {
     "ar": (
         "برمجة الحصة التجريبية",
@@ -34,6 +39,83 @@ COPY = {
         "Hello,\nWe have scheduled a trial lesson for {name}. We will contact you to confirm the time and how to join.\nThank you.",
     ),
 }
+
+DATES = {
+    "ar": "الموعد: {date}، الساعة {time} ({zone}).",
+    "fr": "Rendez-vous : le {date} à {time} ({zone}).",
+    "en": "Appointment: {date} at {time} ({zone}).",
+}
+
+
+def parse_appointment(date_text, time_text, zone_name, now=None):
+    """Interpret a single wall time only when it maps to exactly one UTC instant."""
+    try:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date_text) or not re.fullmatch(r"\d{2}:\d{2}", time_text):
+            raise ValueError
+        naive = datetime.fromisoformat(f"{date_text}T{time_text}")
+        zone = ZoneInfo(zone_name)
+        candidates = {candidate for fold in (0, 1)
+            if (candidate := naive.replace(tzinfo=zone, fold=fold).astimezone(UTC)).astimezone(zone).replace(tzinfo=None) == naive}
+        if len(candidates) != 1:
+            raise ValueError
+        value = candidates.pop()
+        if value <= (now or timezone.now()) or value.year > (now or timezone.now()).year + 2:
+            raise ValueError
+        return value
+    except (ValueError, TypeError, OverflowError, ZoneInfoNotFoundError):
+        raise ValidationError(bilingual(
+            "Choisissez une date et une heure futures et non ambiguës dans le fuseau du parent.",
+            "اختر تاريخاً ووقتاً مستقبليين وصالحين دون التباس في توقيت ولي الأمر.",
+        ))
+
+
+def appointment_label(trial):
+    if not trial or not trial.start or not trial.booking_timezone:
+        return None
+    try:
+        local = trial.start.astimezone(ZoneInfo(trial.booking_timezone))
+    except (ValueError, ZoneInfoNotFoundError):
+        return None
+    offset = local.strftime("%z")
+    return {"date": local.strftime("%d/%m/%Y"), "time": local.strftime("%H:%M"),
+            "zone": f"{trial.booking_timezone} · UTC{offset[:3]}:{offset[3:]}"}
+
+
+def invitation(trial):
+    parent = trial.parent
+    lang = parent.language if parent.language in COPY else "fr"
+    subject, body = COPY[lang]
+    details = appointment_label(trial)
+    if details:
+        body = {
+            "ar": "السلام عليكم،\nتمت برمجة الحصة التجريبية للتلميذ(ة) {name}.\n{appointment}\nسنتواصل معكم لتأكيد تفاصيل الانضمام.\nشكراً لثقتكم.",
+            "fr": "Bonjour,\nLe cours d’essai de {name} est programmé.\n{appointment}\nNous vous contacterons pour les modalités de connexion.\nMerci pour votre confiance.",
+            "en": "Hello,\nWe have scheduled a trial lesson for {name}.\n{appointment}\nWe will contact you with joining details.\nThank you.",
+        }[lang]
+        body = body.format(name=trial.student.name, appointment=DATES[lang].format(**details))
+    else:
+        body = body.format(name=trial.student.name)
+    return subject, body, lang
+
+
+def whatsapp_number(parent):
+    number = (parent.whatsapp or "").strip()
+    return number[1:] if re.fullmatch(r"\+[1-9]\d{6,14}", number) else ""
+
+
+def whatsapp_notice(trial):
+    if not trial or not trial.confirmed or not appointment_label(trial):
+        return ""
+    number = whatsapp_number(trial.parent)
+    if not number:
+        return ""
+    _, body, _ = invitation(trial)
+    return "https://wa.me/" + number + "?" + urlencode({"text": body + "\nMinaret Langues Academy"})
+
+
+def flag(country):
+    code = (country or "").strip().upper()
+    return "".join(chr(0x1F1E6 + ord(c) - ord("A")) for c in code) if code in COUNTRIES and re.fullmatch("[A-Z]{2}", code) else "🌐"
 
 
 def fingerprint(entry, trial, user):
@@ -62,15 +144,16 @@ def possible(entry, trial, user):
         or trial.status not in ("none", "pending", "cancelled")
     ):
         return False
-    if trial.booked_at or entry.student.applications.exclude(pk=entry.pk).exists():
+    if trial.booking_timezone or entry.student.applications.exclude(pk=entry.pk).exists():
         return False
     try:
         validate_email(entry.request.parent.email)
-    except ValidationError:
+        ZoneInfo(entry.request.parent.timezone)
+    except (ValidationError, ZoneInfoNotFoundError, ValueError):
         return False
     return entry.identity_status == "verified" or (
         user.is_superuser
-        and entry.identity_status == "pending"
+        and entry.identity_status in ("pending", "legacy")
         and not candidates(entry)
     )
 
@@ -90,15 +173,22 @@ def book(request, pk):
         pk=pk,
         student_id=trial.student_id,
     )
-    if Admission.objects.filter(trial=trial).exists() or trial.confirmed:
+    if Admission.objects.filter(trial=trial).exists() or (trial.confirmed and (trial.booking_timezone or trial.status in ("scheduled", "completed"))):
         return redirect("pupil_profile", pk)
     if request.POST.get("check") != fingerprint(
         entry, trial, request.user
     ) or not possible(entry, trial, request.user):
         raise PermissionDenied
-    if entry.identity_status == "pending":
+    if request.POST.get("confirm_identity") != "on":
+        raise PermissionDenied
+    try:
+        start = parse_appointment(request.POST.get("date", ""), request.POST.get("time", ""), entry.request.parent.timezone)
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+        return redirect("pupil_profile", pk)
+    if entry.identity_status in ("pending", "legacy"):
         try:
-            verify_identity(pk, entry.student_id)
+            verify_identity(pk, entry.student_id, allow_legacy=True)
         except (ValidationError, IntegrityError):
             raise PermissionDenied
     trial.verified = True
@@ -106,6 +196,10 @@ def book(request, pk):
         trial.status = "none"
         trial.start = trial.end = trial.teacher = None
         trial.meet = ""
+    trial.status = "pending"
+    trial.start = start
+    trial.end = start + timedelta(hours=1)
+    trial.booking_timezone = entry.request.parent.timezone
     trial.booked_at = timezone.now()
     trial.save()
     admin.site._registry[Trial].log_change(
@@ -148,14 +242,14 @@ def dispatch(request, trial_id, notice_id):
         notice.created + timedelta(hours=23) <= timezone.now()
         or parent.updated > notice.created
         or trial.student.updated > notice.created
+        or trial.updated > notice.created
     ):
         notice.state = "À contrôler"
     elif not delivery.configured("Email"):
         notice.state = "Configuration requise"
     else:
-        lang = parent.language if parent.language in COPY else "fr"
-        subject, body = COPY[lang]
-        content = letter(subject, body.format(name=trial.student.name), lang)
+        subject, body, lang = invitation(trial)
+        content = letter(subject, body, lang)
         try:
             delivery.send_email(
                 parent.email, content, key=f"trial-booking-{trial.pk}-{notice.pk}"

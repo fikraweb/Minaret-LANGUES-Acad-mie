@@ -380,6 +380,7 @@ class Choice(Record):
 class Trial(Record):
     # Office confirmation is independent of an exact calendar slot.
     booked_at = m.DateTimeField(null=True, editable=False)
+    booking_timezone = m.CharField(max_length=80, blank=True, null=True, editable=False)
 
     @property
     def confirmed(self):
@@ -442,6 +443,7 @@ class Trial(Record):
     def save(self, *a, **kw):
         if self.status == "cancelled":
             self.booked_at = None
+            self.booking_timezone = ""
         self.clean()
         super().save(*a, **kw)
         History.objects.create(

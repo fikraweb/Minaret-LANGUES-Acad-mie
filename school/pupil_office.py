@@ -12,7 +12,7 @@ from django.utils.crypto import salted_hmac
 from django.views.decorators.http import require_GET, require_http_methods
 
 from .admissions import can_decide, can_read, confirmed_dossier, eligible
-from .booking import CHANNEL, fingerprint, may_book, possible
+from .booking import (CHANNEL, fingerprint, may_book, possible, appointment_label, whatsapp_notice, whatsapp_number, flag)
 from .models import (
     Admission, Choice, Enrollment, History, Identity, Notification, Program,
     RefusalReceipt, Student, Trial,
@@ -59,6 +59,8 @@ def listing(request, stage):
     page = Paginator(rows, 20).get_page(request.GET.get("page"))
     for entry in page:
         entry.lesson = matching_trial(entry)
+        entry.appointment = appointment_label(entry.lesson)
+        entry.wa_notice = whatsapp_notice(entry.lesson)
     params = request.GET.copy()
     params.pop("page", None)
     return TemplateResponse(request, "admin/pupil_queue.html", context(
@@ -99,6 +101,8 @@ def profile(request, pk):
     return TemplateResponse(request, "admin/pupil_profile.html", context(
         request, title=entry.student.name, entry=entry, trial=trial, decision=decision,
         check=check, notice=notice, decide=ready, refuse=ready and may_refuse(request),
+        appointment=appointment_label(trial), wa_notice=whatsapp_notice(trial),
+        wa_number=whatsapp_number(entry.request.parent), flag=flag(entry.request.parent.country),
     ))
 
 

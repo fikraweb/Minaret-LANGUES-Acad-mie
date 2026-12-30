@@ -1045,3 +1045,41 @@ textarea[name$=ar] { direction: rtl; }
   .pupil-row .desk-pill { grid-area: auto; }
   .summary-card footer button { width: 100%; }
 }
+
+/* V4 — quiet, editorial pupil dossier with explicit calendar confirmation. */
+.v4-student-card{max-width:860px;margin-inline:auto;border-radius:24px;border-color:#e1d7be;box-shadow:0 18px 52px #122f4220}
+.v4-student-card header{padding:22px 28px;position:relative;background:linear-gradient(118deg,#0b223b,#154768);overflow:hidden}
+.v4-student-card header::after{content:"";position:absolute;inset-inline-end:-43px;top:-55px;width:180px;height:180px;border:1px solid #eac27844;border-radius:50%;box-shadow:0 0 0 20px #eac27812,0 0 0 40px #eac2780a;pointer-events:none}
+.v4-student-card .initial{width:68px;height:68px;border:2px solid #f4d58e;background:linear-gradient(145deg,#fff6d7,#e5b957);font-size:28px;box-shadow:0 6px 16px #081b2a33}
+.profile-eyebrow{font-size:11px;color:#f2dba3;letter-spacing:.04em}.profile-heading{min-width:0;overflow-wrap:anywhere}
+.v4-student-card .summary-body{padding:20px;gap:16px;background:#f8f8f4}
+.detail-panel{padding:18px;border:1px solid #dce6ea;border-radius:17px;background:#fff;min-width:0}
+.detail-panel h2{display:flex;align-items:center;gap:9px;color:#0d3553;font-size:14px;margin-block-end:14px}
+.detail-panel h2 img,.booking-icon img,.contact-icon img,.wa-notify img,.booking-cta button img,.mail-confirmed img,.booking-timezone img{width:20px;height:20px;object-fit:contain;flex:none}
+.detail-panel strong{font-size:16px}.guardian-panel .contact-link{display:flex;gap:10px;text-decoration:none;align-items:center;min-width:0;padding:8px 0;font-size:13px}
+.contact-link span:last-child{min-width:0;overflow-wrap:anywhere}.contact-link small,.country-chip small,.booking-cta small,.confirmed-slot small{display:block;color:#527081;font-size:11px;font-weight:500}
+.contact-icon,.booking-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#e8f1fa;flex:none}
+.wa-link .contact-icon{background:#dcf5e8}.wa-link{color:#086f49!important}.mail-link{color:#175781!important}
+.country-chip{display:flex;align-items:center;gap:10px;margin-top:10px;padding:9px 12px;border-radius:12px;background:#f5f3ea}
+.country-flag{font-size:27px;line-height:1.1;font-family:"Noto Color Emoji","Segoe UI Emoji",sans-serif}
+.country-chip strong{font-size:13px}.v4-student-card footer{background:#fff;display:grid;gap:13px;padding:18px 20px}
+.booking-cta,.confirmed-slot{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:16px;border:1px solid #e5d6ae;background:linear-gradient(140deg,#fffaf0,#fff)}
+.booking-cta>div,.confirmed-slot>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.booking-cta button,.booking-submit{display:flex;align-items:center;justify-content:center;gap:8px;background:#123552;color:white!important;white-space:normal;border-radius:11px;min-height:46px}
+.booking-cta button img{filter:brightness(0) invert(1)}.booking-icon{background:#f9e8bd}
+.wa-notify{display:flex;align-items:center;gap:8px;background:#e5f5e9;padding:11px 12px;border-radius:10px;color:#09684b!important;font-size:12px}
+.confirmed-slot{border-color:#b5d6c5;background:#f4fbf6}.confirmed-slot strong{display:block;font-size:17px}.queue-zone{display:block;font-size:10px;color:#607b8c}
+.mail-confirmed{display:flex;align-items:center;gap:8px;color:#09684b;font-size:12px!important;margin:0!important}
+.booking-dialog{position:fixed;margin:0;inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);translate:none;max-width:min(94vw,490px);max-height:92dvh;width:100%;overflow:auto;border:1px solid #e8d8b4;border-radius:22px;background:#fffdf7;box-shadow:0 25px 70px #09243966;padding:24px;color:#0f3048;z-index:9999}
+.booking-dialog:not([open]){display:none}.booking-dialog::backdrop{background:#0b2437a6;backdrop-filter:blur(5px)}
+.booking-dialog-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}.booking-dialog .booking-close{width:40px;height:40px;background:#f0eee6;color:#14354d;border-radius:50%;font-size:24px;padding:0;line-height:1}
+.booking-dialog h2{font-size:22px;font-weight:750;line-height:1.65}.booking-dialog-desc{font-size:13px;color:#547184}.booking-timezone{display:flex;align-items:center;gap:10px;padding:13px;border-radius:12px;background:#eef4f8;margin-block:16px}.booking-timezone bdi{display:block;font-size:13px;font-weight:650}.booking-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;color:#23455c}.booking-fields label{min-width:0;font-size:13px;font-weight:650}.booking-fields input{display:block;min-width:0;width:100%;height:46px;border:1px solid #b9cbd5;border-radius:10px;background:white;padding:10px;color:#0c2b44;margin-top:5px;direction:ltr}
+.booking-confirm{display:flex;align-items:flex-start;gap:9px;margin-top:18px;font-size:13px;line-height:1.7;color:#33566d}.booking-confirm input{flex:none;width:18px;height:18px;margin-top:3px;accent-color:#0a5670}
+.booking-info{margin:13px 0;color:#537484;line-height:1.7}.booking-submit{width:100%;padding:13px;font-weight:700}
+@media(max-width:700px){.v4-student-card header{padding:18px}.v4-student-card .summary-body{grid-template-columns:1fr;padding:12px}.booking-cta,.confirmed-slot{flex-wrap:wrap}.booking-cta button,.wa-notify{width:100%;justify-content:center}.booking-dialog{padding:18px}.v4-student-card footer{padding:12px}}
+@media(prefers-reduced-motion:no-preference){.v4-student-card{animation:student-in .26s ease-out both}.booking-dialog[open]{animation:booking-in .2s ease-out both}.contact-link:hover,.wa-notify:hover{transform:translateY(-1px);transition:transform .16s ease}}
+@keyframes student-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.call-link{min-height:32px!important;justify-self:end;padding:0 9px;color:#527081!important;font-size:11px}
+
+@keyframes booking-in{from{opacity:0;transform:translate(-50%,calc(-50% + 6px))}to{opacity:1;transform:translate(-50%,-50%)}}

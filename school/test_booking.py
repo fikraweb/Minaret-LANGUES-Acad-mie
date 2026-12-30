@@ -1,5 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone as dt_timezone
 from threading import Barrier
 from unittest import skipUnless
 from unittest.mock import patch
@@ -9,6 +9,11 @@ from django.contrib.auth import get_user_model
 from django.db import connection, connections
 from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
+from django.utils import timezone
+from django.core.exceptions import ValidationError
+from zoneinfo import ZoneInfo
+from urllib.parse import urlparse, parse_qs
+from .booking import parse_appointment, appointment_label, whatsapp_notice
 
 from .models import Admission, Enrollment, Notification, Student, Trial
 from .pupil_office import queue
@@ -27,7 +32,8 @@ def setup_case(case):
     case.trial = Trial.objects.create(student=pupil, parent=case.a.parent)
     case.profile = reverse("pupil_profile", args=[case.entry.pk])
     case.path = reverse("pupil_book", args=[case.entry.pk])
-    case.data = {"check": case.client.get(case.profile).context["check"]}
+    appointment = (timezone.now() + timedelta(days=7)).astimezone(ZoneInfo(case.a.parent.timezone))
+    case.data = {"check": case.client.get(case.profile).context["check"], "date": appointment.strftime("%Y-%m-%d"), "time": "14:00", "confirm_identity": "on"}
 
 
 class Booking(TestCase):
@@ -57,7 +63,16 @@ class Booking(TestCase):
         self.assertFalse(queue("new").exists())
         self.assertEqual(queue("waiting").count(), 3)
         self.trial.refresh_from_db()
-        self.assertIsNone(self.trial.start)
+        self.assertEqual(self.trial.start.astimezone(ZoneInfo("Africa/Casablanca")).strftime("%H:%M"), "14:00")
+        self.assertEqual(self.trial.booking_timezone, "Africa/Casablanca")
+        self.assertEqual(self.trial.end - self.trial.start, timedelta(hours=1))
+        label = appointment_label(self.trial)
+        self.assertIn(label["date"], payload["text"])
+        self.assertIn(label["time"], payload["html"])
+        link = whatsapp_notice(self.trial)
+        self.assertEqual(urlparse(link).netloc, "wa.me")
+        self.assertEqual(urlparse(link).path, "/212600000001")
+        self.assertIn(label["date"], parse_qs(urlparse(link).query)["text"][0])
         self.assertTrue(self.trial.confirmed)
         self.assertRedirects(
             self.client.post(url(self.trial), dict(ACCEPT, queue="1")),
@@ -102,6 +117,31 @@ class Booking(TestCase):
         self.assertFalse(self.client.get(self.profile).context["check"])
         self.assertEqual(self.client.post(self.path, self.data).status_code, 403)
         self.assertFalse(Notification.objects.exists())
+
+    @patch("school.delivery.mail_token", return_value="")
+    def test_legacy_with_explicit_identity_check(self, token):
+        self.entry.identity_status = "legacy"
+        self.entry.save(update_fields=["identity_status", "updated"])
+        self.data["check"] = self.client.get(self.profile).context["check"]
+        self.assertTrue(self.data["check"])
+        self.assertEqual(self.client.post(self.path, dict(self.data, confirm_identity="")).status_code, 403)
+        self.schedule()
+        self.entry.refresh_from_db()
+        self.assertEqual(self.entry.identity_status, "verified")
+
+    @patch("school.delivery.mail_token", return_value="")
+    def test_invalid_appointment_keeps_new(self, token):
+        self.client.post(self.path, dict(self.data, date="2001-01-01"))
+        self.assertTrue(queue("new").filter(pk=self.entry.pk).exists())
+        self.assertFalse(Notification.objects.filter(trial=self.trial).exists())
+
+    def test_local_time_and_dst(self):
+        now = datetime(2026, 1, 1, tzinfo=dt_timezone.utc)
+        v = parse_appointment("2026-06-01", "14:00", "America/New_York", now=now)
+        self.assertEqual(v, datetime(2026, 6, 1, 18, tzinfo=dt_timezone.utc))
+        for d,t in [("2026-03-08", "02:30"), ("2026-11-01", "01:30")]:
+            with self.assertRaises(ValidationError):
+                parse_appointment(d,t,"America/New_York",now=now)
 
     def test_permissions(self):
         self.assertEqual(self.client.get(self.path).status_code, 405)

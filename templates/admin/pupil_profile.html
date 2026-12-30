@@ -1,42 +1,60 @@
 {% extends "admin/base_site.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block content %}
 {% get_current_language as lang %}
 {% with child=entry.student parent=entry.request.parent %}
-<section class="pupil-desk summary-card">
+<section class="pupil-desk summary-card v4-student-card">
     <header>
         <span class="initial" aria-hidden="true">{{ child.name|first }}</span>
-        <div><h1><bdi>{{ child.name }}</bdi></h1>
+        <div class="profile-heading"><span class="profile-eyebrow">{% if lang == "ar" %}ملف التلميذ{% else %}Dossier élève{% endif %}</span><h1><bdi>{{ child.name }}</bdi></h1>
         <p>{% if lang == 'ar' %}تاريخ التسجيل{% else %}Inscription{% endif %} · <bdi>{{ entry.request.created|date:"d/m/Y" }}</bdi></p></div>
     </header>
     <div class="summary-body">
-        <div>
-            <h2>{% if lang == 'ar' %}التلميذ{% else %}Élève{% endif %}</h2>
+        <div class="detail-panel child-panel">
+            <h2><img src="{% static 'icons/graduation-cap.svg' %}" alt="">{% if lang == 'ar' %}التلميذ{% else %}Élève{% endif %}</h2>
             <p>{{ child.age }} {% if lang == 'ar' %}سنة{% else %}ans{% endif %} · <bdi>{{ child.birth|date:"d/m/Y" }}</bdi></p>
             {% for choice in entry.choices.all %}<p class="subject-tag">{{ choice.level }}</p>{% endfor %}
             <p>{{ entry.language }} {{ entry.gender }}</p>
         </div>
-        <div>
-            <h2>{% if lang == 'ar' %}ولي الأمر{% else %}Responsable légal{% endif %}</h2>
+        <div class="detail-panel guardian-panel">
+            <h2><img src="{% static 'icons/users.svg' %}" alt="">{% if lang == 'ar' %}ولي الأمر{% else %}Responsable légal{% endif %}</h2>
             <strong><bdi>{{ parent.name }}</bdi></strong>
             <div class="pupil-contact">
-                {% if parent.email %}<a href="mailto:{{ parent.email|urlencode:'@' }}"><bdi>{{ parent.email }}</bdi></a>{% endif %}
-                {% if parent.whatsapp %}<a href="tel:{{ parent.whatsapp|urlencode:'+' }}"><bdi dir="ltr">{{ parent.whatsapp }}</bdi></a>{% endif %}
+                {% if parent.email %}<a class="contact-link mail-link" href="mailto:{{ parent.email|urlencode:'@' }}"><span class="contact-icon"><img src="{% static 'icons/mail.svg' %}" alt=""></span><span><small>{% if lang == "ar" %}البريد الإلكتروني{% else %}E-mail{% endif %}</small><bdi>{{ parent.email }}</bdi></span></a>{% endif %}
+                {% if wa_number %}<a class="contact-link wa-link" href="https://wa.me/{{ wa_number }}" target="_blank" rel="noopener noreferrer"><span class="contact-icon"><img src="{% static 'icons/whatsapp.svg' %}" alt=""></span><span><small>WhatsApp</small><bdi dir="ltr">{{ parent.whatsapp }}</bdi></span></a><a class="call-link" href="tel:{{ parent.whatsapp|urlencode:'+' }}">{% if lang == "ar" %}اتصال هاتفي{% else %}Appeler{% endif %}</a>{% elif parent.whatsapp %}<span><bdi>{{ parent.whatsapp }}</bdi></span>{% endif %}
             </div>
-            <p>{{ parent.place }} · <bdi>{{ parent.timezone }}</bdi></p>
+            <div class="country-chip"><span class="country-flag" aria-hidden="true">{{ flag }}</span><span><strong>{{ parent.place }}</strong><small><bdi>{{ parent.timezone }}</bdi></small></span></div>
         </div>
     </div>
     <footer>
+        {% if appointment %}<div class="confirmed-slot"><span class="booking-icon"><img src="{% static 'icons/calendar-days.svg' %}" alt=""></span><div><small>{% if lang == 'ar' %}موعد الحصة التجريبية{% else %}Rendez-vous d’essai{% endif %}</small><strong><bdi>{{ appointment.date }} · {{ appointment.time }}</bdi></strong><small><bdi>{{ appointment.zone }}</bdi></small></div>
+        {% if wa_notice %}<a class="wa-notify" href="{{ wa_notice }}" target="_blank" rel="noopener noreferrer"><img src="{% static 'icons/whatsapp.svg' %}" alt="">{% if lang == 'ar' %}إرسال إشعار عبر واتساب{% else %}Notifier par WhatsApp{% endif %}</a>{% endif %}
+        </div>{% endif %}
         {% if decision %}
             {% if decision.accepted %}<a href="{% url 'admin:school_admission_change' decision.pk %}">{% if lang == 'ar' %}تلميذ رسمي · تدبير الحصص{% else %}Élève officiel · Gérer les cours{% endif %}</a>
             {% else %}{% if lang == 'ar' %}مرفوض{% else %}Refusé{% endif %}{% endif %}
         {% elif check %}
-            <form method="post" action="{% url 'pupil_book' entry.pk %}">
-                {% csrf_token %}
-                <input type="hidden" name="check" value="{{ check }}">
-                <p>{% if lang == 'ar' %}بالضغط، أؤكد أنني تحققت من هوية التلميذ وولي الأمر وبريده الإلكتروني. سيُرسل إشعار البرمجة إلى ولي الأمر.{% else %}En programmant, je confirme avoir vérifié l’identité de l’élève, du responsable légal et son e-mail. Il recevra une notification.{% endif %}</p>
-                <button>{% if lang == 'ar' %}برمجة الحصة التجريبية{% else %}Programmer le cours d’essai{% endif %}</button>
-            </form>
+            <div class="booking-cta"><span class="booking-icon"><img src="{% static 'icons/calendar-days.svg' %}" alt=""></span>
+                <div><strong>{% if lang == 'ar' %}الحصة التجريبية{% else %}Cours d’essai{% endif %}</strong><small>{% if lang == 'ar' %}حدد الموعد وأرسل التأكيد إلى ولي الأمر تلقائياً.{% else %}Fixez le rendez-vous et notifiez automatiquement le parent.{% endif %}</small></div>
+                <button type="button" data-book-open aria-haspopup="dialog"><img src="{% static 'icons/calendar-days.svg' %}" alt="">{% if lang == 'ar' %}برمجة الحصة التجريبية{% else %}Programmer le cours d’essai{% endif %}</button>
+            </div>
+            <dialog class="booking-dialog" id="booking-dialog" aria-labelledby="booking-heading">
+                <form method="post" action="{% url 'pupil_book' entry.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="check" value="{{ check }}">
+                    <div class="booking-dialog-top"><span class="booking-icon"><img src="{% static 'icons/calendar-days.svg' %}" alt=""></span><button type="button" class="booking-close" data-book-close aria-label="{% if lang == 'ar' %}إغلاق{% else %}Fermer{% endif %}">×</button></div>
+                    <h2 id="booking-heading">{% if lang == 'ar' %}برمجة الحصة التجريبية{% else %}Programmer le cours d’essai{% endif %}</h2>
+                    <p class="booking-dialog-desc"><bdi>{{ child.name }}</bdi> · {% if lang == 'ar' %}ساعة واحدة{% else %}60 minutes{% endif %}</p>
+                    <div class="booking-timezone"><img src="{% static 'icons/globe.svg' %}" alt=""><span>{% if lang == 'ar' %}توقيت ولي الأمر{% else %}Heure locale du parent{% endif %}<bdi>{{ parent.timezone }}</bdi></span></div>
+                    <div class="booking-fields">
+                        <label>{% if lang == 'ar' %}التاريخ{% else %}Date{% endif %}<input type="date" name="date" required></label>
+                        <label>{% if lang == 'ar' %}التوقيت{% else %}Heure{% endif %}<input type="time" name="time" required></label>
+                    </div>
+                    <label class="booking-confirm"><input type="checkbox" name="confirm_identity" required><span>{% if lang == 'ar' %}تحققت من هوية التلميذ وولي الأمر وبريده الإلكتروني، وأؤكد هذا الموعد.{% else %}J’ai vérifié l’identité de l’élève et du parent, son e-mail et je confirme ce rendez-vous.{% endif %}</span></label>
+                    <p class="booking-info">{% if lang == 'ar' %}سيُرسل بريد تأكيد الموعد تلقائياً، وسينتقل الملف إلى قيد الانتظار.{% else %}Le parent recevra un e-mail de confirmation et le dossier passera en attente.{% endif %}</p>
+                    <button type="submit" class="booking-submit">{% if lang == 'ar' %}تأكيد برمجة الحصة{% else %}Confirmer le rendez-vous{% endif %}</button>
+                </form>
+            </dialog>
         {% elif decide %}
             {% include "admin/pupil_buttons.html" %}
         {% elif trial.confirmed %}
@@ -45,6 +63,7 @@
             {% if lang == 'ar' %}مراجعة الملف من طرف مسؤول مخوّل مطلوبة قبل البرمجة.{% else %}Un responsable habilité doit vérifier le dossier avant la programmation.{% endif %}
             {% if entry.identity_status == 'pending' and request.user.is_superuser %}<a href="{% url 'admin:school_enrollment_review_identity' entry.pk %}">{% if lang == 'ar' %}التحقق من الهوية{% else %}Vérifier l’identité{% endif %}</a>{% endif %}
         {% endif %}
+        {% if notice and notice.state == "Envoyé" %}<p class="mail-confirmed"><img src="{% static 'icons/check.svg' %}" alt="">{% if lang == 'ar' %}تم إرسال تأكيد الموعد إلى البريد الإلكتروني{% else %}Confirmation envoyée par e-mail{% endif %}</p>{% endif %}
         {% if notice and notice.state != "Envoyé" %}
         <form method="post" action="{% url 'pupil_retry' notice.pk %}">{% csrf_token %}
             <p>{% if lang == 'ar' %}إرسال البريد غير مؤكد. راجع حالة الإرسال والإعدادات.{% else %}Envoi non confirmé. Vérifiez la configuration et le suivi des envois.{% endif %}</p>

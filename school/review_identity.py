@@ -22,9 +22,9 @@ def candidates(entry):
 
 
 @transaction.atomic
-def verify_identity(enrollment_pk, target_pk):
+def verify_identity(enrollment_pk, target_pk, *, allow_legacy=False):
     entry = Enrollment.objects.select_for_update().get(pk=enrollment_pk)
-    if entry.identity_status != "pending":
+    if entry.identity_status != "pending" and not (allow_legacy and entry.identity_status == "legacy" and int(target_pk) == entry.student_id and not candidates(entry)):
         raise ValidationError("Ce dossier a déjà été vérifié.")
     source = entry.student
     target_pk = int(target_pk)
