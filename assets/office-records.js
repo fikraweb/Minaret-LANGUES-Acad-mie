@@ -99,9 +99,9 @@
     });
     let pending = false;
     document.addEventListener("click", async event => {
-      const link = event.target.closest("a.remove-request, a.deletelink, a[href*='/delete/']");
+      const link = event.target.closest("a.roster-action, a.remove-request, a.deletelink, a[href*='/delete/']");
       if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey ||
-          link.origin !== location.origin || !link.pathname.endsWith("/delete/")) return;
+          link.origin !== location.origin || !link.pathname.endsWith("/delete/") && !link.pathname.endsWith("/roster/")) return;
       event.preventDefault();
       if (pending || dialog.open) return;
       pending = true;

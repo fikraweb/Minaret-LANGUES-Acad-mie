@@ -525,6 +525,7 @@ class Candidate(Record):
 
 
 class Admission(m.Model):
+    archived_at = m.DateTimeField(null=True, editable=False)
     trial = m.OneToOneField(Trial, on_delete=m.PROTECT, editable=False)
     enrollment = m.OneToOneField(Enrollment, on_delete=m.PROTECT, editable=False)
     accepted = m.BooleanField(editable=False)
@@ -537,7 +538,8 @@ class Admission(m.Model):
         verbose_name = "élève officiel"
         verbose_name_plural = "Élèves officiels"
         default_permissions = ("view", "change")
-        permissions = [("decide_admission", "Décider après un cours d’essai")]
+        permissions = [("decide_admission", "Décider après un cours d’essai"),
+                       ("archive_admission", "Archiver ou restaurer un élève officiel")]
         ordering = ["-decided_at", "-pk"]
 
     def __str__(self):

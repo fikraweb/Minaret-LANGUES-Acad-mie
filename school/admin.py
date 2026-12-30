@@ -8,7 +8,7 @@ from django.contrib import admin, messages
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Max, Q
+from django.db.models import Count, Q
 from django.forms.utils import from_current_timezone
 from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect
@@ -23,6 +23,7 @@ from unfold.admin import ModelAdmin as UnfoldModelAdmin
 from unfold.admin import StackedInline, TabularInline
 from unfold.widgets import UnfoldAdminTextInputWidget
 
+from . import roster
 from .admissions import can_decide, can_read, decide, decision_link
 from .countries import country_name
 from .delivery import deliver, meeting
@@ -74,7 +75,7 @@ def dashboard(request, context):
         for stage, icon in (("new", "person_add"), ("waiting", "hourglass_top")):
             cards.append((localize(STAGES[stage]), queue(stage).count(), icon,
                           reverse("pupil_queue", args=[stage])))
-        cards.append((localize("Élèves officiels"), Admission.objects.filter(accepted=True).count(),
+        cards.append((localize("Élèves officiels"), Admission.objects.filter(accepted=True, archived_at__isnull=True).count(),
                       "verified", reverse("admin:school_admission_changelist")))
     for model, title, icon in [
         (Trial, "Cours d’essai", "calendar_month"),
@@ -113,9 +114,9 @@ class ModelAdmin(UnfoldModelAdmin):
 
     def lookup_allowed(self, lookup, value, request):
         # Reverse relation lookups must not reveal decisions to trial-only staff.
-        if {"admission", "lessonslot", "slots"}.intersection(lookup.split("__")):
-            if not can_read(request):
-                return False
+        if ({"admission", "lessonslot", "slots"}.intersection(lookup.split("__"))
+                and not can_read(request)):
+            return False
         return super().lookup_allowed(lookup, value, request)
 
     def response_delete(self, request, obj_display, obj_id):
@@ -130,10 +131,40 @@ class ModelAdmin(UnfoldModelAdmin):
             return redirect(target)
         return response
 
+    def removal_proof(self, request, obj):
+        related = []
+        for relation in obj._meta.related_objects:
+            rows = relation.related_model.objects.filter(**{relation.field.name: obj})
+            if request.method == "POST":
+                rows = rows.select_for_update()
+            related.append((relation.related_model._meta.label,
+                            list(rows.order_by("pk").values_list("pk", flat=True))))
+        snapshot = (request.session.session_key, request.user.pk, obj._meta.label,
+                    obj.pk, obj.updated, related)
+        return salted_hmac("single-removal", repr(snapshot)).hexdigest()
+
+    @transaction.atomic
     def delete_view(self, request, object_id, extra_context=None):
+        if request.method not in ("GET", "POST"):
+            return HttpResponseNotAllowed(["GET", "POST"])
+        if not self.has_view_permission(request) or not self.has_delete_permission(request):
+            raise PermissionDenied
+        if request.method == "POST":
+            if request.POST.get("post") != "yes" or not object_id.isdecimal() or "_to_field" in request.POST:
+                raise PermissionDenied
+            obj = get_object_or_404(self.get_queryset(request).select_for_update(of=("self",)), pk=object_id)
+            if self.model in (Candidate, Teacher, Contact, Program, FAQ):
+                try:
+                    proof = signing.loads(request.POST.get("proof", ""), salt="single-removal", max_age=600)
+                except signing.BadSignature:
+                    raise PermissionDenied
+                if proof != self.removal_proof(request, obj):
+                    raise PermissionDenied
         response = super().delete_view(request, object_id, extra_context)
         context = getattr(response, "context_data", None)
         if context and "model_count" in context:
+            if self.model in (Candidate, Teacher, Contact, Program, FAQ):
+                context["proof"] = signing.dumps(self.removal_proof(request, context["object"]), salt="single-removal")
             context["related_count"] = sum(n for _, n in context["model_count"]) - 1
         return response
 
@@ -157,6 +188,21 @@ class ModelAdmin(UnfoldModelAdmin):
 
     def get_deleted_objects(self, objs, request):
         deleted, counts, missing, protected = super().get_deleted_objects(objs, request)
+        # Django only checks related models registered in admin. Levels and
+        # credentials are inline records and still require their own grants.
+        if self.model in (Program, Teacher):
+            relation, permission = (("levels", "school.delete_level") if self.model is Program
+                                    else ("credentials", "school.delete_credential"))
+            if not request.user.has_perm(permission) and any(
+                getattr(obj, relation).exists() for obj in objs
+            ):
+                missing.add(permission)
+        if self.model in (Candidate, Contact):
+            # A notification belonging to another dossier must never cascade.
+            key = self.model._meta.model_name
+            others = {field: None for field in ("candidate", "contact", "request", "trial") if field != key}
+            if Notification.objects.filter(**{key + "__in": objs}).exclude(**others).exists():
+                protected.append(bilingual("Notification partagée", "إشعار مشترك"))
         # The database locks completed trials, including indirect deletions.
         if self.model in (Student, Parent, Trial):
             field = {Student: "student", Parent: "parent", Trial: "pk"}[self.model]
@@ -1170,7 +1216,7 @@ class Contacts(ModelAdmin):
     # Its own confirmation and related-object permissions remain in force.
     actions = ("delete_selected",)
     list_before_template = "admin/feedback_tools.html"
-    _delete_all_salt = "school.contact.delete-all.v1"
+    _delete_all_salt = "school.contact.delete-all.v2"
 
     def has_add_permission(self, request):
         return False
@@ -1190,6 +1236,27 @@ class Contacts(ModelAdmin):
 
     def _session_binding(self, request):
         return salted_hmac(self._delete_all_salt, request.session.session_key or "").hexdigest()
+
+    def _feedback_scope(self, records, lock=False):
+        ids = [record.pk for record in records]
+        notices = Notification.objects.filter(contact_id__in=ids).order_by("pk")
+        if lock:
+            notices = notices.select_for_update()
+        links = list(notices.values_list("pk", "contact_id", "updated"))
+        items = [(record.pk, record.updated) for record in records]
+        return salted_hmac(self._delete_all_salt, repr((items, links))).hexdigest()
+
+    @transaction.atomic
+    def delete_queryset(self, request, queryset):
+        # Both the existing selected action and full cleanup stop on shared links.
+        if not (self.has_view_permission(request) and self.has_delete_permission(request)):
+            raise PermissionDenied
+        records = list(queryset.select_for_update().order_by("pk"))
+        self._feedback_scope(records, lock=True)
+        _, _, missing, protected = self.get_deleted_objects(records, request)
+        if missing or protected:
+            raise PermissionDenied
+        super().delete_queryset(request, Contact.objects.filter(pk__in=[row.pk for row in records]))
 
     def delete_all(self, request):
         if not (self.has_view_permission(request) and self.has_delete_permission(request)):
@@ -1224,22 +1291,29 @@ class Contacts(ModelAdmin):
                         "تغيّرت السجلات. يرجى تأكيد القائمة الجديدة.",
                     ), messages.WARNING)
                     return redirect("admin:school_contact_delete_all")
+                digest = self._feedback_scope(records, lock=True)
                 _, _, perms_lacking, protected = self.get_deleted_objects(records, request)
                 if perms_lacking or protected:
                     raise PermissionDenied
+                if digest != snapshot.get("digest"):
+                    self.message_user(request, bilingual(
+                        "Les messages ou notifications ont changé. Vérifiez le nouveau total.",
+                        "تغيّرت الرسائل أو الإشعارات. راجع العدد الجديد.",
+                    ), messages.WARNING)
+                    return redirect("admin:school_contact_delete_all")
                 self.log_deletions(request, records)
-                self.delete_queryset(request, queryset)
+                super().delete_queryset(request, tickets.filter(pk__in=[row.pk for row in records]))
             self.message_user(request, bilingual(
                 f"{snapshot['count']} réclamations et remarques supprimées.",
                 f"تم حذف {snapshot['count']} من الشكايات والملاحظات.",
             ), messages.SUCCESS)
             return redirect(listing)
 
-        snapshot = tickets.aggregate(last=Max("pk"), count=Count("pk"))
-        count = snapshot["count"]
-        _, counts, perms_lacking, protected = self.get_deleted_objects(
-            tickets.filter(pk__lte=snapshot["last"]) if count else tickets.none(), request
-        )
+        records = list(tickets)
+        count = len(records)
+        snapshot = {"count": count, "last": records[-1].pk if records else None,
+                    "digest": self._feedback_scope(records)}
+        _, counts, perms_lacking, protected = self.get_deleted_objects(records, request)
         token = signing.dumps({
             **snapshot, "user": request.user.pk, "session": self._session_binding(request),
         }, salt=self._delete_all_salt) if count and not perms_lacking and not protected else ""
@@ -1308,8 +1382,27 @@ class ConfirmedLessons(StackedInline):
 
 @admin.register(Admission)
 class OfficialStudents(Existing):
+    list_before_template = "admin/roster_tabs.html"
+
+    def get_urls(self):
+        return [path("<int:pk>/roster/", self.admin_site.admin_view(roster.membership),
+                     name="school_admission_roster"), *super().get_urls()]
+
+    def get_list_display(self, request):
+        fields = super().get_list_display(request)
+        return (*fields, "roster_action") if roster.may_manage(request) else fields
+
+    @admin.display(description=translated("Élève"))
+    def roster_action(self, obj):
+        title = roster.action_label(obj.archived_at)
+        return format_html(
+            '<a class="roster-action" href="{}" aria-label="{} · {}">{}</a>',
+            reverse("admin:school_admission_roster", args=[obj.pk]), title, obj, title,
+        )
+
     list_display = ("pupil", "registered", "admitted", "requested", "timetable")
     list_filter = (
+        roster.RosterFilter,
         ("enrollment__choices__level__program", RequestedSubject),
         "slots__program", "slots__teacher", "decided_at",
     )

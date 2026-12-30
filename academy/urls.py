@@ -18,6 +18,7 @@ urlpatterns = [
     path("admin/pupils/book/<int:pk>/", admin.site.admin_view(booking.book), name="pupil_book"),
     path("admin/pupils/retry/<int:pk>/", admin.site.admin_view(booking.retry), name="pupil_retry"),
     path("admin/pupils/file/<int:pk>/", admin.site.admin_view(pupil_office.profile), name="pupil_profile"),
+    path("admin/pupils/remove/<int:pk>/", admin.site.admin_view(pupil_office.remove_new), name="pupil_remove"),
     path("admin/pupils/refuse/<int:pk>/", admin.site.admin_view(pupil_office.refuse), name="pupil_refuse"),
     path("admin/pupils/<str:stage>/", admin.site.admin_view(pupil_office.listing), name="pupil_queue"),
     path("admin/", admin.site.urls),

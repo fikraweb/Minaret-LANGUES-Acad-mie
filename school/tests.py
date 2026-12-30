@@ -720,7 +720,7 @@ class Platform(TestCase):
             confirmation = self.client.get(path)
             self.assertFalse(confirmation.context["perms_lacking"])
             self.assertTrue(model.objects.filter(pk=record.pk).exists())
-            self.assertEqual(self.client.post(path, {"post": "yes"}).status_code, 302)
+            self.assertEqual(self.client.post(path, {"post": "yes", "proof": confirmation.context["proof"]}).status_code, 302)
             self.assertFalse(model.objects.filter(pk=record.pk).exists())
             self.assertFalse(Notification.objects.filter(pk=notification.pk).exists())
             self.assertTrue(registration.notification_set.exists())

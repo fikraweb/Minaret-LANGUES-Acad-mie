@@ -1,0 +1,21 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block content %}
+{% get_current_language as lang %}
+<section class="record-confirm roster-confirm">
+    <h2 id="confirm-heading">{{ title }} · <bdi>{{ object.trial.student.name }}</bdi></h2>
+    <strong>{% if lang == "ar" %}رقم القبول{% else %}Admission{% endif %} #{{ object.pk }} · {{ object.decided_at|date:"d/m/Y" }}</strong>
+    <p id="confirm-info">
+    {% if object.archived_at %}
+        {% if lang == "ar" %}سيعود التلميذ إلى لائحة التلاميذ الرسميين بنفس ملفه وحصصه.{% else %}L’élève retrouvera la liste active avec son dossier et ses horaires.{% endif %}
+    {% elif lang == "ar" %}سيتم سحب التلميذ من اللائحة النشطة فقط. تبقى الحصص والقبول والسجل محفوظة. يمكنك استرجاعه من الأرشيف.
+    {% else %}L’élève quittera la liste active. L’admission, les cours et l’historique seront conservés. Vous pourrez le restaurer depuis les archives.{% endif %}
+    </p>
+    <form method="post">{% csrf_token %}
+        <input type="hidden" name="proof" value="{{ proof }}">
+        <input type="hidden" name="confirm" value="yes">
+        <a data-dismiss href="{{ origin }}">{% if lang == 'ar' %}إلغاء{% else %}Annuler{% endif %}</a>
+        <button type="submit">{{ title }}</button>
+    </form>
+</section>
+{% endblock %}

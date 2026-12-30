@@ -12,12 +12,27 @@ from django.utils.crypto import salted_hmac
 from django.views.decorators.http import require_GET, require_http_methods
 
 from .admissions import can_decide, can_read, confirmed_dossier, eligible
-from .booking import (CHANNEL, fingerprint, may_book, possible, appointment_label, whatsapp_notice, whatsapp_number, flag)
+from .booking import (
+    CHANNEL,
+    appointment_label,
+    fingerprint,
+    flag,
+    may_book,
+    possible,
+    whatsapp_notice,
+    whatsapp_number,
+)
 from .models import (
-    Admission, Choice, Enrollment, History, Identity, Notification, Program,
-    RefusalReceipt, Student, Trial,
+    Admission,
+    Enrollment,
+    Identity,
+    Notification,
+    Program,
+    RefusalReceipt,
+    Trial,
 )
 from .office_language import bilingual, label
+from .review_identity import candidates
 
 STAGES = {"new": "Nouvelles inscriptions", "waiting": "En attente"}
 
@@ -57,10 +72,12 @@ def listing(request, stage):
     if program.isascii() and program.isdecimal() and len(program) < 19:
         rows = rows.filter(choices__level__program_id=int(program)).distinct()
     page = Paginator(rows, 20).get_page(request.GET.get("page"))
+    remove = may_refuse(request)
     for entry in page:
         entry.lesson = matching_trial(entry)
         entry.appointment = appointment_label(entry.lesson)
         entry.wa_notice = whatsapp_notice(entry.lesson)
+        entry.removable = (remove and stage == "new" and removable(entry, entry.lesson))
     params = request.GET.copy()
     params.pop("page", None)
     return TemplateResponse(request, "admin/pupil_queue.html", context(
@@ -118,7 +135,7 @@ def preview(trial, entry, lock):
         entry.choices.all(), trial.history.all(), notices,
         Identity.objects.filter(student_id=trial.student_id),
     )
-    snapshot = [trial.pk, trial.status, str(trial.updated), str(trial.start),
+    snapshot = [trial.pk, trial.status, trial.verified, entry.identity_status, str(trial.booked_at), str(trial.updated), str(trial.start),
                 str(trial.parent.updated), trial.student_id, str(trial.student.updated), entry.pk,
                 str(entry.updated), entry.request_id, trial.parent_id]
     counts = {}
@@ -144,6 +161,40 @@ def refuse(request, pk):
     entry = eligible(trial, lock=post)
     if not entry or Admission.objects.filter(trial=trial).exists():
         raise PermissionDenied
+    return confirm_removal(request, trial, entry, "waiting")
+
+
+def removable(entry, trial):
+    return (
+        trial is not None and trial.parent_id == entry.request.parent_id
+        and trial.status in ("none", "pending", "cancelled")
+        and trial.booked_at is None
+        and entry.identity_status in ("pending", "verified")
+        and not entry.student.applications.exclude(pk=entry.pk).exists()
+        and (entry.identity_status == "verified" or not candidates(entry))
+    )
+
+
+@require_http_methods(["GET", "POST"])
+@transaction.atomic
+def remove_new(request, pk):
+    if not may_refuse(request):
+        raise PermissionDenied
+    rows = Trial.objects.select_related("student", "parent")
+    entries = Enrollment.objects.select_related("request__parent", "student")
+    if request.method == "POST":
+        rows = rows.select_for_update()
+        entries = entries.select_for_update()
+    trial = get_object_or_404(rows, student__applications__pk=pk)
+    entry = get_object_or_404(entries, pk=pk, student_id=trial.student_id)
+    if (not removable(entry, trial) or Admission.objects.filter(trial=trial).exists()
+            or not queue("new").filter(pk=pk).exists()):
+        raise PermissionDenied
+    return confirm_removal(request, trial, entry, "new")
+
+
+def confirm_removal(request, trial, entry, stage):
+    post = request.method == "POST"
     plan = preview(trial, entry, post)
     if plan is None:
         messages.error(request, bilingual(
@@ -152,7 +203,7 @@ def refuse(request, pk):
         ))
         return redirect("pupil_profile", entry.pk)
     digest, counts = plan
-    scope = [request.user.pk, digest]
+    scope = [request.user.pk, stage, digest]
     if post:
         try:
             previous = signing.loads(request.POST.get("preview", ""), salt="refusal", max_age=600)
@@ -174,9 +225,11 @@ def refuse(request, pk):
         receipt.pending_delete = False
         receipt.save(update_fields=["pending_delete"])
         messages.success(request, bilingual("Dossier individuel supprimé.", "تم حذف ملف التلميذ."))
-        return redirect("pupil_queue", "waiting")
+        return redirect("pupil_queue", stage)
     return TemplateResponse(request, "admin/pupil_refuse.html", context(
-        request, title=bilingual("Refuser et supprimer", "رفض وحذف الملف"),
+        request, stage=stage,
+        title=(bilingual("Refuser et supprimer", "رفض وحذف الملف") if stage == "waiting"
+               else bilingual("Supprimer le dossier", "حذف ملف التلميذ")),
         trial=trial, entry=entry, preview=signing.dumps(scope, salt="refusal"),
         choices=counts.get("school.Choice", 0), alerts=counts.get("school.Notification", 0),
         events=counts.get("school.History", 0), aliases=counts.get("school.Identity", 0),

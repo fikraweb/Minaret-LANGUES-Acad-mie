@@ -942,8 +942,8 @@ textarea[name$=ar] { direction: rtl; }
 .official-slot small { display: block; font-size: .8rem; }
 .official-slot + .official-slot { margin-top: .5rem; }
 
-/* Explicitly destructive, all-feedback action, separate from record controls. */
 .feedback-tools { flex-wrap: wrap; gap: 12px; }
+
 .feedback-tools .feedback-delete-all {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   padding: 8px 14px; border-radius: 8px; border: 1px solid #b82d30;
@@ -1083,3 +1083,19 @@ textarea[name$=ar] { direction: rtl; }
 .call-link{min-height:32px!important;justify-self:end;padding:0 9px;color:#527081!important;font-size:11px}
 
 @keyframes booking-in{from{opacity:0;transform:translate(-50%,calc(-50% + 6px))}to{opacity:1;transform:translate(-50%,-50%)}}
+
+.pupil-row .row-options { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.row-options a, #result_list a.roster-action { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 12px; border-radius: 10px; font-weight: 600; }
+.row-options .danger-link { color: #972923; background: #fff0ef; }
+#result_list a.roster-action { color: #704410; background: #fff6df; border: 1px solid #edd5a7; }
+#result_list a.roster-action:hover, .roster-confirm form button { background: #13385a; color: white; }
+.row-options .danger-link:hover, .quick .danger-link:hover { background: #922923; color: white; }
+#result_list :is(.roster-action,.remove-request):focus-visible { outline: 3px solid #b47a17; outline-offset: 2px; }
+@media (max-width: 960px) {
+  #main #result_list.academy-list .field-roster_action { grid-column: 1/-1; text-align: end; }
+  #result_list.academy-list td.field-roster_action::before { display: none; }
+  #main #result_list.academy-list .data-row:has(.field-remove_record) > :first-child { padding-inline-end: 128px; }
+}
+.roster-tabs { display: flex; gap: 5px; padding: 4px; width: fit-content; max-width: 100%; background: #edf3f7; border-radius: 14px; margin-block: 8px 18px; }
+.roster-tabs a { padding: 10px 16px; border-radius: 10px; font-weight: 600; color: #214665; }
+.roster-tabs [aria-current] { background: #103457; color: white; }

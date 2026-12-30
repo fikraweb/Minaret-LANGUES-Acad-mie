@@ -48,7 +48,7 @@ class FeedbackBulkDeleteTests(TestCase):
         self.client.force_login(self.owner)
         self.client.cookies['minaret_admin_language'] = 'ar'
         page = self.client.get(self.listing)
-        self.assertContains(page, 'حذف الكل')
+        self.assertContains(page, 'مسح الكل')
         self.assertContains(page, self.all_url)
         self.assertContains(page, 'delete_selected')
 
@@ -135,3 +135,127 @@ class FeedbackBulkDeleteTests(TestCase):
         response = self.client.get(self.all_url)
         self.assertEqual(response.context['count'], 0)
         self.assertFalse(response.context['snapshot'])
+
+
+    def test_changed_notifications_require_new_preview(self):
+        self.client.force_login(self.owner)
+        item = self.contact()
+        token = self.snapshot()
+        Notification.objects.create(contact=item)
+        reply = self.client.post(self.all_url, {"snapshot": token, "confirm": "yes"})
+        self.assertRedirects(reply, self.all_url)
+        self.assertTrue(Contact.objects.filter(pk=item.pk).exists())
+        self.assertEqual(self.client.get(self.all_url).context["related_count"], 1)
+
+    def test_shared_blocks_cleanup(self):
+        self.client.force_login(self.owner)
+        item = self.contact()
+        token = self.snapshot()
+        applicant = Candidate.objects.create(token=uuid.uuid4(), cv=b"fixture", name="Demo")
+        Notification.objects.create(contact=item, candidate=applicant)
+        self.assertFalse(self.snapshot())
+        self.assertEqual(self.client.post(self.all_url, {"snapshot": token, "confirm": "yes"}).status_code, 403)
+        self.assertTrue(Contact.objects.filter(pk=item.pk).exists())
+
+    def test_other_lists_have_no_cleanup(self):
+        self.client.force_login(self.owner)
+        for model in ("admission", "candidate", "teacher", "program", "faq"):
+            page = self.client.get(reverse(f"admin:school_{model}_changelist"))
+            self.assertNotContains(page, "delete-all/")
+            self.assertNotContains(page, "delete_selected")
+
+
+class IndividualFeedbackTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.owner = get_user_model().objects.create_superuser("bulk-owner")
+        cls.reader = get_user_model().objects.create_user("bulk-reader", is_staff=True)
+        cls.reader.user_permissions.add(
+            Permission.objects.get(
+                codename="view_contact", content_type__app_label="school"
+            )
+        )
+        cls.deleter = get_user_model().objects.create_user(
+            "bulk-deleter", is_staff=True
+        )
+        cls.deleter.user_permissions.add(
+            *Permission.objects.filter(
+                codename__in=["view_contact", "delete_contact"],
+                content_type__app_label="school",
+            )
+        )
+
+    def contact(self, name="Synthetic feedback", kind="complaint"):
+        return Contact.objects.create(
+            name=name,
+            email="synthetic@example.invalid",
+            message="Fixture only",
+            kind=kind,
+        )
+
+    @property
+    def listing(self):
+        return reverse("admin:school_contact_changelist")
+
+    def setUp(self):
+        self.a = self.contact()
+        self.b = self.contact("Other")
+        self.path = self.listing + f"{self.a.pk}/delete/"
+        self.client.force_login(self.owner)
+
+    def form(self):
+        return {"post": "yes", "proof": self.client.get(self.path).context["proof"]}
+
+    def test_permissions_and_arabic(self):
+        self.client.cookies["minaret_admin_language"] = "ar"
+        self.assertContains(self.client.get(self.listing), "حذف")
+        self.client.force_login(self.reader)
+        self.assertNotContains(self.client.get(self.listing), self.path)
+        self.assertEqual(self.client.post(self.path, {"post": "yes"}).status_code, 403)
+
+    def test_single_only(self):
+        own = Notification.objects.create(contact=self.a)
+        other = Notification.objects.create(contact=self.b)
+        form = self.form()
+        self.assertEqual(Contact.objects.count(), 2)
+        self.assertEqual(self.client.post(self.path, form).status_code, 302)
+        self.assertEqual(Contact.objects.get(), self.b)
+        self.assertEqual(Notification.objects.get(), other)
+        self.assertFalse(Notification.objects.filter(pk=own.pk).exists())
+        self.assertTrue(LogEntry.objects.filter(action_flag=DELETION).exists())
+
+    def test_csrf_and_session(self):
+        form = self.form()
+        csrf = Client(enforce_csrf_checks=True)
+        csrf.force_login(self.owner)
+        self.assertEqual(csrf.post(self.path, form).status_code, 403)
+        self.client.logout()
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.post(self.path, form).status_code, 403)
+
+    def test_tampered_expired(self):
+        form = self.form()
+        for body in ({"post": "yes"}, dict(form, proof="bad"), dict(form, post="no")):
+            self.assertEqual(self.client.post(self.path, body).status_code, 403)
+        with patch(
+            "django.core.signing.time.time",
+            return_value=timezone.now().timestamp() + 610,
+        ):
+            self.assertEqual(self.client.post(self.path, form).status_code, 403)
+        self.assertEqual(Contact.objects.count(), 2)
+
+    def test_new_related_notification(self):
+        form = self.form()
+        Notification.objects.create(contact=self.a)
+        self.assertEqual(self.client.post(self.path, form).status_code, 403)
+        self.client.force_login(self.deleter)
+        self.assertTrue(self.client.get(self.path).context["perms_lacking"])
+
+    def test_shared_notification(self):
+        applicant = Candidate.objects.create(
+            token=uuid.uuid4(), cv=b"fake", name="Applicant"
+        )
+        Notification.objects.create(contact=self.a, candidate=applicant)
+        self.assertTrue(self.client.get(self.path).context["protected"])
+        self.client.post(self.path, self.form())
+        self.assertEqual(Contact.objects.count(), 2)

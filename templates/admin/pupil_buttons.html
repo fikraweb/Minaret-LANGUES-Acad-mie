@@ -6,5 +6,5 @@
         <input type="hidden" name="queue" value="1">
         <button class="approve">{% if lang == 'ar' %}قبول{% else %}Accepter{% endif %}</button>
     </form>
-    {% if refuse %}<a class="danger-link" href="{% url 'pupil_refuse' trial.pk %}">{% if lang == 'ar' %}رفض{% else %}Refuser{% endif %}</a>{% endif %}
+    {% if refuse %}<a class="danger-link" href="{% url 'pupil_refuse' trial.pk %}" aria-label="{% if lang == 'ar' %}رفض وحذف{% else %}Refuser et supprimer{% endif %} · {{ trial.student.name }}">{% if queue_action %}{% if lang == 'ar' %}رفض وحذف{% else %}Refuser et supprimer{% endif %}{% elif lang == 'ar' %}رفض{% else %}Refuser{% endif %}</a>{% endif %}
 </div>

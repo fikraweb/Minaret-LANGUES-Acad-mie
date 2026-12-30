@@ -1,0 +1,6 @@
+{% load i18n %}
+{% get_current_language as lang %}
+<nav class="roster-tabs" aria-label="{% if lang == 'ar' %}حالة التسجيل{% else %}Statut d’inscription{% endif %}">
+<a href="{% querystring roster=None p=None %}" {% if request.GET.roster != 'archived' %}aria-current="page"{% endif %}>{% if lang == 'ar' %}التلاميذ النشطون{% else %}Élèves actifs{% endif %}</a>
+<a href="{% querystring roster='archived' p=None %}" {% if request.GET.roster == 'archived' %}aria-current="page"{% endif %}>{% if lang == 'ar' %}الأرشيف{% else %}Archives{% endif %}</a>
+</nav>

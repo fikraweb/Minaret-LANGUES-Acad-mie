@@ -3,6 +3,6 @@
 <div class="registration-tools feedback-tools">
     <h2>{% if lang == 'ar' %}الشكايات والملاحظات{% else %}Réclamations et remarques{% endif %} <span>{{ cl.result_count }}</span></h2>
     {% if can_delete_all_feedback %}
-    <a class="feedback-delete-all" href="{% url 'admin:school_contact_delete_all' %}"><span class="material-symbols-outlined" aria-hidden="true">delete_sweep</span>{% if lang == 'ar' %}حذف الكل{% else %}Tout supprimer{% endif %}</a>
+    <a class="feedback-delete-all" href="{% url 'admin:school_contact_delete_all' %}"><span class="material-symbols-outlined" aria-hidden="true">delete_sweep</span>{% if lang == 'ar' %}مسح الكل{% else %}Tout supprimer{% endif %}</a>
     {% endif %}
 </div>

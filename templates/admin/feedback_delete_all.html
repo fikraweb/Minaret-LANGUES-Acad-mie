@@ -3,17 +3,17 @@
 {% block content %}
 {% get_current_language as lang %}
 <section class="record-confirm" aria-labelledby="confirm-heading" aria-describedby="confirm-info">
-    <h2 id="confirm-heading">{% if lang == 'ar' %}تأكيد حذف الكل{% else %}Confirmer la suppression de tout{% endif %}</h2>
-    <strong>{% if lang == 'ar' %}عدد الشكايات والملاحظات: {{ count }}{% else %}Réclamations et remarques : {{ count }}{% endif %}</strong>
+    <h2 id="confirm-heading">{% if lang == 'ar' %}تأكيد مسح الكل{% else %}Vider la boîte de réception ?{% endif %}</h2>
+    <strong>{% if lang == 'ar' %}عدد الشكايات والملاحظات التي يشملها المسح هو {{ count }}{% else %}{{ count }} réclamation{{ count|pluralize }} ou remarque{{ count|pluralize }} au total{% endif %}</strong>
     <p id="confirm-info">
         {% if perms_lacking or protected %}
             {% if lang == 'ar' %}لا توجد صلاحية لحذف جميع السجلات المرتبطة، أو توجد سجلات محمية.{% else %}Droits insuffisants ou dossiers protégés.{% endif %}
         {% elif not count %}
             {% if lang == 'ar' %}لا توجد سجلات لحذفها.{% else %}Aucun dossier à supprimer.{% endif %}
         {% elif lang == 'ar' %}
-            سيتم حذف جميع الشكايات والملاحظات الحالية، بما فيها السجلات خارج الصفحة أو مخفية بالفلتر. {% if related_count %}سيتم حذف {{ related_count }} من الإشعارات المرتبطة أيضاً. {% endif %}لا يمكن التراجع عن هذا الإجراء. لن تُحذف الرسائل الجديدة التي تصل بعد هذا التأكيد.
+            سيتم حذف جميع الشكايات والملاحظات الحالية، بما فيها السجلات خارج الصفحة أو مخفية بالفلتر. {% if related_count %}سيتم حذف {{ related_count }} من الإشعارات المرتبطة أيضاً. {% endif %}لا يمكن التراجع عن هذا الإجراء. لن تُحذف الرسائل الجديدة التي تصل بعد فتح هذه المعاينة.
         {% else %}
-            Toutes les réclamations et remarques actuelles seront supprimées, y compris celles hors page ou masquées par un filtre. {% if related_count %}{{ related_count }} notification(s) associée(s) seront aussi supprimées. {% endif %}Cette action est définitive. Les nouveaux messages arrivant après cette confirmation seront conservés.
+            Toutes les réclamations et remarques actuelles seront supprimées, y compris celles hors page ou masquées par un filtre. {% if related_count %}{{ related_count }} notification(s) associée(s) seront aussi supprimées. {% endif %}Cette action est définitive. Les nouveaux messages arrivant après cette prévisualisation seront conservés.
         {% endif %}
     </p>
     <form method="post">
@@ -21,7 +21,7 @@
         <a href="{{ listing }}">{% if lang == 'ar' %}إلغاء{% else %}Annuler{% endif %}</a>
         {% if snapshot %}
             <input type="hidden" name="snapshot" value="{{ snapshot }}">
-            <button type="submit" name="confirm" value="yes">{% if lang == 'ar' %}نعم، احذف الكل{% else %}Oui, tout supprimer{% endif %}</button>
+            <button type="submit" name="confirm" value="yes">{% if lang == 'ar' %}مسح الكل ({{ count }}){% else %}Tout supprimer ({{ count }}){% endif %}</button>
         {% endif %}
     </form>
 </section>
