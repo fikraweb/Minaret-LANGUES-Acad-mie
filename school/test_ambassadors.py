@@ -19,7 +19,8 @@ class AmbassadorTests(TestCase):
                 self.assertIn(f"/reels/{codes[i]}.", poster)
                 self.assertContains(home, f'src="{poster}" alt="" loading="lazy"')
             self.assertContains(home, '<a class="reel-cover" href=', count=1)
-            self.assertContains(home, '<button class="reel-cover" type="button" hidden aria-haspopup="dialog">', count=5)
+            self.assertContains(home, '<button class="reel-cover" type="button" hidden aria-haspopup="dialog" aria-label=', count=5)
+            self.assertContains(home, 'class="reel-link"', count=6)
             if lang == "fr":
                 self.assertContains(home, "Les Ambassadeurs de Minaret Langues")
             self.assertIn("frame-src https://www.instagram.com", home["Content-Security-Policy"])

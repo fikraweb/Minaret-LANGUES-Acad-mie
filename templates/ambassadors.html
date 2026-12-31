@@ -11,21 +11,20 @@
             {% if forloop.counter == 2 %}
             <a class="reel-cover" href="{{ url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ ambassadors.2 }} 0{{ forloop.counter }}">
             {% else %}
-            <button class="reel-cover" type="button" hidden aria-haspopup="dialog">
+            <button class="reel-cover" type="button" hidden aria-haspopup="dialog" aria-label="{{ ambassadors.1 }} 0{{ forloop.counter }}">
             {% endif %}
                 {% if poster %}
                     <img src="{{ poster }}" alt="" loading="lazy" decoding="async">
                 {% else %}
                     <strong aria-hidden="true">{{ reel_labels.2 }}</strong>
                 {% endif %}
-                <span>{% if forloop.counter == 2 %}{{ ambassadors.2 }}{% else %}{{ ambassadors.1 }}{% endif %} <bdi>0{{ forloop.counter }}</bdi></span>
                 <svg aria-hidden="true" viewBox="0 0 48 48" width="48" height="48">
                     <circle cx="24" cy="24" r="23" fill="#ffe4a9"/>
                     <path d="M19 15 34 24 19 33Z" fill="#0c2848"/>
                 </svg>
             {% if forloop.counter == 2 %}</a>{% else %}</button>{% endif %}
-            <a class="reel-link" href="{{ url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ ambassadors.2 }} 0{{ forloop.counter }}">
-                {{ ambassadors.2 }}
+            <a class="reel-link" href="{{ url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ ambassadors.2 }} 0{{ forloop.counter }}" title="{{ ambassadors.2 }}">
+                <img src="{% static 'icons/instagram.svg' %}" width="21" height="21" alt="">
             </a>
         </li>
         {% endfor %}

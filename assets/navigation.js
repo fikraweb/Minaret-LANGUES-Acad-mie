@@ -97,6 +97,9 @@ if (
       "section:not(.wizard) h2, .grid > .card, main ol > li, .overview ~ p, .overview ~ h3, .study-info article, .faq h3, #contact h1, .curriculum li, .socials, .story-card",
     )
     .forEach((element) => {
+      // Reel cards already have their own carousel animation; avoid a second,
+      // unrelated reveal transform while the user is navigating horizontally.
+      if (element.closest(".ambassadors ol")) return;
       if (element.matches(".card, li, article")) {
         const index = Array.from(element.parentElement.children).indexOf(
           element,
@@ -117,6 +120,7 @@ const motion = matchMedia("(prefers-reduced-motion: no-preference)");
 let scheduled = false;
 function updatePage() {
   scheduled = false;
+  if (document.documentElement.classList.contains("reel-modal-open")) return;
   const max = document.documentElement.scrollHeight - innerHeight;
   const progress = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
   headBar.classList.toggle("compact", scrollY > 9);

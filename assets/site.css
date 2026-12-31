@@ -2738,8 +2738,11 @@ main .course-path + h1.page {
   grid-auto-columns: clamp(248px, 22%, 320px);
   gap: 18px;
   overflow-x: auto;
+  overflow-y: hidden;
   scroll-snap-type: x mandatory;
   overscroll-behavior-inline: contain;
+  overscroll-behavior-block: auto;
+  touch-action: pan-x pan-y pinch-zoom;
   scrollbar-width: thin;
   scrollbar-color: var(--gold) var(--cream);
 }
@@ -2766,7 +2769,7 @@ main .course-path + h1.page {
   font-weight: 700;
   text-align: start;
 }
-.ambassadors li img, .ambassadors li .reel-cover::before {
+.ambassadors li .reel-cover img, .ambassadors li .reel-cover::before {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -2847,7 +2850,7 @@ main .course-path + h1.page {
 @media (max-width: 600px) {
   .ambassadors ol { grid-auto-columns: min(81%, 300px); gap: 12px; }
 }
-.ambassadors a:not(.reel-cover):not(.reel-dialog-instagram)::after {
+.ambassadors a:not(.reel-cover):not(.reel-dialog-instagram):not(.reel-link)::after {
   content: "";
   width: 16px;
   height: 16px;
@@ -2880,7 +2883,29 @@ main .course-path + h1.page {
 }
 .ambassadors li .reel-cover { border-radius: 16px; overflow: hidden; text-decoration: none; }
 .ambassadors li svg { border-radius: 50%; box-shadow: 0 0 0 4px #ffedbf35; }
-.ambassadors li .reel-link { min-height: 44px; font-size: 14px; }
+/* Icon-only cards, with a direct Instagram link on every cover. */
+.ambassadors li { position:relative; }
+.ambassadors li .reel-cover:not([hidden]) { justify-content:center; align-items:center; }
+.ambassadors li .reel-cover svg {
+  box-shadow: 0 0 0 7px #ffedbf28, 0 8px 22px #0619324d;
+}
+.ambassadors li .reel-link {
+  position:absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+  width:41px;
+  height:41px;
+  min-height:0;
+  padding:0;
+  z-index:2;
+  border-radius:50%;
+  background:#0c2848cf;
+  border:1px solid #ffe4a980;
+  box-shadow:0 4px 12px #06193250;
+  display:grid;
+  place-items:center;
+}
+.ambassadors li .reel-link img { width:21px; height:21px; border-radius:5px; display:block; }
 @media (hover: hover) {
   .ambassadors li:hover, .ambassadors li:focus-within { border-color: var(--gold); }
   .reel-controls button[aria-disabled="false"]:hover { background: #214b75; }
@@ -2925,3 +2950,20 @@ main .course-path + h1.page {
   .ambassadors .reel-dialog { width:calc(100vw - 12px); max-width:480px; border-radius:16px; max-height:calc(100dvh - 12px); }
   .ambassadors iframe { height:min(790px, calc(100dvh - 60px)); }
 }
+
+
+/* Preserve the page's exact location under the video dialog, including iOS. */
+html.reel-modal-open {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+  overscroll-behavior: none;
+  scroll-behavior: auto !important;
+}
+body.reel-modal-open {
+  position: fixed;
+  inset-inline: 0;
+  top: var(--reel-page-top, 0px);
+  width: 100%;
+  overflow: hidden;
+}
+.ambassadors .reel-dialog { overscroll-behavior: contain; }
