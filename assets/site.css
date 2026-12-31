@@ -109,7 +109,7 @@ nav a:hover,
 a[aria-current],
 .link,
 a:hover {
-  color: var(--gold);
+  color: #90601d;
 }
 nav a::after {
   transform: scaleX(0);
