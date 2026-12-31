@@ -331,16 +331,26 @@ def render_site(
     if not page:
         reels = (
             "https://www.instagram.com/reel/DfIfpoxIWCs/?avpt=MWNxYWU1a2hnZGx1Nw==",
-            "https://www.instagram.com/reel/Der6sVjxjDE/?cnvx=MWJ3ZjY3NmV1NzkxbQ==",
+            "https://www.instagram.com/reel/Der6sVjxjDE/?utm_source=ig_web_copy_link&lqvp=MzRlODBiNWFlZA==&avpt=MzRlODBiNWFlZA==",
             "https://www.instagram.com/reel/Dew5P8vIdVh/?bqrl=YnA2ZXVseHM3dTY3",
             "https://www.instagram.com/reel/Dg5hOkKhGGt/?knvt=dGxjNHF6dXd2Yzlz",
             "https://www.instagram.com/reel/Dg2weOco-jj/?lqvp=b3Jna3kzYW9nODR3",
             "https://www.instagram.com/reel/DgU8ZCKR41B/?fqnt=MW5nejZqMGVtaXRrdg==",
         )
+        reel_cards = []
+        for url in reels:
+            code = url.split("/")[4]
+            poster = static(f"reels/{code}.webp")
+            reel_cards.append((url, poster))
+        reel_labels = {
+            "fr": ("Vidéo précédente", "Vidéo suivante", "Aperçu indisponible"),
+            "ar": ("الفيديو السابق", "الفيديو التالي", "المعاينة غير متاحة"),
+            "en": ("Previous video", "Next video", "Preview unavailable"),
+        }[lang]
         ambassadors = {
-            "fr": ("Les Ambassadeurs de Minaret Langues", "Lire la vidéo", "Voir sur Instagram", "Fermer", "Le lecteur Instagram se charge uniquement à votre demande."),
-            "ar": ("سفراء منارة اللغات", "مشاهدة الفيديو", "فتح على إنستغرام", "إغلاق", "يتم تحميل مشغّل إنستغرام فقط عند اختيار الفيديو."),
-            "en": ("Minaret Langues Ambassadors", "Play video", "Open on Instagram", "Close", "The Instagram player loads only when you select a video."),
+            "fr": ("Les Ambassadeurs de Minaret Langues", "Lire la vidéo", "Voir sur Instagram", "Fermer"),
+            "ar": ("سفراء منارة اللغات", "مشاهدة الفيديو", "فتح على إنستغرام", "إغلاق"),
+            "en": ("Minaret Langues Ambassadors", "Play video", "Open on Instagram", "Close"),
         }[lang]
     public_context = {**locals(), "seo": seo}
     return render(

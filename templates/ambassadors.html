@@ -1,18 +1,30 @@
 {% load static %}
 <section class="wrap ambassadors" aria-labelledby="ambassadors-title">
     <h2 id="ambassadors-title">{{ ambassadors.0 }}</h2>
-    <p>{{ ambassadors.4 }}</p>
-    <ol>
-        {% for url in reels %}
+    <div class="reel-controls">
+        <button hidden type="button" aria-label="{{ reel_labels.0 }}" aria-controls="reels"></button>
+        <button hidden type="button" aria-label="{{ reel_labels.1 }}" aria-controls="reels"></button>
+    </div>
+    <ol id="reels" tabindex="0" aria-labelledby="ambassadors-title">
+        {% for url, poster in reel_cards %}
         <li>
-            <button type="button" hidden aria-haspopup="dialog">
-                <span>{{ ambassadors.1 }} <bdi>0{{ forloop.counter }}</bdi></span>
+            {% if forloop.counter == 2 %}
+            <a class="reel-cover" href="{{ url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ ambassadors.2 }} 0{{ forloop.counter }}">
+            {% else %}
+            <button class="reel-cover" type="button" hidden aria-haspopup="dialog">
+            {% endif %}
+                {% if poster %}
+                    <img src="{{ poster }}" alt="" loading="lazy" decoding="async">
+                {% else %}
+                    <strong aria-hidden="true">{{ reel_labels.2 }}</strong>
+                {% endif %}
+                <span>{% if forloop.counter == 2 %}{{ ambassadors.2 }}{% else %}{{ ambassadors.1 }}{% endif %} <bdi>0{{ forloop.counter }}</bdi></span>
                 <svg aria-hidden="true" viewBox="0 0 48 48" width="48" height="48">
                     <circle cx="24" cy="24" r="23" fill="#ffe4a9"/>
                     <path d="M19 15 34 24 19 33Z" fill="#0c2848"/>
                 </svg>
-            </button>
-            <a href="{{ url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ ambassadors.2 }} 0{{ forloop.counter }}">
+            {% if forloop.counter == 2 %}</a>{% else %}</button>{% endif %}
+            <a class="reel-link" href="{{ url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ ambassadors.2 }} 0{{ forloop.counter }}">
                 {{ ambassadors.2 }}
             </a>
         </li>
