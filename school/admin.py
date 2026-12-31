@@ -5,6 +5,8 @@ from typing import ClassVar
 
 from django import forms
 from django.contrib import admin, messages
+from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.models import User
 from django.core import signing
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
@@ -23,9 +25,9 @@ from unfold.admin import ModelAdmin as UnfoldModelAdmin
 from unfold.admin import StackedInline, TabularInline
 from unfold.widgets import UnfoldAdminTextInputWidget
 
-from . import dossier, roster
+from . import batch, dossier, guardians, roster
 from .admissions import can_decide, can_read, decide, decision_link
-from .booking import whatsapp_number
+from .booking import fingerprint, may_book, possible, whatsapp_number
 from .countries import country_name
 from .delivery import deliver, meeting
 from .family import FamilyOverview, allowed, family_link, show_children
@@ -80,7 +82,7 @@ def dashboard(request, context):
                       "verified", reverse("admin:school_admission_changelist")))
     for model, title, icon in [
         (Trial, "Cours d’essai", "calendar_month"),
-        (Registration, "Demandes familiales", "folder_shared"),
+        (Parent, "Parents", "family_restroom"),
         (Teacher, "Enseignants actifs", "co_present"),
         (Contact, "Boîte de réception", "inbox"),
     ]:
@@ -89,7 +91,7 @@ def dashboard(request, context):
             continue
         url = reverse(f"admin:school_{model._meta.model_name}_changelist")
         rows = manager.get_queryset(request)
-        if model in (Trial, Registration):
+        if model is Trial:
             counts = dict(rows.values_list("status").annotate(n=Count("id")).order_by())
             if model is Trial:
                 booked = rows.filter(status="none", booked_at__isnull=False).count()
@@ -110,8 +112,18 @@ def dashboard(request, context):
 
 
 class ModelAdmin(UnfoldModelAdmin):
+    list_max_show_all = 100
     search_help_text = translated("Rechercher…")
     actions = None
+    change_list_template = "admin/selection_list.html"
+
+    def changelist_view(self, request, extra_context=None):
+        if request.method == "POST" and "_batch" in request.POST:
+            return batch.administer(self, request)
+        return super().changelist_view(request, {
+            **(extra_context or {}), "batch_mode": batch.operation(self, request),
+        })
+
     delete_confirmation_template = "admin/school/confirm.html"
 
     def lookup_allowed(self, lookup, value, request):
@@ -141,6 +153,11 @@ class ModelAdmin(UnfoldModelAdmin):
                 rows = rows.select_for_update()
             related.append((relation.related_model._meta.label,
                             list(rows.order_by("pk").values_list("pk", flat=True))))
+        if self.model is Registration:
+            choices = Choice.objects.filter(enrollment__request=obj).order_by("pk")
+            if request.method == "POST":
+                choices = choices.select_for_update()
+            related.append(("choices", list(choices.values_list("pk", "updated"))))
         snapshot = (request.session.session_key, request.user.pk, obj._meta.label,
                     obj.pk, obj.updated, related)
         return salted_hmac("single-removal", repr(snapshot)).hexdigest()
@@ -155,7 +172,7 @@ class ModelAdmin(UnfoldModelAdmin):
             if request.POST.get("post") != "yes" or not object_id.isdecimal() or "_to_field" in request.POST:
                 raise PermissionDenied
             obj = get_object_or_404(self.get_queryset(request).select_for_update(of=("self",)), pk=object_id)
-            if self.model in (Candidate, Teacher, Contact, Program, FAQ):
+            if self.model in batch.DELETABLE:
                 try:
                     proof = signing.loads(request.POST.get("proof", ""), salt="single-removal", max_age=600)
                 except signing.BadSignature:
@@ -165,7 +182,7 @@ class ModelAdmin(UnfoldModelAdmin):
         response = super().delete_view(request, object_id, extra_context)
         context = getattr(response, "context_data", None)
         if context and "model_count" in context:
-            if self.model in (Candidate, Teacher, Contact, Program, FAQ):
+            if self.model in batch.DELETABLE:
                 context["proof"] = signing.dumps(self.removal_proof(request, context["object"]), salt="single-removal")
             context["related_count"] = sum(n for _, n in context["model_count"]) - 1
         return response
@@ -205,17 +222,31 @@ class ModelAdmin(UnfoldModelAdmin):
             others = {field: None for field in ("candidate", "contact", "request", "trial") if field != key}
             if Notification.objects.filter(**{key + "__in": objs}).exclude(**others).exists():
                 protected.append(bilingual("Notification partagée", "إشعار مشترك"))
+        if self.model is Registration:
+            if Choice.objects.filter(enrollment__request__in=objs).exists() and not request.user.has_perm("school.delete_choice"):
+                missing.add("school.delete_choice")
+            if (Admission.objects.filter(enrollment__request__in=objs).exists()
+                    or Trial.objects.filter(student__applications__request__in=objs).filter(
+                        Q(booked_at__isnull=False) | Q(status__in=("scheduled", "completed"))
+                    ).exists()
+                    or Notification.objects.filter(request__in=objs).exclude(
+                        trial=None, candidate=None, contact=None).exists()):
+                protected.append(bilingual("Dossier protégé", "ملف محمي"))
+        if self.model is Enrollment and Trial.objects.filter(
+            student__applications__in=objs
+        ).filter(Q(booked_at__isnull=False) | Q(status__in=("scheduled", "completed"))).exists():
+            protected.append(bilingual("Essai confirmé", "حصة مؤكدة"))
         # The database locks completed trials, including indirect deletions.
         if self.model in (Student, Parent, Trial):
             field = {Student: "student", Parent: "parent", Trial: "pk"}[self.model]
             ids = [obj.pk for obj in objs]
-            if Trial.objects.filter(
-                status="completed", **{f"{field}__in": ids}
+            if Trial.objects.filter(**{f"{field}__in": ids}).filter(
+                Q(status__in=("scheduled", "completed")) | Q(booked_at__isnull=False)
             ).exists():
                 protected.append(
                     bilingual(
-                        "Un cours d’essai effectué ne peut pas être supprimé.",
-                        "لا يمكن حذف حصة تجريبية تمّت بالفعل.",
+                        "Utilisez la décision individuelle pour un essai confirmé.",
+                        "استعمل القرار الفردي للحصة المؤكدة.",
                     )
                 )
         return deleted, counts, missing, protected
@@ -427,7 +458,7 @@ def family_location(parent):
 
 
 @admin.register(Parent)
-class Parents(FamilyOverview, Existing):
+class Parents(Existing):
     change_form_template = "admin/parent_detail.html"
 
     def has_change_permission(self, request, obj=None):
@@ -441,13 +472,30 @@ class Parents(FamilyOverview, Existing):
 
     search_fields = ("name", "email", "whatsapp")
 
+    def has_delete_permission(self, request, obj=None):
+        # Membership is derived. Removing a contact would cascade into siblings.
+        return False
+
     def get_queryset(self, request):
-        return (
-            super()
-            .get_queryset(request)
-            .select_related("registration")
-            .prefetch_related("registration__pupils__student")
-        )
+        return guardians.directory().order_by("name", "pk")
+
+    def get_list_display(self, request):
+        if can_read(request):
+            return ("name", "official_children", "email", "whatsapp", "residence")
+        return self.list_display
+
+    @admin.display(description=translated("Élèves officiels"))
+    def official_children(self, obj):
+        return format_html_join(" · ", '<a class="family-link" href="{}"><bdi>{}</bdi></a>', (
+            (reverse("admin:school_admission_change", args=[pk]), name)
+            for pk, name in guardians.children(obj)
+        ))
+
+    def render_change_form(self, request, context, add=False, change=False, form_url="", obj=None):
+        context["current_model"] = "parent"
+        if obj and can_read(request):
+            context["official_children"] = self.official_children(obj)
+        return super().render_change_form(request, context, add, change, form_url, obj)
 
 
 class Choices(StackedInline):
@@ -765,7 +813,7 @@ class Students(FamilyOverview, Existing):
     def age_years(self, obj):
         return obj.age
 
-    @admin.display(description=translated("families"))
+    @admin.display(description=translated("Parents"))
     def families(self, obj):
         parents = {
             e.request.parent_id: e.request.parent for e in obj.applications.all()
@@ -776,7 +824,7 @@ class Students(FamilyOverview, Existing):
         return format_html_join(
             ", ",
             "{} ({})",
-            ((link(parent), family_location(parent)) for parent in parents.values()),
+            ((parent, family_location(parent)) for parent in parents.values()),
         )
 
     @admin.display(description=translated("eligibility"))
@@ -910,8 +958,23 @@ class PlanForm(forms.Form):
         return values
 
 
+class TrialForm(forms.ModelForm):
+    def clean(self):
+        data = super().clean()
+        if self.instance.pk and self.instance.confirmed and not hasattr(self.instance, "admission"):
+            if (not data.get("verified") or data.get("status") in ("cancelled", "none")
+                    or (not self.instance.booked_at and data.get("status") == "pending")):
+                raise forms.ValidationError(bilingual(
+                    "Cet élève reste en attente. Utilisez Accepter ou Refuser depuis sa fiche.",
+                    "يبقى التلميذ قيد الانتظار. استعمل القبول أو الرفض من ملفه.",
+                ))
+        return data
+
+
 @admin.register(Trial)
 class Trials(Existing):
+    form = TrialForm
+
     def formfield_for_choice_field(self, db_field, request, **kwargs):
         field = super().formfield_for_choice_field(db_field, request, **kwargs)
         if db_field.name == "status":
@@ -1029,8 +1092,13 @@ class Trials(Existing):
                 else:
                     self.notify_schedule(request, trial, previous)
                 return redirect("admin:school_trial_changelist")
+            entry = trial_profile(trial)
+            fresh = entry and not trial.booked_at and not trial.start and may_book(request)
             context = {
                 **self.admin_site.each_context(request),
+                "entry": entry if fresh else None,
+                "booking_check": fingerprint(entry, trial, request.user)
+                    if fresh and possible(entry, trial, request.user) else None,
                 "title": localize("Programmer le cours d’essai"),
                 "opts": self.model._meta,
                 "trial": trial,
@@ -1102,7 +1170,7 @@ class Trials(Existing):
     def child_name(self, obj):
         return format_html(
             '<a class="family-link" href="{}">{}</a>',
-            reverse("admin:school_parent_change", args=[obj.parent_id]),
+            reverse("admin:school_student_change", args=[obj.student_id]),
             obj.student.name.upper(),
         )
 
@@ -1168,7 +1236,7 @@ class Trials(Existing):
     @admin.display(description=translated("recipient"))
     def recipient(self, obj):
         return format_html(
-            "{} · {}{}", link(obj.parent), obj.parent.email, self.parent_phone(obj)
+            "{} · {}{}", obj.parent, obj.parent.email, self.parent_phone(obj)
         )
 
     @admin.display(description=translated("local"))
@@ -1214,9 +1282,6 @@ class Contacts(ModelAdmin):
     fields = readonly_fields
     ordering = ("-created",)
     list_filter = ("kind",)
-    # Enable Django's selected-record action only on the feedback list.
-    # Its own confirmation and related-object permissions remain in force.
-    actions = ("delete_selected",)
     list_before_template = "admin/feedback_tools.html"
     _delete_all_salt = "school.contact.delete-all.v2"
 
@@ -1494,3 +1559,24 @@ class OfficialStudents(Existing):
     def audit(self, obj):
         return format_html("{} · {} · {}", timezone.localtime(obj.decided_at).strftime(
             "%d/%m/%Y %H:%M %Z"), obj.decided_by, obj.reason or "—")
+
+
+# Account administration is separate from office record selections.
+admin.site.unregister(User)
+
+
+@admin.register(User)
+class AccountAdmin(UserAdmin):
+    actions = None
+
+    def has_delete_permission(self, request, obj=None):
+        if obj and (obj.pk == request.user.pk or obj.is_superuser or (obj.is_active and obj.is_staff)):
+            return False
+        return super().has_delete_permission(request, obj)
+
+    @transaction.atomic
+    def delete_model(self, request, obj):
+        current = User.objects.select_for_update().get(pk=obj.pk)
+        if not self.has_delete_permission(request, current):
+            raise PermissionDenied
+        super().delete_model(request, current)

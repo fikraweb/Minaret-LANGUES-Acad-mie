@@ -1,0 +1,5 @@
+{% extends "admin/change_list.html" %}
+{% block content %}
+{% if batch_mode and not is_popup and cl.result_count %}{% include "admin/selection.html" %}{% endif %}
+{{ block.super }}
+{% endblock %}

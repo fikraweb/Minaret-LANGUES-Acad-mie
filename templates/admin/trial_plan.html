@@ -2,17 +2,24 @@
 {% load i18n %}
 {% block content %}
 {% get_current_language as lang %}
-<form action="{% url 'admin:school_trial_plan' trial.pk %}" method="post" class="plan-lesson">
+<form action="{% if booking_check %}{% url 'pupil_book' entry.pk %}{% else %}{% url 'admin:school_trial_plan' trial.pk %}{% endif %}" method="post" class="plan-lesson">
     {% csrf_token %}
     <input type="hidden" name="previous" value="{{ previous }}">
     <header>
         <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
         <h1>{{ title }}</h1>
-        <a href="{% url 'admin:school_parent_change' trial.parent_id %}"><bdi>{{ trial.student.name|upper }}</bdi></a>
+        <a href="{% url 'admin:school_student_change' trial.student_id %}"><bdi>{{ trial.student.name|upper }}</bdi></a>
     </header>
     <div>
         <p>{% if lang == 'ar' %}اختَر التاريخ والساعة بتوقيت الأسرة. مدة الحصة 60 دقيقة.{% else %}Choisissez la date et l’heure locale de la famille. Durée du cours : 60 minutes.{% endif %}</p>
         <strong>{% include "admin/local_clock.html" with parent=trial.parent only %}</strong>
+        {% if entry and not booking_check %}
+            <a href="{% url 'pupil_profile' entry.pk %}">{% if lang == "ar" %}راجع الهوية في ملف التلميذ{% else %}Vérifier l’identité dans la fiche élève{% endif %}</a>
+        {% else %}
+        {% if booking_check %}
+            <input type="hidden" name="check" value="{{ booking_check }}">
+            <label><input type="checkbox" name="confirm_identity" required> {% if lang == "ar" %}تحققت من هوية التلميذ وولي الأمر وبريده الإلكتروني{% else %}Identité de l’élève, du parent et adresse e-mail vérifiées{% endif %}</label>
+        {% endif %}
         {{ form.non_field_errors }}
         <div class="plan-fields">
             {% for field in form %}
@@ -24,6 +31,7 @@
             <button type="submit">{% if lang == 'ar' %}حفظ الموعد{% else %}Enregistrer le rendez-vous{% endif %}</button>
             <a href="{% url 'admin:school_student_changelist' %}">{% if lang == 'ar' %}إلغاء{% else %}Annuler{% endif %}</a>
         </footer>
+        {% endif %}
     </div>
 </form>
 {% endblock %}

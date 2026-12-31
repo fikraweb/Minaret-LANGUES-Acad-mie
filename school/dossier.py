@@ -169,9 +169,11 @@ def sections(entry, trial=None, admission=None, printing=False):
     choices = list(entry.choices.all())
     if not choices:
         group("Programme et niveau", "المادة والمستوى")
+        groups[-1]["programme"] = True
         field("book-open", "Programme", "المادة", tr("À définir", "لم يحدد بعد"))
     for choice in choices:
         group("Programme et niveau", "المادة والمستوى")
+        groups[-1]["programme"] = True
         field("book-open", "Programme", "المادة", choice.level.program)
         field(
             "graduation-cap",

@@ -1,0 +1,14 @@
+{% load i18n %}
+{% get_current_language as lang %}
+<form id="office-selection" class="office-selection" method="post" hidden>
+    {% csrf_token %}
+    <input type="hidden" name="_batch" value="preview">
+    <label><input type="checkbox" id="office-all"> {% if lang == "ar" %}تحديد المتاح في هذه الصفحة{% else %}Sélectionner les lignes disponibles de cette page{% endif %}</label>
+    <button disabled type="submit">
+        {% if batch_mode == "archive" %}{% if lang == "ar" %}أرشفة المحدد{% else %}Archiver{% endif %}
+        {% elif batch_mode == "restore" %}{% if lang == "ar" %}استرجاع المحدد{% else %}Restaurer{% endif %}
+        {% elif batch_mode == "waiting" %}{% if lang == "ar" %}رفض وحذف المحدد{% else %}Refuser et supprimer{% endif %}
+        {% else %}{% if lang == "ar" %}حذف المحدد{% else %}Supprimer la sélection{% endif %}{% endif %}
+        <span aria-live="polite">0</span>
+    </button>
+</form>

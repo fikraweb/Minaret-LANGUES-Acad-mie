@@ -14,8 +14,8 @@
     <form method="post">{% csrf_token %}
         <input type="hidden" name="proof" value="{{ proof }}">
         <input type="hidden" name="confirm" value="yes">
-        <a data-dismiss href="{{ origin }}">{% if lang == 'ar' %}إلغاء{% else %}Annuler{% endif %}</a>
-        <button type="submit">{{ title }}</button>
+        <a data-dismiss href="{{ origin }}">{% if lang == 'ar' %}لا{% else %}Non{% endif %}</a>
+        <button type="submit">{% if lang == "ar" %}نعم{% else %}Oui{% endif %}</button>
     </form>
 </section>
 {% endblock %}

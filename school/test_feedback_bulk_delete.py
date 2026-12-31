@@ -50,7 +50,7 @@ class FeedbackBulkDeleteTests(TestCase):
         page = self.client.get(self.listing)
         self.assertContains(page, 'مسح الكل')
         self.assertContains(page, self.all_url)
-        self.assertContains(page, 'delete_selected')
+        self.assertContains(page, 'office-selection')
 
     def test_delete_all_explicit_snapshot_preserves_new_and_unrelated(self):
         a = self.contact('Old complaint')
@@ -121,11 +121,11 @@ class FeedbackBulkDeleteTests(TestCase):
         record = self.contact('Selected')
         other = self.contact('Not selected', kind='note')
         self.client.force_login(self.owner)
-        initial = {'action':'delete_selected', '_selected_action':[str(record.pk)], 'select_across':'0', 'index':'0'}
+        initial = {'_batch':'preview', 'selected':[str(record.pk)]}
         result = self.client.post(self.listing, initial)
         self.assertEqual(result.status_code, 200)
         self.assertTrue(Contact.objects.filter(pk=record.pk).exists())
-        result = self.client.post(self.listing, {'action':'delete_selected', '_selected_action':[str(record.pk)], 'select_across':'0', 'post':'yes'})
+        result = self.client.post(self.listing, dict(initial, _batch='confirm', confirm='yes', proof=result.context['proof']))
         self.assertEqual(result.status_code, 302)
         self.assertFalse(Contact.objects.filter(pk=record.pk).exists())
         self.assertTrue(Contact.objects.filter(pk=other.pk).exists())

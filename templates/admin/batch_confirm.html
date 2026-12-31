@@ -1,0 +1,30 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block content %}
+{% get_current_language as lang %}
+<section class="record-confirm batch-review">
+    <h2 id="confirm-heading">
+        {% if action == "archive" %}{% if lang == "ar" %}أرشفة التلاميذ؟{% else %}Archiver ces élèves ?{% endif %}
+        {% elif action == "restore" %}{% if lang == "ar" %}استرجاع التلاميذ؟{% else %}Restaurer ces élèves ?{% endif %}
+        {% elif action == "waiting" %}{% if lang == "ar" %}رفض وحذف نهائي؟{% else %}Refuser et supprimer définitivement ?{% endif %}
+        {% else %}{% if lang == "ar" %}حذف نهائي؟{% else %}Supprimer définitivement ?{% endif %}{% endif %}
+    </h2>
+    <strong>{% if lang == 'ar' %}عدد الملفات المحددة{% else %}Fiches sélectionnées{% endif %} · {{ ids|length }}</strong>
+    <ul>{% for name in names %}<li><bdi>{{ name }}</bdi></li>{% endfor %}</ul>
+    <p id="confirm-info">
+        {% if action == "archive" or action == "restore" %}
+            {% if lang == 'ar' %}سيبقى القبول والحصص محفوظين.{% else %}Les admissions et les horaires sont conservés.{% endif %}
+        {% else %}
+            {% if lang == 'ar' %}سجلات إضافية ستُحذف · {{ related }}. لا يمكن التراجع.{% else %}Autres éléments supprimés · {{ related }}. Action irréversible.{% endif %}
+        {% endif %}
+    </p>
+    <form method="post">
+        {% csrf_token %}
+        {% for pk in ids %}<input type="hidden" name="selected" value="{{ pk }}">{% endfor %}
+        <input type="hidden" name="_batch" value="confirm">
+        <input type="hidden" name="proof" value="{{ proof }}">
+        <a href="{{ request.get_full_path }}" autofocus>{% if lang == "ar" %}لا{% else %}Non{% endif %}</a>
+        <button type="submit" name="confirm" value="yes">{% if lang == "ar" %}نعم{% else %}Oui{% endif %}</button>
+    </form>
+</section>
+{% endblock %}

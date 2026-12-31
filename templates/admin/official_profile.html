@@ -1,5 +1,6 @@
 {% load i18n %}{% get_current_language as lang %}
 <div class="official-profile">
+{% include "admin/identity_band.html" with person=entry.student decision=trial.admission %}
 {% include "admin/dossier_sections.html" %}
 <div class="folio-links">
 <a href="{% url 'pupil_profile' entry.pk %}">{% if lang == "ar" %}بطاقة التلميذ{% else %}Carte élève{% endif %}</a>

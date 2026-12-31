@@ -1,11 +1,7 @@
 {% load appointment %}
 <article class="parent-card">
     <h3><span class="material-symbols-outlined" aria-hidden="true">family_restroom</span>{% if lang == 'ar' %}ولي الأمر{% else %}Parent{% endif %}</h3>
-    {% if current_model == 'parent' %}
-    <strong class="family-name"><bdi>{{ parent.name }}</bdi></strong>
-    {% else %}
-    <a class="family-name" href="{% url 'admin:school_parent_change' parent.pk %}"><bdi>{{ parent.name }}</bdi></a>
-    {% endif %}
+    {% if not in_profile %}<strong class="family-name"><bdi>{{ parent.name }}</bdi></strong>{% endif %}
     <p>{% include "admin/local_clock.html" with parent=parent only %} · {{ parent.get_language_display }}</p>
     {% whatsapp parent %}
     <a class="family-contact" href="mailto:{{ parent.email|urlencode }}"><span class="material-symbols-outlined" aria-hidden="true">mail</span><bdi dir="ltr">{{ parent.email }}</bdi></a>

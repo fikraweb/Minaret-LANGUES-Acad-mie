@@ -51,7 +51,6 @@ def sidebar(request):
             item("Tableau de bord", "dashboard", home, request.path == home),
             item("Nouveau message", "edit_square", reverse("compose")) if request.user.is_superuser else None,
             model("notification", "Notifications", "notifications"),
-            model("registration", "Dossiers familiaux", "folder_shared"),
             model("parent", "Parents", "family_restroom"))
     access = can_read(request)
     section("Suivi des élèves",

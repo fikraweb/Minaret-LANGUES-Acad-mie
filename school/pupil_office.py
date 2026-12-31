@@ -11,6 +11,7 @@ from django.template.response import TemplateResponse
 from django.utils.crypto import salted_hmac
 from django.views.decorators.http import require_GET, require_http_methods
 
+from . import batch
 from .admissions import can_decide, can_read, confirmed_dossier, eligible
 from .booking import (
     CHANNEL,
@@ -59,7 +60,7 @@ def context(request, **values):
     return {**admin.site.each_context(request), **values}
 
 
-@require_GET
+@require_http_methods(["GET", "POST"])
 def listing(request, stage):
     if not can_read(request):
         raise PermissionDenied
@@ -77,11 +78,15 @@ def listing(request, stage):
         entry.appointment = appointment_label(entry.lesson)
         entry.wa_notice = whatsapp_notice(entry.lesson)
         entry.removable = (remove and stage == "new" and removable(entry, entry.lesson))
+    if request.method == "POST":
+        if not remove:
+            raise PermissionDenied
+        return remove_selected(request, stage, page)
     params = request.GET.copy()
     params.pop("page", None)
     return TemplateResponse(request, "admin/pupil_queue.html", context(
         request, title=label(STAGES[stage]), page=page, q=q, stage=stage,
-        decide=can_decide(request), refuse=may_refuse(request),
+        decide=can_decide(request), refuse=remove, batch_mode=stage if remove else None,
         programs=Program.objects.all(), selected=program, filters=params.urlencode(),
     ))
 
@@ -115,9 +120,12 @@ def profile(request, pk):
     if trial and trial.booked_at and may_book(request):
         notice = trial.notification_set.filter(channel=CHANNEL, created__gte=trial.booked_at).first()
     from .dossier import sections
+    groups = sections(entry, trial)
     return TemplateResponse(request, "admin/pupil_profile.html", context(
-        request, groups=sections(entry, trial),
+        request, groups=groups[:3] + [g for g in groups if g.get("programme")],
+        details=[g for g in groups[3:] if not g.get("programme")],
         title=entry.student.name, entry=entry, trial=trial, decision=decision,
+        waiting=not decision and queue("waiting").filter(pk=pk).exists(),
         check=check, notice=notice, decide=ready, refuse=ready and may_refuse(request),
         appointment=appointment_label(trial), wa_notice=whatsapp_notice(trial),
         wa_number=whatsapp_number(entry.request.parent),
@@ -213,18 +221,7 @@ def confirm_removal(request, trial, entry, stage):
         if (previous != scope or request.POST.get("confirm") != "yes"
                 or request.POST.get("number") != str(trial.pk)):
             raise PermissionDenied
-        receipt = RefusalReceipt.objects.create(
-            trial_number=trial.pk, pupil_number=trial.student_id,
-            operator_number=request.user.pk, pending_delete=True,
-        )
-        expected = {**counts, "school.Student": 1, "school.Trial": 1, "school.Enrollment": 1}
-        _, deleted = trial.student.delete()
-        if deleted != expected:
-            # A changed cascade must roll back the receipt and all records.
-            raise PermissionDenied
-        # Close the one-use trigger exception before committing the audit row.
-        receipt.pending_delete = False
-        receipt.save(update_fields=["pending_delete"])
+        purge(request, trial, counts)
         messages.success(request, bilingual("Dossier individuel supprimé.", "تم حذف ملف التلميذ."))
         return redirect("pupil_queue", stage)
     return TemplateResponse(request, "admin/pupil_refuse.html", context(
@@ -235,3 +232,46 @@ def confirm_removal(request, trial, entry, stage):
         choices=counts.get("school.Choice", 0), alerts=counts.get("school.Notification", 0),
         events=counts.get("school.History", 0), aliases=counts.get("school.Identity", 0),
     ))
+
+def purge(request, trial, counts):
+    receipt = RefusalReceipt.objects.create(
+        trial_number=trial.pk, pupil_number=trial.student_id,
+        operator_number=request.user.pk, pending_delete=True,
+    )
+    expected = {**counts, "school.Student": 1, "school.Trial": 1, "school.Enrollment": 1}
+    _, deleted = trial.student.delete()
+    if deleted != expected:
+        # A changed cascade must roll back the receipt and all records.
+        raise PermissionDenied
+    # Close the one-use trigger exception before committing the audit row.
+    receipt.pending_delete = False
+    receipt.save(update_fields=["pending_delete"])
+
+@transaction.atomic
+def remove_selected(request, stage, page):
+    ids = batch.selection(request, page)
+    plans = []
+    for pk in ids:
+        trial = get_object_or_404(Trial.objects.select_for_update().select_related(
+            "student", "parent"), student__applications__pk=pk)
+        entry = get_object_or_404(Enrollment.objects.select_for_update().select_related(
+            "student", "request__parent"), pk=pk, student_id=trial.student_id)
+        if Admission.objects.filter(trial=trial).exists():
+            return batch.blocked(request)
+        if stage == "new":
+            if not removable(entry, trial):
+                return batch.blocked(request)
+        elif eligible(trial, lock=True) != entry:
+            return batch.blocked(request)
+        plan = preview(trial, entry, True)
+        if plan is None:
+            return batch.blocked(request)
+        plans.append((trial, *plan))
+    response = batch.confirm(request, stage, ids, [digest for _, digest, _ in plans],
+        sum(2 + sum(counts.values()) for _, _, counts in plans),
+        [trial.student.name for trial, _, _ in plans])
+    if response:
+        return response
+    for trial, _, counts in plans:
+        purge(request, trial, counts)
+    return batch.success(request, ids)

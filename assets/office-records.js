@@ -1,5 +1,9 @@
 (() => {
   function setup() {
+    const closeCard = document.querySelector(".academy-close");
+    if (closeCard) document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("dialog[open], [aria-modal=true]:not([hidden])") && !event.target.closest("input,select,textarea,[contenteditable]")) closeCard.click();
+    });
     const booking = document.querySelector("#booking-dialog");
     const openBooking = document.querySelector("[data-book-open]");
     if (booking && openBooking) {
@@ -41,6 +45,50 @@
         for (const cell of row.cells) cell.dataset.heading = labels[cell.cellIndex] || "";
       }
       table.classList.add("academy-list");
+    }
+    const selection = document.getElementById("office-selection");
+    if (selection) {
+      const all = selection.querySelector("#office-all");
+      const submit = selection.querySelector("button");
+      const boxes = [];
+      for (const row of document.querySelectorAll("#result_list .data-row, .pupil-row")) {
+        const action = row.querySelector("a.remove-request, a.roster-action, a.danger-link");
+        const id = row.dataset.entry || action?.pathname.match(/\/(\d+)\/(?:delete|roster)\/$/)?.[1];
+        if (!action || !id) continue;
+        const cell = row.querySelector("th,td,.pupil-name");
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.className = "office-pick";
+        box.name = "selected";
+        box.value = id;
+        box.setAttribute("form", selection.id);
+        const label = document.documentElement.lang === "ar" ? "تحديد" : "Sélectionner";
+        box.setAttribute("aria-label", label + " · " + cell.innerText.trim().slice(0, 90) + " #" + id);
+        if (row.dataset.entry) {
+          const wrap = document.createElement("div");
+          wrap.className = "pick-name";
+          cell.before(wrap);
+          wrap.append(box, cell);
+        } else cell.prepend(box);
+        boxes.push(box);
+      }
+      function count() {
+        const n = boxes.filter(box => box.checked).length;
+        submit.disabled = !n;
+        submit.querySelector("span").textContent = n;
+        all.checked = n === boxes.length;
+        all.indeterminate = n > 0 && n < boxes.length;
+      }
+      if (boxes.length) {
+        selection.hidden = false;
+        all.onchange = () => {
+          boxes.forEach(box => { box.checked = all.checked; });
+          count();
+        };
+        boxes.forEach(box => box.addEventListener("change", count));
+        window.addEventListener("pageshow", count);
+        count();
+      }
     }
     const locationKey = location.pathname + location.search;
     const scrollKey = "academy.afterDelete";

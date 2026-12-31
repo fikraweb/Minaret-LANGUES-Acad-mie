@@ -15,8 +15,7 @@ class RemovalBrowser(StaticLiveServerTestCase):
 
     def test_individual_confirmations(self):
         self.client.force_login(get_user_model().objects.create_superuser("demo"))
-        entry = new_pair()
-        trial_pk = entry.student.trial.pk
+        new_pair()
         Contact.objects.create(name="Test individual", kind="note")
         Contact.objects.create(name="Test retained", kind="complaint")
         with sync_playwright() as pw:
@@ -43,8 +42,7 @@ class RemovalBrowser(StaticLiveServerTestCase):
             page.locator(".pupil-row", has_text="Jad Demo").locator(
                 ".danger-link"
             ).click()
-            page.locator(".refusal input[name=confirm]").check()
-            page.locator(".refusal input[name=number]").fill(str(trial_pk))
+            self.assertEqual(page.locator(".refusal button").inner_text(), "نعم")
             page.locator(".refusal button").click()
             page.wait_for_url("**/pupils/new/")
             self.assertEqual(page.locator(".pupil-name").count(), 1)

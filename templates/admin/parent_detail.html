@@ -2,14 +2,14 @@
 {% load i18n %}
 {% block content %}
     <div id="content-main">
-        {% if family_cards %}
-            {% include "admin/family.html" %}
-        {% else %}
-            {% get_current_language as lang %}
-            <div class="family-grid">
-                {% include "admin/parent_card.html" with parent=original %}
-            </div>
-        {% endif %}
+        {% get_current_language as lang %}
+        {% include "admin/identity_band.html" with person=original guardian=True %}
+        <div class="family-grid">
+            {% include "admin/parent_card.html" with parent=original in_profile=True %}
+            {% if official_children %}
+            <article class="parent-card"><h3>{% if lang == "ar" %}التلاميذ الرسميون{% else %}Élèves officiels{% endif %}</h3>{{ official_children }}</article>
+            {% endif %}
+        </div>
     </div>
 {% endblock %}
 {% block footer %}{% endblock %}

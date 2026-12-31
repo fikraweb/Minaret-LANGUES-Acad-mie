@@ -7,22 +7,12 @@
     <input type="hidden" name="preview" value="{{ preview }}">
     <header><h1>{{ title }}</h1><p><bdi>{{ trial.student.name }}</bdi> · {{ trial.student.birth|date:"d/m/Y" }} · #{{ trial.pk }} · {% if trial.booked_at %}{% if lang == 'ar' %}تمت البرمجة{% else %}Programmé{% endif %}{% else %}{{ trial.get_status_display }}{% endif %}{% if trial.start %} · <bdi>{{ trial.start|date:"d/m/Y H:i T" }}</bdi>{% endif %}</p></header>
     <article>
-        {% if lang == 'ar' %}
-            <h2>حذف نهائي لا يمكن التراجع عنه</h2>
-            <p>سيحذف ملف هذا التلميذ ومساره وحصته التجريبية فقط، مع اختيارات المواد ({{ choices }})، وتغييرات الحصة ({{ events }})، وإشعاراتها ({{ alerts }}) ومعرّفات المطابقة ({{ aliases }}).</p>
-            <p>ستبقى بيانات ولي الأمر وتسجيل الأسرة والإخوة وسجلات الإدارة المشتركة. يحتفظ النظام بأرقام التلميذ والحصة والمسؤول وتاريخ العملية.</p>
-            <label>اكتب رقم الحصة {{ trial.pk }} للتأكيد<input inputmode="numeric" name="number" required autocomplete="off"></label>
-            <label><input type="checkbox" name="confirm" value="yes" required> أؤكد {% if stage == "waiting" %}الرفض و{% endif %}الحذف النهائي لهذا الملف.</label>
-        {% else %}
-            <h2>Suppression définitive et irréversible</h2>
-            <p>Seront supprimés la fiche de cet élève, son parcours, son essai, ses choix de matières ({{ choices }}), les événements de cet essai ({{ events }}), ses notifications ({{ alerts }}) et les identifiants de rapprochement ({{ aliases }}).</p>
-            <p>Le parent, l’inscription familiale, les autres enfants et les journaux administratifs partagés restent intacts. Un reçu conserve les numéros de l’élève, de l’essai et de l’opérateur, ainsi que la date.</p>
-            <label>Saisissez le numéro d’essai {{ trial.pk }} pour confirmer<input inputmode="numeric" name="number" required autocomplete="off"></label>
-            <label><input type="checkbox" name="confirm" value="yes" required> Je confirme {% if stage == "waiting" %}le refus et {% endif %}la suppression définitive de ce dossier.</label>
-        {% endif %}
+        <input type="hidden" name="number" value="{{ trial.pk }}">
+        <input type="hidden" name="confirm" value="yes">
+        <p>{% if lang == "ar" %}حذف نهائي للملف والحصة · مواد {{ choices }}، أحداث {{ events }}، إشعارات {{ alerts }}، معرّفات {{ aliases }}. يبقى ولي الأمر والإخوة محفوظين.{% else %}Suppression définitive du dossier et de l’essai · {{ choices }} choix, {{ events }} événements, {{ alerts }} alertes, {{ aliases }} identifiants. Le parent et les autres enfants sont conservés.{% endif %}</p>
         <div class="desk-actions">
-            <a href="{% url 'pupil_profile' entry.pk %}">{% if lang == 'ar' %}إلغاء{% else %}Annuler{% endif %}</a>
-            <button>{% if lang == 'ar' %}حذف نهائي{% else %}Supprimer définitivement{% endif %}</button>
+            <a autofocus href="{% url 'pupil_profile' entry.pk %}">{% if lang == 'ar' %}لا{% else %}Non{% endif %}</a>
+            <button type="submit">{% if lang == 'ar' %}نعم{% else %}Oui{% endif %}</button>
         </div>
     </article>
 </form>

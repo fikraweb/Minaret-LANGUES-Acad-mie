@@ -1,0 +1,11 @@
+{% load static i18n %}{% get_current_language as lang %}
+<div class="academy-id">
+    <div class="academy-mark"><img src="{% static 'logo.jpg' %}" alt="Minaret Langues"><bdi dir="ltr">#{{ person.pk }}</bdi></div>
+    <div class="academy-person"><span aria-hidden="true">{{ person.name|first }}</span>
+    <div><small>{% if guardian %}{% if lang == 'ar' %}ولي الأمر{% else %}Parent{% endif %}
+    {% elif decision %}{% if decision.archived_at %}{% if lang == 'ar' %}الأرشيف{% else %}Archives{% endif %}{% elif decision.accepted %}{% if lang == 'ar' %}تلميذ رسمي{% else %}Élève officiel{% endif %}{% else %}{% if lang == 'ar' %}مرفوض{% else %}Refusé{% endif %}{% endif %}
+    {% elif waiting %}{% if lang == 'ar' %}قيد الانتظار{% else %}En attente{% endif %}
+    {% else %}{% if lang == 'ar' %}تسجيل جديد{% else %}Nouvelle inscription{% endif %}{% endif %}</small>
+    <strong><bdi>{{ person.name }}</bdi></strong></div></div>
+    <a class="academy-close" aria-label="{% if lang == 'ar' %}إغلاق البطاقة{% else %}Fermer la fiche{% endif %}" href="{% if guardian %}{% url 'admin:school_parent_changelist' %}{% elif decision %}{% url 'admin:school_admission_changelist' %}{% elif waiting %}{% url 'pupil_queue' 'waiting' %}{% else %}{% url 'pupil_queue' 'new' %}{% endif %}">×</a>
+</div>

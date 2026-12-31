@@ -594,7 +594,8 @@ class Platform(TestCase):
     def test_admin(self):
         self.register()
         self.client.force_login(get_user_model().objects.create_superuser("operator"))
-        self.assertContains(self.client.get("/admin/"), "Demandes")
+        self.assertNotContains(self.client.get("/admin/"), "Demandes familiales")
+        self.assertContains(self.client.get("/admin/"), "Parents")
         for model in [
             Program,
             Contact,
@@ -611,6 +612,9 @@ class Platform(TestCase):
         ]:
             root = "/admin/school/" + model._meta.model_name + "/"
             self.assertEqual(self.client.get(root).status_code, 200)
+            if model is Parent:
+                self.assertNotContains(self.client.get(root), "Parent Test")
+                continue
             if model.objects.exists():
                 self.assertEqual(
                     self.client.get(
@@ -693,7 +697,6 @@ class Platform(TestCase):
         trial = student.trial
         for record in (
             registration,
-            registration.parent,
             student,
             trial,
             student.applications.first(),
@@ -733,7 +736,8 @@ class Platform(TestCase):
         Trial.objects.filter(pk=trial.pk).update(
             status="completed", start=now, end=now + timedelta(hours=1)
         )
-        for obj in (trial, trial.student, trial.parent):
+        self.assertEqual(self.client.post(f"/admin/school/parent/{trial.parent_id}/delete/", {"post": "yes"}).status_code, 403)
+        for obj in (trial, trial.student):
             url = f"/admin/school/{obj._meta.model_name}/{obj.pk}/delete/"
             self.assertTrue(self.client.get(url).context["protected"])
             self.client.post(url, {"post": "yes"})
@@ -746,7 +750,8 @@ class Platform(TestCase):
         trial = student.trial
         parent_id = registration.parent_id
         registration.delete()
-        for path in (f"parent/{parent_id}", f"student/{student.pk}"):
+        self.assertEqual(self.client.get(f"/admin/school/parent/{parent_id}/change/").status_code, 302)
+        for path in (f"student/{student.pk}",):
             details = self.client.get(f"/admin/school/{path}/change/")
             self.assertContains(details, "Parent Test")
             self.assertContains(details, student.name)
@@ -1219,9 +1224,9 @@ class Platform(TestCase):
             self.assertEqual(result.status_code, 302)
             trial.refresh_from_db()
             self.assertEqual(trial.status, status)
-        result = self.client.post(
-            root + f"registration/{r.pk}/delete/", {"post": "yes"}
-        )
+        deletion = root + f"registration/{r.pk}/delete/"
+        proof = self.client.get(deletion).context["proof"]
+        result = self.client.post(deletion, {"post": "yes", "proof": proof})
         self.assertEqual(result.status_code, 302)
         self.assertFalse(Registration.objects.exists())
         self.assertEqual(Student.objects.count(), 2)
@@ -1235,6 +1240,9 @@ class Platform(TestCase):
             )
         )
         self.client.force_login(user)
+        self.assertNotContains(self.client.get("/admin/school/parent/"), "Parent Test")
+        self.assertEqual(self.client.get(f"/admin/school/parent/{record.parent_id}/change/").status_code, 302)
+        self.admit_first(record)
         for path in [
             "/admin/school/parent/",
             f"/admin/school/parent/{record.parent_id}/change/",
@@ -1244,8 +1252,21 @@ class Platform(TestCase):
             self.assertNotContains(response, "First")
             self.assertNotContains(response, 'class="family-summary"')
 
+    def admit_first(self, record):
+        from .models import Admission
+        entry = record.pupils.get(student__name="First")
+        verify_identity(entry.pk, entry.student_id)
+        entry.refresh_from_db()
+        trial = entry.student.trial
+        trial.verified = True
+        trial.booked_at = timezone.now()
+        trial.save()
+        Admission.objects.create(trial=trial, enrollment=entry, accepted=True,
+                                 decided_by=get_user_model().objects.create_superuser("decider"))
+
     def test_country_and_gmt(self):
         record = self.register()
+        self.admit_first(record)
         self.client.force_login(get_user_model().objects.create_superuser("locations"))
         for lang, country in [("fr", "Maroc"), ("ar", "المغرب")]:
             self.client.post("/admin/language/", {"language": lang, "next": "/admin/"})
@@ -1274,10 +1295,12 @@ class Platform(TestCase):
 
     def test_parent_summary_only(self):
         record = self.register()
+        self.admit_first(record)
         self.client.force_login(get_user_model().objects.create_superuser("reader"))
         path = f"/admin/school/parent/{record.parent_id}/change/"
         page = self.client.get(path)
-        self.assertContains(page, 'class="family-summary"', count=1)
+        self.assertContains(page, 'class="parent-card"', count=2)
+        self.assertNotContains(page, "Second")
         self.assertContains(page, record.parent.email)
         self.assertContains(page, "First")
         self.assertNotContains(page, 'id="parent_form"')
@@ -1314,7 +1337,6 @@ class Platform(TestCase):
         root = "/admin/school/"
         for model, obj in [
             ("registration", record),
-            ("parent", record.parent),
             ("student", Student.objects.get(name="First")),
         ]:
             response = self.client.get(f"{root}{model}/{obj.pk}/change/")

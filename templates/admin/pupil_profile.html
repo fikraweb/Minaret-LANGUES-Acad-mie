@@ -4,11 +4,8 @@
 {% get_current_language as lang %}
 {% with child=entry.student parent=entry.request.parent %}
 <section class="pupil-desk summary-card v4-student-card">
-    <header>
-        <span class="initial" aria-hidden="true">{{ child.name|first }}</span>
-        <div class="profile-heading"><span class="profile-eyebrow">{% if lang == "ar" %}ملف التلميذ{% else %}Dossier élève{% endif %}</span><h1><bdi>{{ child.name }}</bdi></h1>
-</div></header>
-    {% include "admin/dossier_sections.html" with groups=groups|slice:":3" %}
+    {% include "admin/identity_band.html" with person=child %}
+    {% include "admin/dossier_sections.html" with groups=groups %}
     <footer>
         {% if appointment %}<div class="confirmed-slot"><span class="booking-icon"><img src="{% static 'icons/calendar-days.svg' %}" alt=""></span><div><small>{% if lang == 'ar' %}موعد الحصة التجريبية{% else %}Rendez-vous d’essai{% endif %}</small><strong><bdi>{{ appointment.date }} · {{ appointment.time }}</bdi></strong><small><bdi>{{ appointment.zone }}</bdi></small></div>
         {% if wa_notice %}<a class="wa-notify" href="{{ wa_notice }}" target="_blank" rel="noopener noreferrer"><img src="{% static 'icons/whatsapp.svg' %}" alt="">{% if lang == 'ar' %}إرسال إشعار عبر واتساب{% else %}Notifier par WhatsApp{% endif %}</a>{% endif %}
@@ -54,11 +51,11 @@
         </form>
         {% endif %}
     </footer>
-    <details class="folio-more"><summary>{% if lang == 'ar' %}التسجيل والمواد والمواعيد{% else %}Inscription, programmes et horaires{% endif %}</summary>
-    {% include "admin/dossier_sections.html" with groups=groups|slice:"3:" %}
+    <details class="folio-more"><summary>{% if lang == 'ar' %}التسجيل والمواعيد{% else %}Inscription et horaires{% endif %}</summary>
+    {% include "admin/dossier_sections.html" with groups=details %}
     </details>
     <div class="folio-links">
-        <a href="{% url 'admin:school_registration_change' entry.request_id %}">{% if lang == 'ar' %}ملف الأسرة{% else %}Dossier familial{% endif %}</a>
+        <a href="{% url 'admin:school_registration_change' entry.request_id %}">{% if lang == 'ar' %}ملف التسجيل{% else %}Dossier d’inscription{% endif %}</a>
         {% if trial %} · <a href="{% url 'admin:school_trial_change' trial.pk %}">{% if lang == 'ar' %}سجل الحصة{% else %}Historique du cours{% endif %}</a>{% endif %}
     </div>
 </section>

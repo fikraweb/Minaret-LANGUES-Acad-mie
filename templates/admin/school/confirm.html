@@ -10,8 +10,10 @@
   </h2>
   <strong>{{ object_name|capfirst }} #{{ object.pk }} · <bdi>{{ object }}</bdi></strong>
   <p id="confirm-info">
-    {% if perms_lacking %}
+    {% if perms_lacking and not protected %}
       {% if lang == "ar" %}لا تملك صلاحية حذف السجلات المرتبطة.{% else %}Droits insuffisants pour supprimer les éléments associés.{% endif %}
+    {% elif protected and opts.model_name == "registration" %}
+      {% if lang == "ar" %}لا يمكن حذف تسجيل مرتبط بملف محمي. عالج طلب كل تلميذ على حدة من لائحته، أو أرشف التلميذ الرسمي.{% else %}Inscription protégée. Traitez chaque demande dans la liste des élèves ou archivez l’élève officiel.{% endif %}
     {% elif protected %}
       {% if lang == "ar" %}هذا السجل مرتبط ببيانات محمية ولا يمكن حذفه.{% else %}Ce dossier est lié à des données protégées.{% endif %}
     {% elif lang == "ar" %}
@@ -21,14 +23,14 @@
     {% endif %}
   </p>
   <form method="post" action="{{ request.get_full_path }}">
-    <a data-dismiss href="{% url opts|admin_urlname:'changelist' %}">{% if lang == "ar" %}رجوع{% else %}Retour{% endif %}</a>
+    <a data-dismiss href="{% url opts|admin_urlname:'changelist' %}">{% if lang == "ar" %}لا{% else %}Non{% endif %}</a>
     {% if not protected and not perms_lacking %}
       {% csrf_token %}
       {% if proof %}<input type="hidden" name="proof" value="{{ proof }}">{% endif %}
       <input type="hidden" name="post" value="yes">
       {% if is_popup %}<input type="hidden" name="{{ is_popup_var }}" value="1">{% endif %}
       {% if to_field %}<input type="hidden" name="{{ to_field_var }}" value="{{ to_field }}">{% endif %}
-      <button type="submit">{% if lang == "ar" %}نعم، احذف{% else %}Oui, supprimer{% endif %}</button>
+      <button type="submit">{% if lang == "ar" %}نعم{% else %}Oui{% endif %}</button>
     {% endif %}
   </form>
 </section>

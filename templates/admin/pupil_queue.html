@@ -18,13 +18,14 @@
         <button>{% if lang == 'ar' %}بحث{% else %}Rechercher{% endif %}</button>
         {% if q or selected %}<a href="{{ request.path }}">{% if lang == 'ar' %}مسح{% else %}Effacer{% endif %}</a>{% endif %}
     </form>
+    {% if batch_mode %}{% include "admin/selection.html" %}{% endif %}
     <div class="pupil-list">
         <div class="pupil-head" aria-hidden="true">
             {% if lang == 'ar' %}<span>التلميذ</span><span>المواد</span><span>الحصة التجريبية</span><span>الملف</span>
             {% else %}<span>Élève</span><span>Matières</span><span>Cours d’essai</span><span>Dossier</span>{% endif %}
         </div>
         {% for entry in page %}
-        <div class="pupil-row"><a class="pupil-name" href="{% url 'pupil_profile' entry.pk %}">
+        <div class="pupil-row" data-entry="{{ entry.pk }}"><a class="pupil-name" href="{% url 'pupil_profile' entry.pk %}">
             <span><strong><bdi>{{ entry.student.name }}</bdi></strong><small>{% if lang == 'ar' %}التسجيل{% else %}Inscription{% endif %} · {{ entry.request.created|date:"d/m/Y" }}</small></span></a>
             <span>{% for choice in entry.choices.all %}{{ choice.level.program }}{% if not forloop.last %} · {% endif %}{% empty %}—{% endfor %}</span>
             <span>{% if entry.appointment %}<strong><bdi>{{ entry.appointment.date }} · {{ entry.appointment.time }}</bdi></strong><small class="queue-zone"><bdi>{{ entry.appointment.zone }}</bdi></small>{% elif stage == 'waiting' %}{% if lang == 'ar' %}تمت البرمجة{% else %}Programmé{% endif %}{% else %}{% if lang == 'ar' %}بانتظار البرمجة{% else %}À programmer{% endif %}{% endif %}</span>

@@ -4,7 +4,7 @@
 {% with parent=record.visible_parent %}
 <section class="family-summary">
     <header>
-        <h2>{% if lang == 'ar' %}ملف الأسرة{% else %}Dossier familial{% endif %}</h2>
+        <h2>{% if lang == 'ar' %}ملف التسجيل{% else %}Dossier d’inscription{% endif %}</h2>
         {% if record.pk %}
         <span>{{ record.get_status_display }}</span>
         {% if current_model != 'registration' %}<a href="{% url 'admin:school_registration_change' record.pk %}">{% if lang == 'ar' %}طلب التسجيل{% else %}Inscription{% endif %} · {{ record.created|date:"d/m/Y" }}</a>{% endif %}
