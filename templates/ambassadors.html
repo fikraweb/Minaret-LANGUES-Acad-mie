@@ -30,12 +30,15 @@
         </li>
         {% endfor %}
     </ol>
-    <dialog aria-labelledby="reel-name">
-        <div>
-            <strong id="reel-name"></strong>
-            <button type="button" autofocus>{{ ambassadors.3 }} ×</button>
+    <div class="reel-progress" aria-hidden="true"><span></span></div>
+    <dialog class="reel-dialog" aria-labelledby="reel-name">
+        <strong id="reel-name" class="reel-visually-hidden"></strong>
+        <div class="reel-dialog-toolbar">
+            <button class="reel-dialog-close" type="button" autofocus aria-label="{{ ambassadors.3 }}">×</button>
+            <a class="reel-dialog-instagram" target="_blank" rel="noopener noreferrer" aria-label="{{ ambassadors.2 }}" title="{{ ambassadors.2 }}">
+                <img src="{% static 'icons/instagram.svg' %}" width="22" height="22" alt="">
+            </a>
         </div>
-        <a target="_blank" rel="noopener noreferrer">{{ ambassadors.2 }}</a>
     </dialog>
 </section>
 <script defer src="{% static 'ambassadors.js' %}"></script>

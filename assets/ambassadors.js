@@ -4,10 +4,31 @@
   const [prev, next] = section.querySelectorAll(".reel-controls button");
   const rtl = getComputedStyle(rail).direction === "rtl";
   const cards = [...rail.children];
+  const progress = section.querySelector(".reel-progress");
+  let queued = false;
   function update() {
+    queued = false;
     const offset = Math.abs(rail.scrollLeft);
+    const extent = Math.max(0, rail.scrollWidth - rail.clientWidth);
     prev.setAttribute("aria-disabled", offset < 2);
-    next.setAttribute("aria-disabled", offset + rail.clientWidth >= rail.scrollWidth - 2);
+    next.setAttribute("aria-disabled", offset >= extent - 2);
+    const visible = Math.min(1, rail.clientWidth / Math.max(1, rail.scrollWidth));
+    const fraction = extent > 0 ? Math.min(1, offset / extent) : 0;
+    progress.style.setProperty("--reel-thumb-width", `${visible * 100}%`);
+    progress.style.setProperty("--reel-thumb-offset", `${fraction * (1 - visible) * 100}%`);
+    // Use the viewport geometry so RTL/LTR, manual swipes and arrow scrolling work identically.
+    const bounds = rail.getBoundingClientRect();
+    for (const card of cards) {
+      const r = card.getBoundingClientRect();
+      const overlap = Math.max(0, Math.min(bounds.right, r.right) - Math.max(bounds.left, r.left));
+      card.classList.toggle("reel-inview", overlap >= r.width * .7);
+    }
+  }
+  function requestUpdate() {
+    if (!queued) {
+      queued = true;
+      requestAnimationFrame(update);
+    }
   }
   function move(step) {
     const stride = Math.abs(cards[1].offsetLeft - cards[0].offsetLeft);
@@ -18,8 +39,8 @@
   prev.hidden = next.hidden = false;
   prev.onclick = () => move(-1);
   next.onclick = () => move(1);
-  rail.addEventListener("scroll", update, { passive: true });
-  new ResizeObserver(update).observe(rail);
+  rail.addEventListener("scroll", requestUpdate, { passive: true });
+  new ResizeObserver(requestUpdate).observe(rail);
   section.addEventListener("keydown", (event) => {
     if (event.target.closest("dialog") || event.altKey || event.ctrlKey || event.metaKey) return;
     if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
@@ -36,7 +57,7 @@
   update();
   const dialog = section.querySelector("dialog");
   if (!dialog.showModal) return;
-  const fallback = dialog.querySelector("a");
+  const fallback = dialog.querySelector(".reel-dialog-instagram");
   dialog.querySelector("button").onclick = () => dialog.close();
   dialog.addEventListener("close", () => dialog.querySelector("iframe")?.remove());
   section.querySelectorAll("li button").forEach((button) => {
@@ -50,7 +71,7 @@
       frame.referrerPolicy = "no-referrer";
       frame.allow = "autoplay 'none'; fullscreen";
       frame.src = new URL("embed/", link.href).href;
-      fallback.before(frame);
+      dialog.append(frame);
       dialog.showModal();
     };
   });
