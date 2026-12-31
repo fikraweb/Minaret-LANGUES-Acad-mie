@@ -2661,3 +2661,130 @@ main .course-path + h1.page {
   .phone-selected-name { min-width: 0; }
   .phone-country-popover { max-width: min(315px, 80vw); width: min(315px, 80vw); }
 }
+
+/* Keep the two faces clear of the booking badge and the edge fade. */
+.hero .photo:not(.custom-photo) img { object-position: 50% 64%; }
+.hero .photo:not(.custom-photo)::after { left: 9%; bottom: 64%; }
+@media (min-width: 761px) {
+  .hero .photo:not(.custom-photo) {
+    container-type: size;
+    display: grid;
+    align-items: center;
+    justify-items: center;
+  }
+  .hero .photo:not(.custom-photo) img {
+    position: absolute;
+    max-width: 132cqh;
+    mask-image: linear-gradient(to right, transparent, black 14%, black 86%, transparent);
+  }
+  .hero .photo:not(.custom-photo) .badge { bottom: 7%; }
+}
+
+/* Programme photographs: individual focal points, independent of language. */
+.subject-panel img[class^="cover-"] { aspect-ratio: 1; object-fit: cover; }
+.card.course .cover-mosque, .subject-panel .cover-mosque { object-position: 50% 4%; }
+.card.course .cover-earth { object-position: 50% 99%; }
+.subject-panel .cover-earth { object-position: 50% 73%; }
+.card.course .cover-book-open { object-position: 50% 100%; transform-origin: 35% 100%; }
+.card.course:has(.cover-mosque) .subject-medal { inset-inline: auto; right: 12px; top: 12px; }
+@media (max-width: 760px) {
+  .subject-panel img[class^="cover-"] { aspect-ratio: 1.85; }
+  .subject-panel .cover-mosque { object-position: 50% 14%; }
+  .subject-panel .cover-earth { object-position: 50% 66%; }
+  .subject-panel .cover-book-open { object-position: 50% 84%; }
+}
+@media (max-width: 640px), (min-width: 961px) {
+  .card.course .cover-book-open {
+    translate: 0 -19%;
+    mask-image: linear-gradient(black 76%, transparent);
+  }
+}
+@media (min-width: 641px) and (max-width: 960px) {
+  .card.course .cover-earth { object-position: 50% 76%; }
+}
+
+.ambassadors > p { text-align: center; color: var(--muted); margin: -16px 0 28px; }
+.ambassadors ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.ambassadors li, .ambassadors dialog {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 8px 20px #0c28480b;
+  color: var(--navy);
+}
+.ambassadors li button:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 24px;
+  background: linear-gradient(110deg, #0c2848 26%, #173e63d9), url(pattern.svg) center / 72px, var(--navy);
+  color: white;
+  font-weight: 700;
+  text-align: start;
+}
+.ambassadors bdi { display: block; font: 700 38px/1.2 DM; color: #ffe4a9; }
+.ambassadors a, .ambassadors dialog div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  font-weight: 700;
+}
+.ambassadors a:hover { text-decoration: underline; }
+.ambassadors :focus-visible { outline: 3px solid #d59331; outline-offset: -4px; }
+.ambassadors dialog { padding: 0; width: min(400px, 94vw); overflow: auto; }
+.ambassadors dialog::backdrop { background: #061932cc; }
+.ambassadors dialog div { padding-inline: 16px; justify-content: space-between; }
+.ambassadors dialog button { min-height: 44px; }
+.ambassadors iframe { display: block; width: 100%; height: min(640px, 100dvh - 148px); border: none; background: var(--cream); }
+@media (prefers-reduced-motion: no-preference) {
+  .ambassadors svg { transition: transform .2s ease; }
+  .ambassadors button:hover svg { transform: scale(1.08); }
+}
+@media (max-width: 960px) {
+  .ambassadors ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .ambassadors ol { gap: 12px; }
+  .ambassadors li button:not([hidden]) { padding: 14px; font-size: 14px; flex-wrap: wrap; }
+  .ambassadors li svg { width: 36px; }
+  .ambassadors a { font-size: 13px; gap: 4px; }
+}
+@media (max-width: 380px) {
+  .ambassadors ol { grid-template-columns: 1fr; }
+}
+.ambassadors a::after {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: url(icons/arrow-left.svg) center / contain no-repeat;
+  transform: rotate(135deg);
+}
+
+/* Balance the default photographs only, leaving uploaded replacements untouched. */
+.hero .photo:not(.custom-photo) img {
+  filter: saturate(.81) sepia(.075) contrast(.97) brightness(1.035);
+}
+:is(.card.course, .subject-panel) img[src*="/programs/arabic-card."] {
+  filter: saturate(.88) sepia(.045) contrast(1.035) brightness(1.045);
+}
+:is(.card.course, .subject-panel) img.cover-book-open {
+  filter: sepia(.10) saturate(.94) contrast(1.045) brightness(1.045);
+}
+:is(.card.course, .subject-panel) img.cover-mosque {
+  filter: sepia(.085) saturate(1.045) contrast(1.035) brightness(1.025);
+}
+:is(.card.course, .subject-panel) img.cover-earth {
+  filter: saturate(.76) contrast(.98) brightness(1.055);
+}

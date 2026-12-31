@@ -163,7 +163,7 @@ class Program(Publication):
             return self.image.url
         if self.icon == "languages":
             return static("programs/arabic-card.webp")
-        return f"/static/programs/{self.icon}.webp"
+        return static(f"programs/{self.icon}.webp")
 
     class Meta:
         verbose_name_plural = "Programmes"

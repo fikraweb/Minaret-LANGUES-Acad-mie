@@ -41,6 +41,25 @@ from .registration import COMMUNICATION_LANGUAGES, submit
 from .seo import PAGES, metadata
 
 
+PROGRAM_PHOTOS = {
+    "mosque": {
+        "ar": "تلميذتان تكتبان في دفتريهما بجانب كتب التربية الإسلامية",
+        "fr": "Deux élèves écrivent dans leurs cahiers à côté de livres d’éducation islamique",
+        "en": "Two girls writing in their notebooks beside Islamic education books",
+    },
+    "book-open": {
+        "ar": "طفلان يتابعان درس القرآن أمام الحاسوب على كرسيين أخضرين",
+        "fr": "Deux enfants sur des chaises vertes suivent un cours de Coran sur ordinateur",
+        "en": "Two children on green chairs attending a Quran lesson on a laptop",
+    },
+    "earth": {
+        "ar": "تلميذتان تتابعان درس الإنجليزية على الحاسوب في غرفة صفراء",
+        "fr": "Deux élèves suivent un cours d’anglais sur ordinateur dans une pièce jaune",
+        "en": "Two girls attending an English lesson on a laptop in a yellow room",
+    },
+}
+
+
 def limited(request):
     now = timezone.now()
     ip = request.META.get("REMOTE_ADDR", "")
@@ -195,6 +214,8 @@ def render_site(
     active_levels = Level.objects.filter(active=True).order_by("pk")
     programs = list(translated(Program))
     for p in programs:
+        if not p.image:
+            p.cover_alt = PROGRAM_PHOTOS.get(p.icon, {}).get(lang, "")
         p.search_title, p.tip, p.summary = SUBJECTS.get(p.ar.strip(), {}).get(
             lang, ("", "", "")
         )
@@ -266,7 +287,7 @@ def render_site(
     }
     language = LANG[lang]
     languages = LANG
-    hero = config.hero.url if config.hero else static("academy-hero.webp")
+    hero = config.hero.url if config.hero else static("academy-hero.jpg")
     headline_prefix, _, headline_gold = (
         t["accent"].rpartition(" ") if lang == "ar" else ("", "", t["accent"])
     )
@@ -307,6 +328,20 @@ def render_site(
         hero,
         config.default_language,
     )
+    if not page:
+        reels = (
+            "https://www.instagram.com/reel/DfIfpoxIWCs/?avpt=MWNxYWU1a2hnZGx1Nw==",
+            "https://www.instagram.com/reel/Der6sVjxjDE/?cnvx=MWJ3ZjY3NmV1NzkxbQ==",
+            "https://www.instagram.com/reel/Dew5P8vIdVh/?bqrl=YnA2ZXVseHM3dTY3",
+            "https://www.instagram.com/reel/Dg5hOkKhGGt/?knvt=dGxjNHF6dXd2Yzlz",
+            "https://www.instagram.com/reel/Dg2weOco-jj/?lqvp=b3Jna3kzYW9nODR3",
+            "https://www.instagram.com/reel/DgU8ZCKR41B/?fqnt=MW5nejZqMGVtaXRrdg==",
+        )
+        ambassadors = {
+            "fr": ("Les Ambassadeurs de Minaret Langues", "Lire la vidéo", "Voir sur Instagram", "Fermer", "Le lecteur Instagram se charge uniquement à votre demande."),
+            "ar": ("سفراء منارة اللغات", "مشاهدة الفيديو", "فتح على إنستغرام", "إغلاق", "يتم تحميل مشغّل إنستغرام فقط عند اختيار الفيديو."),
+            "en": ("Minaret Langues Ambassadors", "Play video", "Open on Instagram", "Close", "The Instagram player loads only when you select a video."),
+        }[lang]
     public_context = {**locals(), "seo": seo}
     return render(
         request, "site.html", public_context, status=response_status or (429 if throttled else 200)

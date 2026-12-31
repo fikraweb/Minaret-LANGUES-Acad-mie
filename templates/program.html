@@ -1,6 +1,6 @@
 <section class="wrap curriculum subject-{{ course.icon }}">
     <div class="subject-panel">
-        <img src="{{ course.display_image_url }}" alt="">
+        <img src="{{ course.display_image_url }}" alt="{{ course.cover_alt }}"{% if course.cover_alt %} class="cover-{{ course.icon }}"{% endif %}>
         {% if course.options %}
             <h3>{{ t.levels }}</h3>
             <div class="level-tags">

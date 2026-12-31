@@ -69,7 +69,7 @@
             {% for p in programs %}
                 <a class="card course" href="/{{ lang }}/programs/{{ p.pk }}/">
                     <span class="subject-medal" aria-hidden="true"><i style="--icon:url('{% static 'icons/' %}{{ p.icon }}.svg')"></i></span>
-                    <img src="{{ p.display_image_url }}" alt="" loading="lazy">
+                    <img src="{{ p.display_image_url }}" alt="{{ p.cover_alt }}"{% if p.cover_alt %} class="cover-{{ p.icon }}"{% endif %} loading="lazy">
                     <h3>{{ p.label }}</h3><span>{{ t.details }} <i class="arrow"></i></span></a>{% empty %}{{ t.none }}{% endfor %}</div>
         {% if page %}
             <div class="study-info">
@@ -171,6 +171,7 @@
     <a class="btn" href="/{{ lang }}/careers/">{{ career.11 }} <i class="arrow"></i></a>
 </section>
 {% endif %}
+{% if not page %}{% include "ambassadors.html" %}{% endif %}
 {% if not page or page == "programs/" %}<section class="dark"><div class="narrow"><h2>{{ t.trial }}</h2><strong>{{ t.duration }} Google Meet</strong><p>{{ t.rule }}</p><a class="btn" href="/{{ lang }}/register/">{{ t.register }}</a></div></section>{% endif %}
 {% if not page or page == "contact/" %}
     <section class="gold-story" id="contact">
