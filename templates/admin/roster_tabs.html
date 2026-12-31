@@ -1,6 +1,14 @@
 {% load i18n %}
 {% get_current_language as lang %}
-<nav class="roster-tabs" aria-label="{% if lang == 'ar' %}حالة التسجيل{% else %}Statut d’inscription{% endif %}">
+<div class="folio-tools"><nav class="roster-tabs" aria-label="{% if lang == 'ar' %}حالة التسجيل{% else %}Statut d’inscription{% endif %}">
 <a href="{% querystring roster=None p=None %}" {% if request.GET.roster != 'archived' %}aria-current="page"{% endif %}>{% if lang == 'ar' %}التلاميذ النشطون{% else %}Élèves actifs{% endif %}</a>
 <a href="{% querystring roster='archived' p=None %}" {% if request.GET.roster == 'archived' %}aria-current="page"{% endif %}>{% if lang == 'ar' %}الأرشيف{% else %}Archives{% endif %}</a>
 </nav>
+
+{% if may_export %}
+<form method="post" action="{% url 'admin:school_admission_pdf' %}">
+{% csrf_token %}
+<button class="folio-export"><span class="material-symbols-outlined" aria-hidden="true">download</span>{% if lang == 'ar' %}تحميل PDF لجميع التلاميذ الرسميين{% else %}Télécharger le PDF de tous les élèves officiels{% endif %}</button>
+<small>{% if lang == 'ar' %}جميع النشطين، دون الأرشيف أو قيود البحث{% else %}Tous les actifs, hors archives, sans filtre{% endif %}</small>
+</form>
+{% endif %}</div>

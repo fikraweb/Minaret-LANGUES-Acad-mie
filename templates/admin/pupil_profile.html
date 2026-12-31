@@ -7,25 +7,8 @@
     <header>
         <span class="initial" aria-hidden="true">{{ child.name|first }}</span>
         <div class="profile-heading"><span class="profile-eyebrow">{% if lang == "ar" %}ملف التلميذ{% else %}Dossier élève{% endif %}</span><h1><bdi>{{ child.name }}</bdi></h1>
-        <p>{% if lang == 'ar' %}تاريخ التسجيل{% else %}Inscription{% endif %} · <bdi>{{ entry.request.created|date:"d/m/Y" }}</bdi></p></div>
-    </header>
-    <div class="summary-body">
-        <div class="detail-panel child-panel">
-            <h2><img src="{% static 'icons/graduation-cap.svg' %}" alt="">{% if lang == 'ar' %}التلميذ{% else %}Élève{% endif %}</h2>
-            <p>{{ child.age }} {% if lang == 'ar' %}سنة{% else %}ans{% endif %} · <bdi>{{ child.birth|date:"d/m/Y" }}</bdi></p>
-            {% for choice in entry.choices.all %}<p class="subject-tag">{{ choice.level }}</p>{% endfor %}
-            <p>{{ entry.language }} {{ entry.gender }}</p>
-        </div>
-        <div class="detail-panel guardian-panel">
-            <h2><img src="{% static 'icons/users.svg' %}" alt="">{% if lang == 'ar' %}ولي الأمر{% else %}Responsable légal{% endif %}</h2>
-            <strong><bdi>{{ parent.name }}</bdi></strong>
-            <div class="pupil-contact">
-                {% if parent.email %}<a class="contact-link mail-link" href="mailto:{{ parent.email|urlencode:'@' }}"><span class="contact-icon"><img src="{% static 'icons/mail.svg' %}" alt=""></span><span><small>{% if lang == "ar" %}البريد الإلكتروني{% else %}E-mail{% endif %}</small><bdi>{{ parent.email }}</bdi></span></a>{% endif %}
-                {% if wa_number %}<a class="contact-link wa-link" href="https://wa.me/{{ wa_number }}" target="_blank" rel="noopener noreferrer"><span class="contact-icon"><img src="{% static 'icons/whatsapp.svg' %}" alt=""></span><span><small>WhatsApp</small><bdi dir="ltr">{{ parent.whatsapp }}</bdi></span></a><a class="call-link" href="tel:{{ parent.whatsapp|urlencode:'+' }}">{% if lang == "ar" %}اتصال هاتفي{% else %}Appeler{% endif %}</a>{% elif parent.whatsapp %}<span><bdi>{{ parent.whatsapp }}</bdi></span>{% endif %}
-            </div>
-            <div class="country-chip"><span class="country-flag" aria-hidden="true">{{ flag }}</span><span><strong>{{ parent.place }}</strong><small><bdi>{{ parent.timezone }}</bdi></small></span></div>
-        </div>
-    </div>
+</div></header>
+    {% include "admin/dossier_sections.html" with groups=groups|slice:":3" %}
     <footer>
         {% if appointment %}<div class="confirmed-slot"><span class="booking-icon"><img src="{% static 'icons/calendar-days.svg' %}" alt=""></span><div><small>{% if lang == 'ar' %}موعد الحصة التجريبية{% else %}Rendez-vous d’essai{% endif %}</small><strong><bdi>{{ appointment.date }} · {{ appointment.time }}</bdi></strong><small><bdi>{{ appointment.zone }}</bdi></small></div>
         {% if wa_notice %}<a class="wa-notify" href="{{ wa_notice }}" target="_blank" rel="noopener noreferrer"><img src="{% static 'icons/whatsapp.svg' %}" alt="">{% if lang == 'ar' %}إرسال إشعار عبر واتساب{% else %}Notifier par WhatsApp{% endif %}</a>{% endif %}
@@ -71,16 +54,13 @@
         </form>
         {% endif %}
     </footer>
-    <details>
-        <summary>{% if lang == 'ar' %}تفاصيل التسجيل والتوفر{% else %}Inscription et disponibilités{% endif %}</summary>
-        <p>{{ entry.information|linebreaksbr }} {{ child.notes|linebreaksbr }}</p>
-        {% for choice in entry.choices.all %}<p>{{ choice.level }} · {{ choice.experience }} {{ choice.goals }}</p>{% endfor %}
-        <p>{{ entry.request.days }} · {{ entry.request.hours }} {{ entry.request.schedule_notes }} {{ entry.request.notes }}</p>
-        {% if trial.booked_at %}<p>{% if lang == 'ar' %}تاريخ البرمجة{% else %}Programmation{% endif %} · {{ trial.booked_at|date:"d/m/Y" }}</p>{% endif %}
-        {% if trial.start %}<p>{{ trial.start|date:"d/m/Y H:i T" }} {{ trial.teacher|default:"" }}</p>{% endif %}
+    <details class="folio-more"><summary>{% if lang == 'ar' %}التسجيل والمواد والمواعيد{% else %}Inscription, programmes et horaires{% endif %}</summary>
+    {% include "admin/dossier_sections.html" with groups=groups|slice:"3:" %}
+    </details>
+    <div class="folio-links">
         <a href="{% url 'admin:school_registration_change' entry.request_id %}">{% if lang == 'ar' %}ملف الأسرة{% else %}Dossier familial{% endif %}</a>
         {% if trial %} · <a href="{% url 'admin:school_trial_change' trial.pk %}">{% if lang == 'ar' %}سجل الحصة{% else %}Historique du cours{% endif %}</a>{% endif %}
-    </details>
+    </div>
 </section>
 {% endwith %}
 {% endblock %}

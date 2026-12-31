@@ -1,0 +1,8 @@
+{% load i18n unfold_list %}
+{% if cl.has_filters and cl|unfold_vertical_filters|length > 0 %}
+{% get_current_language as lang %}
+<button type="button" class="filter-open-button folio-filter {% if cl.has_active_filters %}is-filtered{% endif %} lg:ms-auto {% if not cl.model_admin.list_filter_sheet %}2xl:hidden{% endif %}" x-on:click="filterOpen = true" x-on:keydown.escape.window="filterOpen = false" x-bind:aria-expanded="filterOpen">
+    {% if lang == 'ar' %}تصفية{% else %}Filtres{% endif %}
+    <span class="material-symbols-outlined" aria-hidden="true">filter_list</span>
+</button>
+{% endif %}

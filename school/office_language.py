@@ -26,6 +26,8 @@ def label(text):
 translated = lazy(label, str)
 
 AR = {
+    "Statut": "الحالة", "Actions": "الإجراءات",
+    "Rechercher…": "بحث…", "Rechercher un élève…": "البحث عن تلميذ…",
     "Demandes familiales": "طلبات الأسر",
     "Identité à vérifier": "الهوية في انتظار التحقق",
     "Identité vérifiée": "الهوية مؤكدة",
@@ -59,7 +61,6 @@ AR = {
     "Chiffres de l’académie":"الأكاديمية بالأرقام",
     "Apprenants inscrits":"المتعلمون المسجلون",
     "Pays représentés":"الدول",
-    "Enseignants actifs":"الأساتذة النشطون",
     "Cours dispensés":"الحصص المنجزة",
     "Vide : calcul automatique (inscriptions acceptées ou terminées, pays, enseignants actifs et cours d’essai effectués). Zéro : masquer. Saisissez un total vérifié pour remplacer le calcul.":"اتركوا الخانة فارغة للعدّ التلقائي للتسجيلات المقبولة أو المكتملة ودولها والأساتذة النشطين والحصص التجريبية المنجزة. أدخلوا صفرًا لإخفاء العداد أو مجموعًا موثّقًا لتعويض الحساب التلقائي.",
 

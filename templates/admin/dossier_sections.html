@@ -1,0 +1,18 @@
+{% load i18n %}{% get_current_language as lang %}
+<div class="folio">
+{% for group in groups %}
+<section class="folio-group">
+<h3>{{ group.title }}</h3>
+<div class="folio-grid">
+{% for item in group.items %}
+<div class="folio-field {{ item.kind }}">
+<div class="folio-key"><img alt="" src="{{ item.icon }}"> {{ item.label }}</div>
+{% if not printing and item.kind == "mail" and item.value != "—" %}<a href="mailto:{{ item.value|urlencode:'@' }}">{% elif not printing and item.kind == "phone" and wa_number %}<a href="https://wa.me/{{ wa_number }}" target="_blank" rel="noopener noreferrer">{% endif %}
+{% if item.flag %}<img src="{{ item.flag }}" alt="" class="folio-flag">{% endif %}<bdi dir="{% if item.ltr %}ltr{% else %}auto{% endif %}">{{ item.value }}</bdi>
+{% if not printing and item.kind == "mail" and item.value != "—" %}</a>{% elif not printing and item.kind == "phone" and wa_number %}</a> <a class="folio-call" href="tel:{{ item.value|urlencode:'+' }}">{% if lang == 'ar' %}اتصال{% else %}Appeler{% endif %}</a>{% endif %}
+</div>
+{% endfor %}
+</div>
+</section>
+{% endfor %}
+</div>

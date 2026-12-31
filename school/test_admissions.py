@@ -10,12 +10,20 @@ from django.test import Client, TestCase, TransactionTestCase
 from django.utils import timezone
 
 from .models import (
-    Admission, Choice, Enrollment, LessonSlot, Parent, Program,
-    Registration, Student, Teacher, Trial,
+    Admission,
+    Choice,
+    Enrollment,
+    LessonSlot,
+    Parent,
+    Program,
+    Registration,
+    Student,
+    Teacher,
+    Trial,
 )
 
 
-def family():
+def family(status="completed"):
     parent = Parent.objects.create(name="Parent Demo", email="demo@example.org",
         whatsapp="+212600000001", country="MA", timezone="Africa/Casablanca", language="fr")
     record = Registration.objects.create(parent=parent, days="1", hours="10")
@@ -31,7 +39,7 @@ def family():
             Choice.objects.create(enrollment=entry, level=program.levels.first())
         trials.append(Trial.objects.create(student=pupil, parent=parent, verified=True,
             teacher=teacher, start=start, end=start + timedelta(hours=1),
-            meet="https://meet.google.com/abc-defg-hij", status="completed"))
+            meet="https://meet.google.com/abc-defg-hij", status=status))
     return trials
 
 

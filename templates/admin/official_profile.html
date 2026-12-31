@@ -1,14 +1,8 @@
-{% load i18n %}
-{% get_current_language as lang %}
-<section class="official-profile">
-    <a href="{% url 'pupil_profile' entry.pk %}">{% if lang == "ar" %}الملف الكامل{% else %}Fiche complète{% endif %}</a><br>
-    <strong><bdi>{{ trial.student.name }}</bdi> · {{ trial.student.birth|date:"d/m/Y" }}</strong>
-    <p><bdi>{{ entry.request.parent.name }}</bdi> · <bdi>{{ entry.request.parent.email }}</bdi> · <bdi dir="ltr">{{ entry.request.parent.whatsapp }}</bdi> · {{ entry.request.parent.timezone }}</p>
-    <a href="{% url 'admin:school_enrollment_change' entry.pk %}">{% if lang == "ar" %}ملف التسجيل{% else %}Inscription{% endif %} {{ entry.request }}</a>
-    <p>{{ entry.language }} · {{ entry.information }}</p>
-    {% for choice in entry.choices.all %}<p>{{ choice.level }}</p>{% endfor %}
-    <a href="{% url 'admin:school_trial_change' trial.pk %}">{% if lang == "ar" %}سجل الحصة التجريبية{% else %}Historique du cours d’essai{% endif %}</a>
-    {% for event in history %}
-        <p>{{ event.created|date:"d/m/Y H:i T" }} · {{ event.get_status_display }}{% if event.start %} · {{ event.start|date:"d/m/Y H:i T" }}{% endif %}{% if event.teacher %} · {{ event.teacher }}{% endif %}</p>
-    {% endfor %}
-</section>
+{% load i18n %}{% get_current_language as lang %}
+<div class="official-profile">
+{% include "admin/dossier_sections.html" %}
+<div class="folio-links">
+<a href="{% url 'pupil_profile' entry.pk %}">{% if lang == "ar" %}بطاقة التلميذ{% else %}Carte élève{% endif %}</a>
+<a href="{% url 'admin:school_enrollment_change' entry.pk %}">{% if lang == "ar" %}ملف التسجيل{% else %}Inscription{% endif %}</a>
+<a href="{% url 'admin:school_trial_change' trial.pk %}">{% if lang == "ar" %}سجل الحصة التجريبية{% else %}Historique du cours d’essai{% endif %}</a>
+</div></div>

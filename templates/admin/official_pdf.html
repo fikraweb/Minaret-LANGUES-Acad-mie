@@ -1,0 +1,36 @@
+{% load i18n %}{% get_current_language as lang %}
+<!doctype html><html lang="{{ lang }}" dir="{% if lang == 'ar' %}rtl{% else %}ltr{% endif %}">
+<meta charset="utf-8"><title>Minaret LANGUES</title>
+<style>
+@font-face{font-family:DM;src:url("{{ latin }}")}
+@font-face{font-family:Noto;src:url("{{ arabic }}")}
+@page{size:A4;margin:26mm 14mm 19mm;
+ @bottom-right{content:string(record);font:9pt DM,Noto;color:#214864}
+ @bottom-center{content:"Minaret LANGUES    •    " counter(page) " / " counter(pages);font:9pt DM;color:#28496a}}
+body{margin:0;font:10pt/1.48 DM,Noto,sans-serif;color:#102f4c}
+header{position:fixed;top:-21mm;width:100%;border-bottom:2pt solid #ce9f48;padding-bottom:2mm;direction:ltr}
+header img{height:12mm;vertical-align:middle;margin-right:3mm}
+header span{float:right;font-size:8pt;margin-top:3mm}
+article+article{break-before:page}
+h1{string-set:record content();font-size:14pt;background:#102f4c;color:white;padding:2mm 4mm;border-radius:3mm;margin:0 0 3mm}
+.folio-group{break-inside:avoid;margin:0 0 1mm}
+h3{margin:0;background:#eaf2f6;border-left:3pt solid #c99a41;padding:.6mm 3mm;font-size:10.5pt;break-after:avoid}
+html[dir=rtl] h3{border-left:none;border-right:3pt solid #c99a41}
+.folio-group:nth-child(3n) h3{background:#e3f4ef;color:#135b55}
+.folio-group:nth-child(3n+2) h3{background:#fff3db;color:#71490e}
+.folio-grid{font-size:0}
+.folio-field{box-sizing:border-box;display:inline-block;width:50%;vertical-align:top;font-size:10pt;padding:.6mm 3mm;border-bottom:.5pt solid #d9e4ea;overflow-wrap:anywhere}
+.folio-field:first-child:nth-last-child(n+3),.folio-field:first-child:nth-last-child(n+3)~.folio-field{width:33.333%}
+.folio-field:only-child,.folio-grid .folio-field.long{width:100%!important;display:block;orphans:2;widows:2}
+.folio-key{font-size:8pt;color:#395b73;break-after:avoid}
+.folio-key img,.folio-flag{height:9pt;vertical-align:middle;margin-inline-end:1mm}
+bdi{white-space:pre-wrap;unicode-bidi:isolate}
+bdi[dir=ltr]{direction:ltr;display:inline-block;max-width:100%}
+.mail,.phone{background:#f2faf8;color:#075b55}
+</style>
+<header><img src="{{ logo }}" alt="">Minaret LANGUES · Académie <span>{% if lang == "ar" %}سري · تاريخ الإصدار{% else %}Confidentiel · Émis le{% endif %} <bdi dir="ltr">{{ issued }}</bdi></span></header>
+{% for groups in records %}
+<article><h1>{% if lang == "ar" %}ملف التلميذ الرسمي{% else %}Fiche élève{% endif %} · <bdi dir="ltr">{{ forloop.counter }} / {{ records|length }}</bdi></h1>
+{% include "admin/dossier_sections.html" %}</article>
+{% empty %}<h1>{% if lang == 'ar' %}لا يوجد تلاميذ رسميون نشطون{% else %}Aucun élève officiel actif{% endif %}</h1>{% endfor %}
+</html>

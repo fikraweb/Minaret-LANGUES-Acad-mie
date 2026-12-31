@@ -23,8 +23,9 @@ from unfold.admin import ModelAdmin as UnfoldModelAdmin
 from unfold.admin import StackedInline, TabularInline
 from unfold.widgets import UnfoldAdminTextInputWidget
 
-from . import roster
+from . import dossier, roster
 from .admissions import can_decide, can_read, decide, decision_link
+from .booking import whatsapp_number
 from .countries import country_name
 from .delivery import deliver, meeting
 from .family import FamilyOverview, allowed, family_link, show_children
@@ -109,6 +110,7 @@ def dashboard(request, context):
 
 
 class ModelAdmin(UnfoldModelAdmin):
+    search_help_text = translated("Rechercher…")
     actions = None
     delete_confirmation_template = "admin/school/confirm.html"
 
@@ -1382,25 +1384,51 @@ class ConfirmedLessons(StackedInline):
 
 @admin.register(Admission)
 class OfficialStudents(Existing):
+    search_help_text = translated("Rechercher un élève…")
     list_before_template = "admin/roster_tabs.html"
 
     def get_urls(self):
-        return [path("<int:pk>/roster/", self.admin_site.admin_view(roster.membership),
+        return [path("export.pdf", self.admin_site.admin_view(dossier.export), name="school_admission_pdf"),
+                path("<int:pk>/roster/", self.admin_site.admin_view(roster.membership),
                      name="school_admission_roster"), *super().get_urls()]
 
     def get_list_display(self, request):
         fields = super().get_list_display(request)
-        return (*fields, "roster_action") if roster.may_manage(request) else fields
+        return (*fields, "roster_action" if roster.may_manage(request) else "open_record")
 
-    @admin.display(description=translated("Élève"))
+    @admin.display(description=translated("Actions"))
+    def open_record(self, obj):
+        return format_html(
+            '<a class="folio-open" href="{}" aria-label="{} · {}">{}</a>',
+            reverse("admin:school_admission_change", args=[obj.pk]),
+            bilingual("Ouvrir", "فتح الملف"), obj, bilingual("Ouvrir", "فتح الملف"),
+        )
+
+    @admin.display(description=translated("Actions"))
     def roster_action(self, obj):
         title = roster.action_label(obj.archived_at)
         return format_html(
-            '<a class="roster-action" href="{}" aria-label="{} · {}">{}</a>',
-            reverse("admin:school_admission_roster", args=[obj.pk]), title, obj, title,
+            '<div class="folio-actions">{}<a class="roster-action" href="{}" aria-label="{} · {}">{}</a></div>',
+            self.open_record(obj), reverse("admin:school_admission_roster", args=[obj.pk]), title, obj, title,
         )
 
-    list_display = ("pupil", "registered", "admitted", "requested", "timetable")
+    list_display = ("pupil", "subject", "admitted", "standing")
+
+    def changelist_view(self, request, extra_context=None):
+        return super().changelist_view(request, {
+            **(extra_context or {}), "may_export": dossier.can_export(request),
+        })
+
+    @admin.display(description=translated("Programme"))
+    def subject(self, obj):
+        subjects = dict.fromkeys(str(slot.program) for slot in obj.slots.all())
+        return " · ".join(subjects) or self.requested(obj)
+
+    @admin.display(description=translated("Statut"))
+    def standing(self, obj):
+        text = bilingual("Archivé", "مؤرشف") if obj.archived_at else bilingual("Actif", "نشط")
+        return format_html('<span class="folio-state">{}</span><details class="slot-hint"><summary>{}</summary>{}</details>',
+                           text, bilingual("Horaire", "التوقيت"), self.timetable(obj))
     list_filter = (
         roster.RosterFilter,
         ("enrollment__choices__level__program", RequestedSubject),
@@ -1408,7 +1436,7 @@ class OfficialStudents(Existing):
     )
     search_fields = ("trial__student__name",)
     list_per_page = 30
-    readonly_fields = ("profile", "audit", "requested", "timetable")
+    readonly_fields = ("profile",)
     fields = (*readonly_fields, "notes")
     inlines = (ConfirmedLessons,)
 
@@ -1458,7 +1486,8 @@ class OfficialStudents(Existing):
     def profile(self, obj):
         return render_to_string("admin/official_profile.html", {
             "entry": obj.enrollment, "trial": obj.trial,
-            "history": obj.trial.history.select_related("teacher").order_by("-created"),
+            "groups": dossier.sections(obj.enrollment, obj.trial, obj),
+            "wa_number": whatsapp_number(obj.enrollment.request.parent),
         })
 
     @admin.display(description=translated("Décision"))

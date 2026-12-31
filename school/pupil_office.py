@@ -16,7 +16,6 @@ from .booking import (
     CHANNEL,
     appointment_label,
     fingerprint,
-    flag,
     may_book,
     possible,
     whatsapp_notice,
@@ -115,11 +114,13 @@ def profile(request, pk):
         check = fingerprint(entry, trial, request.user)
     if trial and trial.booked_at and may_book(request):
         notice = trial.notification_set.filter(channel=CHANNEL, created__gte=trial.booked_at).first()
+    from .dossier import sections
     return TemplateResponse(request, "admin/pupil_profile.html", context(
-        request, title=entry.student.name, entry=entry, trial=trial, decision=decision,
+        request, groups=sections(entry, trial),
+        title=entry.student.name, entry=entry, trial=trial, decision=decision,
         check=check, notice=notice, decide=ready, refuse=ready and may_refuse(request),
         appointment=appointment_label(trial), wa_notice=whatsapp_notice(trial),
-        wa_number=whatsapp_number(entry.request.parent), flag=flag(entry.request.parent.country),
+        wa_number=whatsapp_number(entry.request.parent),
     ))
 
 
