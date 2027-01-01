@@ -350,20 +350,26 @@ header .arrow,
   content: "✦";
   color: #fff3b1;
 }
-.lead h1 {
+.lead h1.hero-title {
+  font: inherit;
+  letter-spacing: inherit;
+  margin: 0;
+}
+.lead .slogan {
+  display: block;
   position: relative;
 }
-[lang="ar"] .lead h1 {
+[lang="ar"] .lead .slogan {
   font-size: clamp(48px, 5.4vw, 80px);
   line-height: 1.4;
   margin: 16px 0;
 }
-[lang="ar"] .lead h1 span,
+[lang="ar"] .lead .slogan span,
 .lead em {
   position: relative;
   isolation: isolate;
 }
-[lang="ar"] .lead h1 span::after,
+[lang="ar"] .lead .slogan span::after,
 .lead em::after {
   content: "";
   position: absolute;
@@ -376,7 +382,7 @@ header .arrow,
   background: linear-gradient(90deg, transparent, #efcc7e, transparent);
   z-index: -1;
 }
-[lang="ar"] .lead h1::before {
+[lang="ar"] .lead .slogan::before {
   content: "✦";
   color: #e2bb60;
   position: absolute;
@@ -402,7 +408,7 @@ h3,
 p {
   margin: 0;
 }
-h1 {
+h1, .slogan {
   font-size: clamp(44px, 4.8vw, 73px);
   line-height: 1.52;
   font-weight: 800;
@@ -413,12 +419,12 @@ em {
   color: var(--gold);
   font-style: normal;
 }
-[dir="ltr"] h1 {
+[dir="ltr"] h1, [dir="ltr"] .slogan {
   font: 600 clamp(38px, 4.25vw, 65px)/1.12 Georgia;
   letter-spacing: -0.04em;
   margin: 23px 0;
 }
-[lang="fr"] .lead h1 {
+[lang="fr"] .lead .slogan {
   font-size: clamp(34px, 3.55vw, 56px);
 }
 p {
@@ -865,11 +871,11 @@ progress {
     font-size: clamp(10px, 3vw, 14px);
     padding: 5px 9px;
   }
-  [lang="ar"] .lead h1 {
+  [lang="ar"] .lead .slogan {
     font-size: clamp(36px, 10vw, 54px);
     margin: 12px 0;
   }
-  [lang="ar"] .lead h1::before {
+  [lang="ar"] .lead .slogan::before {
     right: 7%;
   }
   .highlights {
@@ -891,7 +897,7 @@ progress {
     width: 12px;
     height: 12px;
   }
-  h1 {
+  h1, .slogan {
     font-size: clamp(36px, 9.6vw, 52px);
     margin: 10px 0;
   }
@@ -1222,11 +1228,11 @@ summary {
   .lead {
     padding-block: 14px;
   }
-  [lang="ar"] .lead h1 {
+  [lang="ar"] .lead .slogan {
     font-size: min(5vw, 9.4svh);
     margin-block: 10px;
   }
-  [dir="ltr"] .lead h1 {
+  [dir="ltr"] .lead .slogan {
     margin-block: 14px;
   }
   .lead p {
@@ -1262,7 +1268,7 @@ summary {
   .photo {
     aspect-ratio: 1.14;
   }
-  [dir="ltr"] .lead h1 {
+  [dir="ltr"] .lead .slogan {
     font-size: clamp(30px, 8vw, 38px);
     margin-block: 8px;
   }
@@ -2441,7 +2447,7 @@ nav a::after { background: linear-gradient(90deg,#a67123,#f4ca73,#a67123); }
 .chat-link:focus-visible { outline: 3px solid var(--gilt); outline-offset: 3px; }
 body:has(nav.open) .chat-link, body.at-contact .chat-link { display: none; }
 .hero .badge { box-shadow: 0 15px 35px #09234124, 0 3px 4px #09234112; }
-.hero h1 span, .hero h1 em { display: inline-block; }
+.hero .slogan span, .hero .slogan em { display: inline-block; }
 .hero .outline, header .btn { position: relative; overflow: hidden; isolation: isolate; }
 .card.course .subject-medal {
   position: absolute;
@@ -2487,11 +2493,11 @@ body:has(nav.open) .chat-link, body.at-contact .chat-link { display: none; }
   header .row, header .brand, header .actions { transition: translate .28s, scale .28s; }
   .hero::before { animation: lattice 28s linear infinite; }
   @keyframes lattice { to { background-position: 88px 88px; } }
-  .lead .kicker, .lead h1 span, .lead h1 em, .lead p, .lead .buttons, .highlights {
+  .lead .kicker, .lead .slogan span, .lead .slogan em, .lead p, .lead .buttons, .highlights {
     animation: welcome .55s cubic-bezier(.2,.75,.2,1) backwards;
   }
-  .lead h1 span { animation-delay: .06s; }
-  .lead h1 em { animation-delay: .16s; }
+  .lead .slogan span { animation-delay: .06s; }
+  .lead .slogan em { animation-delay: .16s; }
   .lead p { animation-delay: .22s; }
   .lead .buttons { animation-delay: .28s; }
   .highlights { animation-delay: .36s; }

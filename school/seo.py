@@ -11,8 +11,8 @@ from .models import LANG, Program, Settings
 
 SITE = "https://www.minaretclass.com"
 BRAND = "Minaret Langues Academy"
-SEARCH_BRAND = "MinaretClass"
-SITE_ALIASES = [SEARCH_BRAND, "Minaret Class", "minaretclass.com"]
+SEARCH_BRAND = "Minaret Class"
+SITE_ALIASES = ["MinaretClass", BRAND, "minaretclass.com"]
 XHTML = "http://www.w3.org/1999/xhtml"
 ET.register_namespace("xhtml", XHTML)
 PAGES = (
@@ -34,9 +34,9 @@ HOME = {
     "en": "Online Arabic, Quran and English classes",
 }
 HOME_DESCRIPTION = {
-    "ar": "MinaretClass أكاديمية لتعليم اللغات: دروس فردية في العربية والقرآن والإنجليزية والتربية الإسلامية للأطفال والكبار عن بُعد. حصة تجريبية مجانية لمدة 60 دقيقة.",
-    "fr": "MinaretClass : cours particuliers d’arabe, de Coran, d’anglais et d’éducation islamique en ligne, pour enfants et adultes. Essai gratuit de 60 min.",
-    "en": "MinaretClass offers live private Arabic, Quran, Islamic studies and English lessons online for children and adults. Book a free 60-minute trial.",
+    "ar": "Minaret Class أكاديمية لتعليم اللغات: دروس فردية في العربية والقرآن والإنجليزية والتربية الإسلامية للأطفال والكبار عن بُعد. حصة تجريبية مجانية لمدة 60 دقيقة.",
+    "fr": "Minaret Class : cours particuliers d’arabe, de Coran, d’anglais et d’éducation islamique en ligne, pour enfants et adultes. Essai gratuit de 60 min.",
+    "en": "Minaret Class offers live private Arabic, Quran, Islamic studies and English lessons online for children and adults. Book a free 60-minute trial.",
 }
 CONTACT = {
     "ar": "تواصلوا مع إدارة أكاديمية Minaret Langues Academy للاستفسار عن الدروس عن بُعد، ومواعيد الحصص التجريبية، وخطوات التسجيل.",
@@ -102,8 +102,7 @@ def metadata(
             }[lang]
         )
         description = course.summary or course.description.lstrip("- ")
-        if course.image:
-            image = urljoin(SITE, course.image.url)
+        image = urljoin(SITE, course.display_image_url)
     else:
         description = {
             "": HOME_DESCRIPTION[lang],
@@ -119,7 +118,7 @@ def metadata(
             "register/": TRIAL[lang],
         }[page]
         if not page:
-            title = HOME[lang]
+            title = f"{SEARCH_BRAND} | {HOME[lang]}"
         elif page == "contact/":
             title = {
                 "ar": "تواصل مع إدارة الأكاديمية",
@@ -133,7 +132,7 @@ def metadata(
         "@type": "EducationalOrganization",
         "@id": SITE + "/#academy",
         "name": BRAND,
-        "alternateName": SITE_ALIASES[:2],
+        "alternateName": [SEARCH_BRAND, "MinaretClass"],
         "url": SITE + "/",
         "logo": urljoin(SITE, logo),
     }
@@ -143,7 +142,7 @@ def metadata(
             "@type": "WebSite",
             "@id": SITE + "/#website",
             "url": SITE + "/",
-            "name": BRAND,
+            "name": SEARCH_BRAND,
             "alternateName": SITE_ALIASES,
             "inLanguage": list(LANG),
             "publisher": {"@id": org["@id"]},
@@ -162,6 +161,7 @@ def metadata(
             "@type": "Course",
             "name": course.label,
             "description": description,
+            "image": image,
             "provider": {"@id": org["@id"]},
         }
     if page == "family-guide/":
@@ -192,7 +192,7 @@ def metadata(
         "<", "\\u003c"
     )
     return {
-        "title": f"{title} | {SEARCH_BRAND if not page else BRAND}",
+        "title": f"{title} | {BRAND}" if page else title,
         "description": description,
         "search_brand": SEARCH_BRAND,
         "canonical": canonical,

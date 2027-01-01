@@ -11,7 +11,7 @@
         {% for code, url in seo.urls.items %}<link rel="alternate" hreflang="{{ code }}" href="{{ url }}">
         {% endfor %}
         <meta property="og:type" content="website">
-        <meta property="og:site_name" content="Minaret Langues Academy">
+        <meta property="og:site_name" content="{{ seo.search_brand }}">
         <meta property="og:title" content="{{ seo.title }}">
         <meta property="og:description" content="{{ seo.description }}">
         <meta property="og:url" content="{{ seo.canonical }}">

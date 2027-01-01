@@ -233,12 +233,19 @@ class Platform(TestCase):
             website = next(item for item in graph if item["@type"] == "WebSite")
             self.assertEqual(website["alternateName"], SITE_ALIASES)
             if path in ("/ar/", "/fr/", "/en/"):
-                self.assertIn("MinaretClass", seo["title"])
-                self.assertIn("MinaretClass", seo["description"])
-                self.assertContains(response, "<bdi>MinaretClass</bdi>", html=True)
+                self.assertTrue(seo["title"].startswith("Minaret Class | "))
+                self.assertEqual(entry["name"], seo["title"])
+                self.assertEqual(website["name"], "Minaret Class")
+                self.assertIn("MinaretClass", website["alternateName"])
+                self.assertContains(response, 'property="og:site_name" content="Minaret Class"')
+                self.assertRegex(response.content.decode(), r'<h1 class="hero-title">\s*<span class="kicker"><span><bdi>Minaret Class</bdi>')
+                self.assertIn("Minaret Class", seo["description"])
+                self.assertContains(response, "<bdi>Minaret Class</bdi>", html=True)
             self.assertEqual(entry["url"], url)
             if "/programs/" in path and not path.endswith("/programs/"):
                 self.assertEqual(entry["mainEntity"]["@type"], "Course")
+                self.assertEqual(entry["mainEntity"]["image"], seo["image"])
+                self.assertTrue(seo["image"].endswith(response.context["course"].display_image_url))
             if path.count("/") > 2:
                 self.assertContains(response, 'class="path-home"')
                 self.assertEqual(
