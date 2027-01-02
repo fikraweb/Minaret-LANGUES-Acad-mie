@@ -26,9 +26,9 @@ class OfficeBrowser(StaticLiveServerTestCase):
         output = os.environ.get("OFFICE_SCREENSHOTS")
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
-            for lang, width in [("ar",390), ("fr",1440)]:
+            for lang, width in [("ar",360), ("fr",1440)]:
                 p = browser.new_page(viewport={"width":width, "height":850},
-                                     has_touch=width==390, reduced_motion="reduce")
+                                     has_touch=width<600, reduced_motion="reduce")
                 p.set_default_timeout(8000)
                 p.context.add_cookies([{"name": name, "value": value, "url":self.live_server_url}
                     for name,value in [("sessionid",self.client.cookies["sessionid"].value),

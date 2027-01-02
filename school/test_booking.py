@@ -50,6 +50,7 @@ class Booking(TestCase):
     @patch("school.delivery.mail_token", return_value="synthetic")
     @patch("school.delivery.requests.post")
     def test_schedule_accept(self, send, token):
+        send.return_value.status_code = 200
         send.return_value.json.return_value = {"id": "fake"}
         notice = self.schedule()
         self.assertEqual(notice.state, "Envoyé")

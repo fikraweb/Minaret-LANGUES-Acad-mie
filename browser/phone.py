@@ -20,7 +20,7 @@ class PhonePicker(StaticLiveServerTestCase):
             chromium = os.getenv("CHROMIUM_EXECUTABLE") or shutil.which("chromium")
             browser = pw.chromium.launch(executable_path=chromium, args=["--no-sandbox", "--disable-dev-shm-usage"])
             for lang in ("ar", "fr", "en"):
-                for width in (390, 1366):
+                for width in (360, 390, 1366):
                     with self.subTest(lang=lang, width=width):
                         context = browser.new_context(
                             viewport={"width": width, "height": 844},

@@ -78,10 +78,14 @@ def submit(data, lang):
     p.full_clean()
     p.save()
     days = group(data, "days", 7)
-    if any(type(i) != int or not 0 <= i <= 6 for i in days):
+    if any(type(i) != int or not 0 <= i <= 6 for i in days) or len(set(days)) != len(
+        days
+    ):
         raise ValueError()
     hours = group(data, "hours", 24)
-    if any(type(i) != int or not 0 <= i < 24 for i in hours):
+    if any(type(i) != int or not 0 <= i < 24 for i in hours) or len(set(hours)) != len(
+        hours
+    ):
         raise ValueError()
     r = Registration.objects.create(
         parent=p,

@@ -108,6 +108,7 @@ class Platform(TestCase):
             ),
             patch("school.delivery.requests.post") as post,
         ):
+            post.return_value.status_code = 200
             post.return_value.json.return_value = {
                 "id": "email",
                 "messages": [{"id": "wamid.test"}],
@@ -637,6 +638,7 @@ class Platform(TestCase):
     @patch("school.delivery.mail_token", return_value="test")
     @patch("school.delivery.requests.post")
     def test_feedback(self, post, token):
+        post.return_value.status_code = 200
         post.return_value.json.return_value = {"id": "sent"}
         for lang, kind, word in [
             ("ar", "complaint", "شكايتكم"),
@@ -816,6 +818,8 @@ class Platform(TestCase):
             ),
             patch("school.delivery.requests.post") as send,
         ):
+            send.return_value.status_code = 200
+            send.return_value.json.return_value = {"id": "synthetic"}
             data["resume"] = SimpleUploadedFile("cv.pdf", b"wrong")
             self.assertContains(self.client.post(url, data), 'role="alert"')
             send.assert_not_called()
@@ -884,6 +888,8 @@ class Platform(TestCase):
             patch.dict(os.environ, {"CF_ACADEMY": "1"}),
             patch("school.delivery.requests.post") as send,
         ):
+            send.return_value.status_code = 200
+            send.return_value.json.return_value = {"id": "synthetic"}
             factory = RequestFactory()
             edge = Edge(process)
             valid = envelope(time.time())
@@ -927,6 +933,8 @@ class Platform(TestCase):
             patch.dict("os.environ", {"RESEND_API_KEY": "test"}),
             patch("school.delivery.requests.post") as send,
         ):
+            send.return_value.status_code = 200
+            send.return_value.json.return_value = {"id": "synthetic"}
             self.client.cookies["minaret_admin_language"] = "ar"
             page = self.client.get(url)
             self.assertContains(page, 'value="send"')
@@ -976,6 +984,8 @@ class Platform(TestCase):
             ),
             patch("school.delivery.requests.post") as send,
         ):
+            send.return_value.status_code = 200
+            send.return_value.json.return_value = {"id": "synthetic"}
             record = self.register()
             self.post()  # replay the same submission
         receipts = [
@@ -1026,6 +1036,7 @@ class Platform(TestCase):
             patch("school.delivery.mail_token", return_value="test"),
             patch("school.delivery.requests.post") as post,
         ):
+            post.return_value.status_code = 200
             post.return_value.json.return_value = {"id": "sent"}
             submit()
             post.assert_called_once()
@@ -1053,6 +1064,7 @@ class Platform(TestCase):
             self.assertEqual(post.call_count, 2)
             self.assertIn("تغيير", post.call_args.kwargs["json"]["subject"])
             data.update(previous=trial.start.isoformat(), time="16:00")
+            post.return_value.status_code = 200
             post.return_value.json.return_value = {}
             submit()
             self.assertEqual(trial.start.hour, 15)

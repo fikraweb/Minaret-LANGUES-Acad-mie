@@ -59,8 +59,14 @@ def send_email(recipient, content, *, key=None):
         allow_redirects=False,
     )
     response.raise_for_status()
-    if not response.json().get("id"):
-        raise ValueError()
+    # raise_for_status permits redirects. Only an accepted response with a
+    # provider identifier can close a retryable delivery.
+    if not 200 <= response.status_code < 300:
+        raise ValueError("Unexpected mail response status")
+    payload = response.json()
+    identifier = payload.get("id") if isinstance(payload, dict) else None
+    if not isinstance(identifier, str) or not identifier.strip():
+        raise ValueError("Missing mail receipt")
 
 
 def deliver(channel, recipient, text="", **links):

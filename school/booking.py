@@ -239,7 +239,10 @@ def dispatch(request, trial_id, notice_id):
         raise PermissionDenied
     parent = trial.parent
     if (
-        notice.created + timedelta(hours=23) <= timezone.now()
+        trial.status == "completed"
+        or (trial.start is not None and trial.start <= timezone.now())
+        or Admission.objects.filter(trial=trial).exists()
+        or notice.created + timedelta(hours=23) <= timezone.now()
         or parent.updated > notice.created
         or trial.student.updated > notice.created
         or trial.updated > notice.created

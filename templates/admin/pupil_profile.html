@@ -44,7 +44,7 @@
             {% if entry.identity_status == 'pending' and request.user.is_superuser %}<a href="{% url 'admin:school_enrollment_review_identity' entry.pk %}">{% if lang == 'ar' %}التحقق من الهوية{% else %}Vérifier l’identité{% endif %}</a>{% endif %}
         {% endif %}
         {% if notice and notice.state == "Envoyé" %}<p class="mail-confirmed"><img src="{% static 'icons/check.svg' %}" alt="">{% if lang == 'ar' %}تم إرسال تأكيد الموعد إلى البريد الإلكتروني{% else %}Confirmation envoyée par e-mail{% endif %}</p>{% endif %}
-        {% if notice and notice.state != "Envoyé" %}
+        {% if notice and not decision and notice.state != "Envoyé" %}
         <form method="post" action="{% url 'pupil_retry' notice.pk %}">{% csrf_token %}
             <p>{% if lang == 'ar' %}إرسال البريد غير مؤكد. راجع حالة الإرسال والإعدادات.{% else %}Envoi non confirmé. Vérifiez la configuration et le suivi des envois.{% endif %}</p>
             {% if notice.state != 'À contrôler' %}<button>{% if lang == 'ar' %}إعادة المحاولة{% else %}Réessayer l’envoi{% endif %}</button>{% endif %}

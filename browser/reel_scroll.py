@@ -29,7 +29,7 @@ class ReelScrollTests(StaticLiveServerTestCase):
             executable = os.getenv("MINARET_CHROMIUM", "/tmp/chromium")
             browser = pw.chromium.launch(executable_path=executable, args=["--no-sandbox", "--mute-audio"])
             languages = ("ar",) if os.getenv("MINARET_SCROLL_QUICK") else ("ar", "fr", "en")
-            sizes = ((1440, 900, False), (390, 700, True)) if os.getenv("MINARET_SCROLL_QUICK") else ((1440, 900, False), (390, 700, True), (320, 568, True))
+            sizes = ((1440, 900, False), (390, 700, True)) if os.getenv("MINARET_SCROLL_QUICK") else ((1440, 900, False), (390, 844, True), (360, 800, True), (320, 568, True))
             for lang in languages:
                 for width, height, mobile in sizes:
                     with self.subTest(lang=lang, width=width):
